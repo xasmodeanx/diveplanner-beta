@@ -146,7 +146,7 @@ globalThis.JuniperGeography = (() => {
   }
   function landmarks(grid, site, level) {
     const y = level - site.level.origin;
-    return { parking, bluff, rocks, wreck: site.wreck, inlet: inlet(grid, y) };
+    return { parking, bluff, wall: { x: -46, z: 15 }, rocks, wreck: site.wreck, inlet: inlet(grid, y) };
   }
   return { fromPhoto, road, bays, trees, paths, north, landmarks };
 })();

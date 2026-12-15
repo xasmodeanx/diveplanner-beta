@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<title>Juniper Breaks · Beta 1 · Lake Pueblo</title>
+<title>Juniper Breaks · Beta 2 · Lake Pueblo</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTQiIGZpbGw9IiMwYjRjNDkiLz48cGF0aCBmaWxsPSIjZmM2NTNiIiBkPSJNMTAgOWgyOHYxOUgxMHoiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMTAgOWg3bDIxIDE1djRoLTZMMTAgMTNaIi8+PHBhdGggZD0iTTkgMzVxNC00IDEwIDB0MTAgMCAxMCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNhNWUxZDAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+Cg==">
 <style>* {
   box-sizing: border-box;
@@ -1775,8 +1775,8 @@ body:not(.interactive) aside {
 }
 
 /* Keep a file under review apart from a different outing. Preserve copy warnings. */
-#transfer[open] ~ #composer > :not(#compose-state),
-#transfer[open] ~ #edition-view > :not(#copy-state) {
+#modal:has(#transfer[open]) #composer > :not(#compose-state),
+#modal:has(#transfer[open]) #edition-view > :not(#copy-state) {
   display: none;
 }
 #file-status {
@@ -1814,6 +1814,204 @@ body:not(.interactive) aside {
   display: inline-block;
   padding-block: 0.8rem;
 }
+
+/* The map and its next action share the first phone screen. */
+#enter {
+  position: relative;
+  overflow: hidden;
+}
+#loading {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 5px;
+  background: currentColor;
+  width: 5%;
+  transition: width 0.25s;
+}
+#loading.complete {
+  opacity: 0;
+  transition:
+    width 0.25s,
+    opacity 0.3s 0.35s;
+}
+#settings {
+  position: relative;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+#settings > summary {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 0.94rem;
+}
+#settings > summary span {
+  font: 1.45rem system-ui;
+}
+.menu {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 8;
+  min-width: min(82vw, 265px);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  border-radius: 1rem;
+  padding: 0.65rem 1rem;
+  max-height: 70dvh;
+  overflow: auto;
+}
+.menu button {
+  justify-content: flex-start;
+  width: 100%;
+}
+header {
+  z-index: 5;
+  position: relative;
+}
+#pro {
+  margin: 0;
+}
+#extras,
+#places,
+#field {
+  margin: 0;
+  border-width: 0 0 1px;
+  padding: 0.75rem 0;
+}
+.hero {
+  margin: 0;
+}
+#walk {
+  margin: 0.65rem 0;
+}
+#trip-open {
+  margin: 0.65rem 0;
+}
+#explore .hero .teller {
+  margin: 0 0 0.45rem;
+}
+#player #play {
+  background: var(--sea);
+  color: var(--paper);
+}
+@media (max-width: 800px) {
+  header {
+    position: sticky;
+  }
+  body[data-mode='explore'] aside {
+    padding: 0.9rem 1.1rem 2rem;
+  }
+  body[data-mode='explore'].ready:not(.full):has(#player[hidden]):has(#journal[hidden]) #viewer {
+    height: clamp(195px, min(51dvh, calc(100dvh - 355px)), 565px);
+  }
+  body[data-mode='explore'].ready:not(.full):has(#player[hidden]):has(#journal[hidden]):has(
+      #received:not([hidden])
+    )
+    #viewer {
+    height: clamp(185px, min(46dvh, calc(100dvh - 407px)), 500px);
+  }
+}
+#story {
+  display: flex;
+  flex-direction: column;
+}
+#story > .row:first-child {
+  order: 6;
+}
+#story #back {
+  margin-top: 0.25rem;
+}
+#actions #previous {
+  flex: 0 0 46px;
+}
+#actions #next {
+  flex: 1;
+}
+#guide-face {
+  width: 70px;
+  height: auto;
+  flex: none;
+  image-rendering: pixelated;
+}
+#story #directions {
+  display: block;
+  margin: 0.4rem 0 1rem;
+}
+#story .teller {
+  align-items: center;
+}
+#story #step {
+  color: var(--quiet);
+}
+#profile-toggle {
+  padding: 0.2rem 0 0;
+  border: 0;
+  margin: 0;
+}
+#profile-toggle summary {
+  font-size: 0.87rem;
+  color: inherit;
+}
+#profile-toggle summary::after {
+  color: inherit;
+}
+body[data-mode='explore']:has(#player:not([hidden])) .zoom {
+  display: none;
+}
+@media (max-width: 800px) {
+  body[data-mode='explore'].ready:not(.full):has(#story:not([hidden])) #viewer {
+    height: clamp(270px, min(50dvh, calc(100dvh - 360px)), 560px);
+  }
+  body[data-mode='explore'].ready:not(.full):has(#profile-toggle[open]):has(#player:not([hidden])) #viewer {
+    height: clamp(365px, 60dvh, 630px);
+  }
+  #story #step {
+    margin: 0;
+  }
+  #story #actions {
+    margin: 0.3rem 0;
+  }
+}
+#step:empty {
+  display: none;
+}
+#player:has(#play[hidden]) .track {
+  margin-left: 0;
+}
+body:has(#story:not([hidden])):has(#player:not([hidden])) .top-left #overview {
+  display: none;
+}
+#story #directions {
+  margin: 0.1rem 0 0.45rem;
+}
+#finish {
+  margin-top: 0.6rem;
+}
+.scan {
+  display: block;
+  width: min(100%, 320px);
+  height: auto;
+  image-rendering: pixelated;
+  margin: 1rem auto;
+}
+#leader-fields,
+#qr-preview {
+  overflow-wrap: anywhere;
+}
+/* Leave the parking label clear of the simulated level in a wide north-up map. */
+@container (min-width: 640px) {
+  #pool-badge {
+    left: auto;
+    right: 5.1rem;
+    top: 1.55rem;
+  }
+}
 </style>
 </head>
 <body>
@@ -1830,34 +2028,44 @@ body:not(.interactive) aside {
 <dialog open id="welcome" aria-labelledby="welcome-title">
   <img class="panorama" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4ODAgMzQ0IiBmaWxsPSJub25lIj4KPHRpdGxlPkp1bmlwZXIgQnJlYWtzLCBhIGxha2VzaWRlIGlsbHVzdHJhdGlvbjwvdGl0bGU+CjxkZWZzPgo8bGluZWFyR3JhZGllbnQgaWQ9InNreSIgeDI9IjAiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjODNjMWM4Ii8+PHN0b3Agb2Zmc2V0PSIuNjQiIHN0b3AtY29sb3I9IiNmZmRmYWEiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmVhYjQiLz48L2xpbmVhckdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9Imxha2UiIHgyPSIuMTIiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjYTFkNWM5Ii8+PHN0b3Agb2Zmc2V0PSIuMzIiIHN0b3AtY29sb3I9IiM1MmIxYjQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMzY2NzUiLz48L2xpbmVhckdyYWRpZW50Pgo8cGF0aCBpZD0icGluZSIgZD0iTTAgMEwtNCAyMSAtMiAyMCAtOSAzMiAtNiAzMSAtMTMgNDUgLTggNDIgLTE2IDU2IC0xMCA1NCAtMTggNjggLTExIDY2IC0yMSA4MyAtMyA4MCAtMiA5NiAyIDk2IDMgODAgMjAgODIgMTEgNjggMTYgNjkgMTAgNTUgMTUgNTcgNyA0MSAxMiA0NCA1IDI5IDkgMzIgMyAxOCA1IDIwWiIvPgo8ZyBpZD0idHJlZSI+PHBhdGggZD0iTTAgNjVxOC0yNC0xMS00N0wyIDMzIDE2IDkgNyAzOCAyNCAzMCA3IDQ1IDUgNjdaIi8+PHBhdGggZD0iTS0zNSAzOXEtMTAtMTYgNC0yMS0zLTEzIDktMTEgNS0xMSAxNi00IDctOSAxNiAyIDE4LTYgMTggOCAxNC0xIDExIDE1IDggMTItNyAxMy03IDEwLTIwIDFsLTE2IDQtMTctNnoiLz48L2c+CjwvZGVmcz4KPHBhdGggZmlsbD0idXJsKCNza3kpIiBkPSJNMCAwaDg4MHYzNDRIMHoiLz4KPGNpcmNsZSBjeD0iNTY1IiBjeT0iMTA0IiByPSI1NiIgZmlsbD0iI2ZmZjRjNyIvPgo8ZyBmaWxsPSIjZmZmN2RkIiBvcGFjaXR5PSIuNzUiPjxwYXRoIGQ9Ik0tMTAgNzVxNzAtNCA5My0xNnQ0MC05cTM0IDMgNzAgMTNsOTYgOC05NCA0em0zMTAgMTkgNjUtNiAyMy01IDU4IDYgNTUgNHptMzQ4LTQwIDM2LTNxMjAtMTIgNTAtOWw2OSA4IDcwIDR6Ii8+PC9nPgo8cGF0aCBmaWxsPSIjODE5OWEwIiBkPSJNMCAxMTRsMTE2IDI4IDcwLTM1IDIxIDIgNDUtMjEgMTUgNCAzNS0yOCAxOSA5IDE1IDE1IDEwLTIgNjIgMzcgMzgtOCAyMyA0IDQ2LTE5IDUzIDMwIDc5LTMwIDY5IDkgMTY0LTI2djEzNUgwWiIvPgo8cGF0aCBmaWxsPSIjZjVlOGNlIiBkPSJNMjM3IDEwMGwxNS0xMiAxNSA0IDM1LTI4IDE5IDkgMTUgMTUgMTAtMiAzOCAyNC0zNC0xMi0xNCA3LTYtMTAtOSAyLTE1LTE3LTUgMTEtMTAtNi0yNCAxOC03LTdaIi8+CjxwYXRoIGZpbGw9IiM1NzdlODgiIGQ9Ik0wIDExMmw5OCA3IDYwIDEzIDkyLTExIDUyIDE4IDIzLTQgMTggNiA0Ny0xIDI2IDkgNDMtMTcgMjUgMiAzMyAxNiA1OC04IDUyLTE1IDQ3IDExIDY3LTggMTM5LTI4djExMEgwWiIvPgo8cGF0aCBmaWxsPSIjMzk1ZjY2IiBkPSJNMCAxNTRsMTEwLTIwIDk4IDE5IDgwIDMgMTA0IDE0IDYwLTcgNDcgNCA2OS0xMCAxMDAgMTAgNzYtMTUgMTM2LTR2NjZIMFoiLz4KPHBhdGggZmlsbD0idXJsKCNsYWtlKSIgZD0iTTAgMTg0aDg4MHYxNjBIMHoiLz4KPHBhdGggZmlsbD0iI2Y2ZTdiNCIgb3BhY2l0eT0iLjciIGQ9Ik00ODQgMTg1aDE0NmwtNzEgNCAzOCAyLTc3IDEgMjEgM2g1MmwtMzkgMyA4IDQtMTcgMWg3N2wtMzkgMy02Ni0yIDE1LTQtMTgtMiAyNC00LTQzLTIgMzQtNHptMzkgMzBoNjNsLTIyIDJoLTIzem0tNjQgMTJoODF2MmgtODF6bS0yOTMtMjJoMjI4bC03NiAzem0xNzMgMzdoNzVsLTI0IDJ6bTExNyAzMmg0NWwtNDQgMnptNC04aDgxbDUgMnptOTgtMzNoMzdsLTQgMnptNTkgMTNoMTEybC01NSAzeiIvPgo8cGF0aCBmaWxsPSIjYzg4MTRmIiBkPSJNODgwIDE0NGwtODUtMy00MiA4LTcxIDMtMzcgOS0xOCAxNy01MCA4LTcgMTIgNDggMiA3IDggNTItMSA2MiAxMSA2IDE5IDEzNS0zWiIvPgo8cGF0aCBmaWxsPSIjZjJiZDdiIiBkPSJNODgwIDE0NmwtODMtMy01MCA4LTcwIDMtMzIgMTAtOSAxNi01OCA4LTcgOCAzMC02IDY0LTMtMzIgMTAgOTItNS0xNSAxMSA2MiA5IDE0LTEzIDk0LTdaIi8+CjxwYXRoIGZpbGw9IiM5NjYwNDIiIGQ9Ik04NzkgMTY5bC0xNzYgNCAxMSA2IDM3IDIgMTIyLTZ6bS0yNDUgMjAgMTktMTMgMjQtMSAzLTctMjcgM3ptMTI3LTIyIDEwOC00IDMtMTAtODMgN3ptMyAyMCA1MS02LTQxIDExeiIvPgo8cGF0aCBmaWxsPSIjMzU1YzRlIiBkPSJNODgwIDE0N2wtNzMtMS0zNSA1LTYwIDQtNDggNCAyMy05IDI0LTIgNDItMyA0NC0xMSA4My01eiIvPgo8ZyBmaWxsPSIjMzQ1NzQ2Ij48dXNlIGhyZWY9IiN0cmVlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3MzMgMTM3KSBzY2FsZSguMikiLz48dXNlIGhyZWY9IiN0cmVlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3NzcgMTI0KSBzY2FsZSguMzMpIi8+PHVzZSBocmVmPSIjdHJlZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODEwIDExNykgc2NhbGUoLjM5KSIvPjx1c2UgaHJlZj0iI3RyZWUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDgzNiAxMDYpIHNjYWxlKC41NSkiLz48L2c+CjxwYXRoIGZpbGw9IiMyNDRlNGMiIGQ9Ik0wIDkxbDY4IDQzIDQyIDQgNDMgMTYgNTQgMiAyMyAxNCA2MiA0IDEzIDkgNTkgMTAgMTYgNy0zODAgNFoiLz4KPHBhdGggZmlsbD0iI2U3YWQ3MCIgZD0iTTAgMTY5bDIxMiA2IDI5IDkgNTUgMSA1MiA2IDQwIDEwLTQ1IDEtNzItNi03IDktODMtNC0xMyAxMEwwIDIyOVoiLz4KPHBhdGggZmlsbD0iIzliNWQzZSIgZD0iTTExOSAxOTFsMTM4LTMgNTcgNC00OSAyLTEwIDktODQtMy0xNiAxMC0zOCA0eiIvPgo8ZyBzdHJva2U9IiNlNGY0ZGIiIHN0cm9rZS13aWR0aD0iMiIgb3BhY2l0eT0iLjY3Ij48cGF0aCBkPSJNMTQwIDIxN2gxMzBtLTM3IDVoMTAybTc2LTZoNDltMTk0IDEyaDExMU05NSAyNDZoOTFtMTUgMTdoOTZtMjcwIDM2aDg5bS00MTUgMTZoMTI0bTI3OS00NWgxMDBtLTU1IDE0aDU2bS01NDAgOWg4NG0xNS0xNWgxNDMiLz48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM4NSAxODIpIj48cGF0aCBmaWxsPSIjMTUzZTQ4IiBkPSJNLTIgNjRoNzBsLTEzIDlIOFoiLz48cGF0aCBmaWxsPSIjZmZmMWNiIiBkPSJNMiA2NGg2MWwtNiA0SDZaIi8+PHBhdGggc3Ryb2tlPSIjMTYzYjQ3IiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik0yMiA2NVYyNCIvPjxwYXRoIGZpbGw9IiNlZjU2MzQiIGQ9Ik0yMyAyNGwzMCAzdjE5bC0zMC0zeiIvPjxwYXRoIGZpbGw9IndoaXRlIiBkPSJNMjMgMjRsNyAxIDIzIDE2djVsLTctMS0yMy0xNloiLz48cGF0aCBmaWxsPSIjMTUzZTQ4IiBkPSJNMTkgODBoMzhsLTE2IDMtMjgtMXoiIG9wYWNpdHk9Ii40OCIvPjwvZz4KPHBhdGggc3Ryb2tlPSIjMTk0ODRhIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZD0iTTQyMiA1OXE3LTEgMTIgNSA0LTcgMTItOG0xMy0xM3E2IDAgOSAzIDMtNSA4LTZtLTc2IDQycTQgMCA4IDMgMy01IDgtNiIvPgo8ZyBmaWxsPSIjMTYzZTNjIj48dXNlIGhyZWY9IiNwaW5lIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNCAyNSkgc2NhbGUoMi45KSIvPjx1c2UgaHJlZj0iI3BpbmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDc1IDkwKSBzY2FsZSgxLjkpIi8+PHVzZSBocmVmPSIjcGluZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTE1IDE0OCkgc2NhbGUoMS40NSkiLz48dXNlIGhyZWY9IiN0cmVlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3MCAyMjIpIHNjYWxlKDEuNCkiLz48dXNlIGhyZWY9IiN0cmVlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNzggMjU5KSBzY2FsZSguOCkiLz4KPHBhdGggZD0iTTAgMjU2bDcxIDQgMTM5IDM4IDM3LTUgNzEgMzggOTAgMTNIMFpNODgwIDIyNWwtNzAgMjMtMTIgMzYtNTEtNC0yNiAyMS04NiAxMC00MCAzM2gyODVaIi8+PC9nPgo8cGF0aCBmaWxsPSIjZTJhMDViIiBkPSJNMCAyOTdsODktMjMgNzQgMjQgNDMtNCA0NiAyNiA0NCAzIDQ5IDIxSDB6bTg4MC0yOS03MyAxOC0yNyAxNC0zNCA0LTY3IDQwaDIwMXoiLz4KPHBhdGggZmlsbD0iIzg4NTEzOSIgZD0iTTAgMzIwbDYwLTE5IDYzIDggMzIgMjcgNDYtMTYgODMgMjRIMHptODgwIDI0SDcxMWw0My0yOSA0My02IDQ2LTIwIDM3IDZ6Ii8+CjxnIGZpbGw9IiMwZTM0MzUiPjx1c2UgaHJlZj0iI3RyZWUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDg1NyAxODQpIHNjYWxlKDEuNjUpIi8+PHVzZSBocmVmPSIjdHJlZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzcwIDI1MSkgc2NhbGUoLjc5KSIvPjx1c2UgaHJlZj0iI3RyZWUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDY4MSAyODYpIHNjYWxlKC44MykiLz48dXNlIGhyZWY9IiN0cmVlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2MjUgMzE4KSBzY2FsZSguNDgpIi8+PHVzZSBocmVmPSIjdHJlZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzUgMjY3KSBzY2FsZSgxLjUpIi8+PHVzZSBocmVmPSIjdHJlZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTEwIDMxMCkgc2NhbGUoLjkpIi8+PHVzZSBocmVmPSIjdHJlZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjA1IDMxMykgc2NhbGUoLjc1KSIvPjwvZz4KPC9zdmc+Cg==" alt="Illustration of a boat flying the diver down flag between the bluffs at Lake Pueblo">
   <div class="pad">
-    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 1</span></small>
+    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 2</span></small>
     <h1 id="welcome-title">Juniper Breaks</h1>
     <p id="trial-note">Practice only. Use fictional details. Don’t use this guide to plan or navigate a real dive.</p>
     <div id="hello">
       <p class="plain-guide">Before you meet your guide, follow the bluff underwater and see if you can spot the upside-down pickup.</p>
-      <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Hey, I’m Bubbles!</strong>Want to see an upside-down pickup? Come take a look around the cove before you meet your dive guide.</span></p>
+      <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Hey, I’m Bubbles!</strong>Coming diving with us? I’ve got a favorite spot to show you before we meet at the lake.</span></p>
     </div>
     <div id="arrival" hidden></div>
     <div id="pending">Waiting for the guide to load. No invitation has opened yet.</div>
     <div class="notice" id="link-error" hidden role="alert"></div>
     <details id="limits" open>
       <summary>Before you explore</summary>
-      <p>The truck’s location is approximate. The swim and visibility are examples. Use the info button to leave feedback.</p>
+      <p>The sunken truck’s location is approximate. The swim and visibility are examples. Feedback is under Settings.</p>
     </details>
-    <form method="dialog"><button class="primary wide" id="enter" autofocus>Explore the site <span data-i="ArrowRight"></span></button></form>
+    <form method="dialog"><button class="primary wide" id="enter" autofocus><i id="loading" aria-hidden="true"></i>Explore the site <span data-i="ArrowRight"></span></button></form>
   </div>
 </dialog>
 <header>
-  <button class="brand" data-tab="explore" aria-label="Juniper Breaks home"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTQiIGZpbGw9IiMwYjRjNDkiLz48cGF0aCBmaWxsPSIjZmM2NTNiIiBkPSJNMTAgOWgyOHYxOUgxMHoiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMTAgOWg3bDIxIDE1djRoLTZMMTAgMTNaIi8+PHBhdGggZD0iTTkgMzVxNC00IDEwIDB0MTAgMCAxMCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNhNWUxZDAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+Cg==" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 1</small></span></button>
+  <button class="brand" data-tab="explore" aria-label="Juniper Breaks home"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTQiIGZpbGw9IiMwYjRjNDkiLz48cGF0aCBmaWxsPSIjZmM2NTNiIiBkPSJNMTAgOWgyOHYxOUgxMHoiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMTAgOWg3bDIxIDE1djRoLTZMMTAgMTNaIi8+PHBhdGggZD0iTTkgMzVxNC00IDEwIDB0MTAgMCAxMCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNhNWUxZDAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+Cg==" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 2</small></span></button>
   <nav aria-label="Workspace">
     <button data-tab="explore" aria-pressed="true"><span data-i="Compass"></span>Explore</button>
     <button data-tab="plan" aria-pressed="false"><span data-i="Map"></span>Plan</button>
     <button data-tab="brief" aria-pressed="false"><span data-i="ClipboardList"></span>Briefing</button>
   </nav>
   <div class="row tools">
-    <button id="theme" class="icon" aria-label="Use light theme" title="Use light theme" data-i="Sun"></button>
-    <button id="help" class="icon" aria-label="Site info and feedback" title="Site info and feedback"><span data-i="Info"></span></button>
-    <button id="share" class="primary"><span data-i="Share2"></span>Invite</button>
+    <details id="settings">
+      <summary aria-label="Settings"><span aria-hidden="true">⚙</span> Settings</summary>
+      <div class="menu">
+        <details id="pro"><summary>Pro</summary>
+          <button id="share" class="text">Create an invitation</button>
+        </details>
+        <button class="text" id="codes">MySSI codes</button>
+        <button class="text" id="offline-link">Open saved invitation</button>
+        <button id="help" class="text">Site info &amp; feedback</button>
+        <button id="theme" class="text" aria-label="Use light theme">Use light theme</button>
+        <button class="text storyteller-switch" hidden>Hide Bubbles</button>
+      </div>
+    </details>
   </div>
 </header>
 <div id="status" role="alert" hidden><span></span><button class="icon" aria-label="Dismiss message" data-i="X"></button></div>
@@ -1866,20 +2074,21 @@ body:not(.interactive) aside {
   <aside aria-label="Dive guide">
     <section id="explore">
       <div class="hero">
-        <small>Picnic Road &nbsp; / &nbsp; Lake Pueblo</small>
-        <h1>Juniper Breaks</h1>
-        <p class="plain-guide">Follow the wall into the cove. Look for a wheel sticking up out of the rocks.</p>
-        <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Bubbles · From my dive log</strong>I’ve dived here at least ten times. You’d think I could find that truck every time by now.</span></p>
+        <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Bubbles</strong><span id="intro">See that little V in the shore? That’s where our adventure starts. First, meet my buddy!</span></span></p>
+        <button id="finish" class="primary wide" data-tab="brief" hidden>Open briefing</button>
+        <p class="plain-guide">Tap a pin to look around or take the guided tour.</p>
         <button class="primary wide" id="walk"><span data-i="Footprints"></span><span id="tour-label">Take the guided tour</span> <span data-i="ArrowRight"></span></button>
+        <details id="extras"><summary>More to discover</summary>
         <div id="books" class="row" hidden>
           <button id="spot" class="outline"><span data-i="Fish"></span>Spotter’s guide</button>
           <button id="tales" class="outline"><span data-i="BookOpen"></span>Cove stories</button>
         </div>
-        <button class="primary wide" id="trip-open" hidden><span data-i="Waves"></span>From the cars to the cove</button>
+        <button class="outline wide" id="trip-open" hidden><span data-i="Waves"></span>Play the wreck hunt</button>
+        <button class="outline wide" id="solo" hidden>Diver’s view</button>
         <button class="outline wide" id="crew-view" hidden aria-pressed="false"><span data-i="Eye"></span>Swim with Bubbles &amp; Wink</button>
         <div class="row spaced guide-tools">
           <button id="dive-log" class="text" aria-expanded="false" aria-controls="memory" hidden><span data-i="BookOpen"></span>Meet my buddy</button>
-          <button class="text storyteller-switch" hidden>Hide Bubbles</button>
+
         </div>
         <article id="memory" hidden>
           <small>From Bubbles’ dive log</small>
@@ -1953,6 +2162,7 @@ body:not(.interactive) aside {
             </div>
           </details>
         </article>
+        </details>
       </div>
       <div id="journal" hidden>
         <div class="row spaced">
@@ -1972,16 +2182,18 @@ body:not(.interactive) aside {
         <details id="bonus"><summary></summary><p></p></details>
         <a id="credit" target="_blank" rel="noopener"></a>
       </div>
-      <div id="places"><small>Places to explore</small><div id="stops"></div></div>
+      <details id="places"><summary>All map locations</summary><div id="stops"></div></details>
       <div id="story" hidden>
-        <div class="row spaced"><button id="back" class="text"><span data-i="ArrowLeft"></span>All places</button><button class="text storyteller-switch" hidden>Hide Bubbles</button></div>
+        <div class="row spaced"><button id="back" class="text"><span data-i="ArrowLeft"></span>Explore freely</button></div>
         <article aria-live="polite">
           <small id="step"></small><h2 id="place"></h2>
           <p class="plain-guide" id="storytext"></p>
-          <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Bubbles</strong><span id="bubble-line"></span></span></p>
+          <p class="teller" hidden><canvas id="guide-face" width="144" height="168" aria-hidden="true"></canvas><span><strong id="speaker">Bubbles</strong><span id="bubble-line"></span></span></p>
         </article>
+        <a id="directions" hidden href="https://www.google.com/maps/dir/?api=1&amp;destination=38.2714019,-104.7580870" target="_blank" rel="noopener noreferrer">Directions to parking · Google Maps ↗</a>
+        <div id="actions" class="row"><button id="previous" class="outline" aria-label="Previous chapter"><span data-i="ChevronLeft"></span></button><button id="next" class="primary">Next</button></div>
         <button id="jump" hidden class="outline wide"><span data-i="Eye"></span>See this part of the swim</button>
-        <div class="row"><button id="previous" class="outline"><span data-i="ChevronLeft"></span>Back</button><button id="next" class="primary">Next</button></div>
+        <button class="text" id="inspect" hidden>Look around</button>
       </div>
       <details id="field"><summary><span data-i="BookOpen"></span>Field notes</summary>
         <h3>A lake with two watersheds</h3>
@@ -1991,11 +2203,11 @@ body:not(.interactive) aside {
         <h3>Three to look for</h3><p>Catfish whiskers. Two fins along a walleye’s back. A pair of crayfish claws poking out between the rocks.</p>
         <h3>Talk like a local</h3><p>A pullout is the parking area beside the road. The inlet is the V in the shore. A ledge is a shelf in the wall. A sweep is the person assigned to the back of a guided group.</p>
       </details>
-      <button class="text" id="resources"><span data-i="Info"></span>Access, conditions &amp; sources</button>
+      <button class="text" hidden id="resources"><span data-i="Info"></span>Access, conditions &amp; sources</button>
     </section>
     <section id="plan" hidden>
       <small>Personal draft</small><h1>Plan a dive</h1>
-      <p>Sketch your own dive here. Your numbers won’t change the sample swim. Save your draft before you leave or reload.</p>
+      <p>What would you love to see? Pick an objective and bring your questions to the briefing. Your draft stays separate from the virtual swim.</p>
       <div id="group-tools" hidden><button id="readGroup" class="outline wide">View invitation</button><details id="side-by-side" hidden>
         <summary>Compare with my draft</summary>
         <table id="proposals">
@@ -2016,7 +2228,7 @@ body:not(.interactive) aside {
         <p class="fine" id="gap-note" hidden>These differences can’t tell you how much gas you’ll need.</p>
       </details>
       <p class="fine">Review gas needs, oxygen exposure, altitude and decompression with your team.</p>
-      <details open><summary>Getting ready</summary><div id="kit"></div></details>
+      <details><summary>Getting ready</summary><div id="kit"></div></details>
       <button class="primary wide" data-tab="brief">Open briefing <span data-i="ArrowRight"></span></button>
       <details id="backups"><summary>Save or reopen a draft</summary>
         <p class="fine">Your file includes unfinished entries, checklist, rehearsal and notes. Save it on a trusted device. Save the invitation separately.</p>
@@ -2028,7 +2240,7 @@ body:not(.interactive) aside {
     </section>
     <section id="brief" hidden>
       <small id="brief-source">Personal rehearsal</small><h1>Team briefing</h1>
-      <p>Rehearse with your team. Save private notes before you leave or reload.</p>
+      <p id="brief-intro"></p>
       <div id="brief-context"></div>
       <label>Rehearsal scenario<select id="outcome"><option>Preparing</option><option>Changed</option><option>Returned</option><option>Ended early</option><option>Canceled</option></select></label>
       <label id="sweep-label">Team setup for rehearsal<select id="sweep"><option>To discuss</option><option>With a sweep</option><option>No sweep</option></select></label>
@@ -2036,28 +2248,13 @@ body:not(.interactive) aside {
       <div id="spoken" aria-live="polite"></div>
       <div id="notes">
         <h3>My private notes</h3>
+
         <p class="fine">These stay with you across outings. Check them before saving your worksheet.</p>
-        <label>Before the dive<textarea id="before" rows="3" autocomplete="off" placeholder="Questions for the guide"></textarea></label>
-        <label>During the dive<textarea id="during" rows="3" autocomplete="off" placeholder="Signals and group checks to discuss"></textarea></label>
-        <label>After the dive<textarea id="after" rows="3" autocomplete="off" placeholder="What changed? What did you see?"></textarea></label>
+        <label>Questions for the guide<textarea id="before" rows="3" autocomplete="off" placeholder="Questions for the guide"></textarea></label>
+        <label>Team discussion<textarea id="during" rows="3" autocomplete="off" placeholder="Signals and group checks to discuss"></textarea></label>
+        <label>Follow-up questions<textarea id="after" rows="3" autocomplete="off" placeholder="What else do we need to check?"></textarea></label>
       </div>
       <button id="saveNotes" class="outline wide"><span data-i="Download"></span><span id="save-label">Save personal worksheet</span></button>
-      <details id="logbook">
-        <summary>Write a dive log</summary>
-        <form id="entry" autocomplete="off">
-          <p>What would you tell your buddy on the drive home?</p>
-          <p class="fine">Save this entry separately before leaving. It stays out of invitations and worksheets.</p>
-          <label>Dive date at the lake<input id="log-date" type="date" required></label>
-          <label>What happened?<select id="log-result" required><option value="">Choose an outcome</option><option>Completed the dive</option><option>Ended early</option><option>Stayed on shore</option></select></label>
-          <label>Truck sighting<select id="log-truck"><option>Unrecorded</option><option>We didn’t look for it</option><option>I didn’t see it</option><option>I’m not sure</option><option>I saw it</option></select></label>
-          <label>My readings, with units<textarea id="log-readings" rows="2" placeholder="Depth, time, water temperature…"></textarea></label>
-          <label>What stood out?<textarea id="log-story" rows="3" placeholder="What could you see? What surprised you?"></textarea></label>
-          <label>Next time<textarea id="log-next" rows="2" placeholder="What would you do differently?"></textarea></label>
-          <button class="primary wide" type="submit"><span data-i="Download"></span>Save private log entry</button>
-          <p class="fine" role="status" id="log-status"></p>
-          <button class="text" type="button" id="clear-log">Clear this entry</button>
-        </form>
-      </details>
     </section>
     <div id="static-guide">
       <p>The interactive guide couldn’t open. Copy your notes before reloading. Invitations need JavaScript.</p>
@@ -2099,20 +2296,20 @@ body:not(.interactive) aside {
       <span id="pool-badge" hidden></span>
       <div class="zoom controls"><button class="icon" id="closer" aria-label="Zoom in" data-i="Plus"></button><button class="icon" id="farther" aria-label="Zoom out" data-i="Minus"></button></div>
     </div>
-    <div id="player">
+    <div id="player" hidden>
       <div class="row spaced">
         <button class="primary icon" id="play" aria-label="Play swim" data-i="Play"></button>
-        <div class="track"><small>Sample swim</small><strong id="chapter">The inlet</strong></div>
+        <div class="track"><small>Virtual swim</small><strong id="chapter">The inlet</strong></div>
         <button id="perspective" class="outline"><span data-i="Eye"></span><span>Diver view</span></button>
       </div>
-      <div id="scrub">
+      <details id="profile-toggle"><summary>Depth profile</summary><div id="scrub">
         <svg viewBox="0 0 500 40" preserveAspectRatio="none" aria-hidden="true">
           <path id="profile" fill="#d0ebe4" stroke="#197c73" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
           <line id="cursor" y1="0" y2="40" stroke="#e95626" stroke-width="2"/>
         </svg>
         <input type="range" aria-label="Virtual swim progress" id="progress" min="0" max="1000" value="0">
       </div>
-      <div id="seekmarks" class="row spaced fine"><button data-position="0">Inlet</button><button data-position="535">Wreck</button><button data-position="910">Return</button></div>
+      <div id="seekmarks" class="row spaced fine"><button data-position="0">Inlet</button><button data-position="535">Wreck</button><button data-position="910">Return</button></div></details>
     </div>
   </section>
 </main>
@@ -2162,16 +2359,9 @@ body:not(.interactive) aside {
       <button class="primary wide" id="save-feedback" disabled>Save feedback as text</button>
       <p class="fine" id="saved-feedback" role="status"></p>
     </details>
-    <a id="offline-guide" hidden download="Juniper-Breaks-Beta-1.html">Download the offline guide</a>
+    <a id="offline-guide" hidden download="Juniper-Breaks-Beta-2.html">Download the offline guide</a>
   </section>
   <div id="content"></div>
-  <details id="transfer" hidden>
-    <summary>Open an invitation file</summary>
-    <p class="fine">Choose a juniper-invite file from your guide. Check the date and sender before switching outings.</p>
-    <label>Invitation file<input type="file" id="load-invite" accept=".txt,text/plain"></label>
-    <p role="status" id="file-status"></p>
-    <button class="outline wide" id="review-file" hidden>Review this invitation</button>
-  </details>
   <div id="composer" hidden>
     <h3>Invite your group</h3>
     <div id="compose-state" role="status" hidden></div>
@@ -2184,6 +2374,14 @@ body:not(.interactive) aside {
       <label>Display name<input id="host" maxlength="40" autocomplete="off"></label>
       <label>Message<input id="message" maxlength="180" autocomplete="off"></label>
     </div>
+    <label class="check" id="leader-consent"><input type="checkbox" id="add-leader" autocomplete="off">Share a MySSI buddy QR code</label>
+    <div id="leader-fields" hidden>
+      <p>Use a fictional leader for testing. Anyone with the link can read and forward the name, ID and email.</p>
+      <div class="grid"><label>First name<input id="first-name" autocomplete="off" maxlength="32"></label>
+        <label>Last name<input id="last-name" autocomplete="off" maxlength="32"></label></div>
+      <label>Member ID<input id="member" autocomplete="off" maxlength="24"></label>
+      <label>Email<input id="mail" autocomplete="off" type="email" maxlength="80"></label>
+    </div>
     <label class="check" id="proposal"><input type="checkbox" id="include">Include my objective and proposed values</label>
     <p>Anyone can forward the link. You can’t recall a copy. Leave out private details. Your notes and checklist stay here.</p>
     <p class="fine">Preview sets the group briefing. Changes reset the group rehearsal. You send the link yourself.</p>
@@ -2191,6 +2389,7 @@ body:not(.interactive) aside {
   </div>
   <div id="edition-view" hidden>
     <div class="paper" id="edition-text"></div>
+    <div id="qr-preview"></div>
     <p id="copyAdvice"></p>
     <div id="copy-state" role="status" hidden></div>
     <button class="primary wide" id="copyLink"><span data-i="Copy"></span>Copy link</button>
@@ -2198,7 +2397,7 @@ body:not(.interactive) aside {
     <button class="outline wide" id="saveEdition"><span data-i="Download"></span>Save readable text</button>
     <details id="pack">
       <summary>Take this invitation offline</summary>
-      <p class="fine">Anyone with this file can read or change the invitation. In a saved guide, choose Invite → Open an invitation file.</p>
+      <p class="fine">Anyone with this file can read or change the invitation. In a saved guide, choose Settings → Open saved invitation.</p>
       <button class="outline wide" id="pack-invite"><span data-i="Download"></span>Save invitation file</button>
     </details>
     <button class="text" id="editInvite">Edit invitation</button>
@@ -2206,9 +2405,2316 @@ body:not(.interactive) aside {
     <button class="text" id="resumeInvite" hidden>Resume invitation form</button>
     <button class="text" id="another">Start another outing</button>
   </div>
+  <details id="transfer" hidden>
+    <summary>Open an invitation file</summary>
+    <p class="fine">Choose a juniper-invite file from your guide. Check the date and sender before switching outings.</p>
+    <label>Invitation file<input type="file" id="load-invite" accept=".txt,text/plain"></label>
+    <p role="status" id="file-status"></p>
+    <button class="outline wide" id="review-file" hidden>Review this invitation</button>
+  </details>
   <div id="modal-status" role="status"></div>
 </div></dialog>
 <script id="scene-modules" type="application/json">["grid","terrain","geography","shore","lake","wreck","scenery","crew","journey","scene"]</script>
+<script>
+//---------------------------------------------------------------------
+//
+// QR Code Generator for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//  http://www.opensource.org/licenses/mit-license.php
+//
+// The word 'QR Code' is registered trademark of
+// DENSO WAVE INCORPORATED
+//  http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+
+var qrcode = function() {
+
+  //---------------------------------------------------------------------
+  // qrcode
+  //---------------------------------------------------------------------
+
+  /**
+   * qrcode
+   * @param typeNumber 1 to 40
+   * @param errorCorrectionLevel 'L','M','Q','H'
+   */
+  var qrcode = function(typeNumber, errorCorrectionLevel) {
+
+    var PAD0 = 0xEC;
+    var PAD1 = 0x11;
+
+    var _typeNumber = typeNumber;
+    var _errorCorrectionLevel = QRErrorCorrectionLevel[errorCorrectionLevel];
+    var _modules = null;
+    var _moduleCount = 0;
+    var _dataCache = null;
+    var _dataList = [];
+
+    var _this = {};
+
+    var makeImpl = function(test, maskPattern) {
+
+      _moduleCount = _typeNumber * 4 + 17;
+      _modules = function(moduleCount) {
+        var modules = new Array(moduleCount);
+        for (var row = 0; row < moduleCount; row += 1) {
+          modules[row] = new Array(moduleCount);
+          for (var col = 0; col < moduleCount; col += 1) {
+            modules[row][col] = null;
+          }
+        }
+        return modules;
+      }(_moduleCount);
+
+      setupPositionProbePattern(0, 0);
+      setupPositionProbePattern(_moduleCount - 7, 0);
+      setupPositionProbePattern(0, _moduleCount - 7);
+      setupPositionAdjustPattern();
+      setupTimingPattern();
+      setupTypeInfo(test, maskPattern);
+
+      if (_typeNumber >= 7) {
+        setupTypeNumber(test);
+      }
+
+      if (_dataCache == null) {
+        _dataCache = createData(_typeNumber, _errorCorrectionLevel, _dataList);
+      }
+
+      mapData(_dataCache, maskPattern);
+    };
+
+    var setupPositionProbePattern = function(row, col) {
+
+      for (var r = -1; r <= 7; r += 1) {
+
+        if (row + r <= -1 || _moduleCount <= row + r) continue;
+
+        for (var c = -1; c <= 7; c += 1) {
+
+          if (col + c <= -1 || _moduleCount <= col + c) continue;
+
+          if ( (0 <= r && r <= 6 && (c == 0 || c == 6) )
+              || (0 <= c && c <= 6 && (r == 0 || r == 6) )
+              || (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+            _modules[row + r][col + c] = true;
+          } else {
+            _modules[row + r][col + c] = false;
+          }
+        }
+      }
+    };
+
+    var getBestMaskPattern = function() {
+
+      var minLostPoint = 0;
+      var pattern = 0;
+
+      for (var i = 0; i < 8; i += 1) {
+
+        makeImpl(true, i);
+
+        var lostPoint = QRUtil.getLostPoint(_this);
+
+        if (i == 0 || minLostPoint > lostPoint) {
+          minLostPoint = lostPoint;
+          pattern = i;
+        }
+      }
+
+      return pattern;
+    };
+
+    var setupTimingPattern = function() {
+
+      for (var r = 8; r < _moduleCount - 8; r += 1) {
+        if (_modules[r][6] != null) {
+          continue;
+        }
+        _modules[r][6] = (r % 2 == 0);
+      }
+
+      for (var c = 8; c < _moduleCount - 8; c += 1) {
+        if (_modules[6][c] != null) {
+          continue;
+        }
+        _modules[6][c] = (c % 2 == 0);
+      }
+    };
+
+    var setupPositionAdjustPattern = function() {
+
+      var pos = QRUtil.getPatternPosition(_typeNumber);
+
+      for (var i = 0; i < pos.length; i += 1) {
+
+        for (var j = 0; j < pos.length; j += 1) {
+
+          var row = pos[i];
+          var col = pos[j];
+
+          if (_modules[row][col] != null) {
+            continue;
+          }
+
+          for (var r = -2; r <= 2; r += 1) {
+
+            for (var c = -2; c <= 2; c += 1) {
+
+              if (r == -2 || r == 2 || c == -2 || c == 2
+                  || (r == 0 && c == 0) ) {
+                _modules[row + r][col + c] = true;
+              } else {
+                _modules[row + r][col + c] = false;
+              }
+            }
+          }
+        }
+      }
+    };
+
+    var setupTypeNumber = function(test) {
+
+      var bits = QRUtil.getBCHTypeNumber(_typeNumber);
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[Math.floor(i / 3)][i % 3 + _moduleCount - 8 - 3] = mod;
+      }
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[i % 3 + _moduleCount - 8 - 3][Math.floor(i / 3)] = mod;
+      }
+    };
+
+    var setupTypeInfo = function(test, maskPattern) {
+
+      var data = (_errorCorrectionLevel << 3) | maskPattern;
+      var bits = QRUtil.getBCHTypeInfo(data);
+
+      // vertical
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 6) {
+          _modules[i][8] = mod;
+        } else if (i < 8) {
+          _modules[i + 1][8] = mod;
+        } else {
+          _modules[_moduleCount - 15 + i][8] = mod;
+        }
+      }
+
+      // horizontal
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 8) {
+          _modules[8][_moduleCount - i - 1] = mod;
+        } else if (i < 9) {
+          _modules[8][15 - i - 1 + 1] = mod;
+        } else {
+          _modules[8][15 - i - 1] = mod;
+        }
+      }
+
+      // fixed module
+      _modules[_moduleCount - 8][8] = (!test);
+    };
+
+    var mapData = function(data, maskPattern) {
+
+      var inc = -1;
+      var row = _moduleCount - 1;
+      var bitIndex = 7;
+      var byteIndex = 0;
+      var maskFunc = QRUtil.getMaskFunction(maskPattern);
+
+      for (var col = _moduleCount - 1; col > 0; col -= 2) {
+
+        if (col == 6) col -= 1;
+
+        while (true) {
+
+          for (var c = 0; c < 2; c += 1) {
+
+            if (_modules[row][col - c] == null) {
+
+              var dark = false;
+
+              if (byteIndex < data.length) {
+                dark = ( ( (data[byteIndex] >>> bitIndex) & 1) == 1);
+              }
+
+              var mask = maskFunc(row, col - c);
+
+              if (mask) {
+                dark = !dark;
+              }
+
+              _modules[row][col - c] = dark;
+              bitIndex -= 1;
+
+              if (bitIndex == -1) {
+                byteIndex += 1;
+                bitIndex = 7;
+              }
+            }
+          }
+
+          row += inc;
+
+          if (row < 0 || _moduleCount <= row) {
+            row -= inc;
+            inc = -inc;
+            break;
+          }
+        }
+      }
+    };
+
+    var createBytes = function(buffer, rsBlocks) {
+
+      var offset = 0;
+
+      var maxDcCount = 0;
+      var maxEcCount = 0;
+
+      var dcdata = new Array(rsBlocks.length);
+      var ecdata = new Array(rsBlocks.length);
+
+      for (var r = 0; r < rsBlocks.length; r += 1) {
+
+        var dcCount = rsBlocks[r].dataCount;
+        var ecCount = rsBlocks[r].totalCount - dcCount;
+
+        maxDcCount = Math.max(maxDcCount, dcCount);
+        maxEcCount = Math.max(maxEcCount, ecCount);
+
+        dcdata[r] = new Array(dcCount);
+
+        for (var i = 0; i < dcdata[r].length; i += 1) {
+          dcdata[r][i] = 0xff & buffer.getBuffer()[i + offset];
+        }
+        offset += dcCount;
+
+        var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+        var rawPoly = qrPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+        var modPoly = rawPoly.mod(rsPoly);
+        ecdata[r] = new Array(rsPoly.getLength() - 1);
+        for (var i = 0; i < ecdata[r].length; i += 1) {
+          var modIndex = i + modPoly.getLength() - ecdata[r].length;
+          ecdata[r][i] = (modIndex >= 0)? modPoly.getAt(modIndex) : 0;
+        }
+      }
+
+      var totalCodeCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalCodeCount += rsBlocks[i].totalCount;
+      }
+
+      var data = new Array(totalCodeCount);
+      var index = 0;
+
+      for (var i = 0; i < maxDcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < dcdata[r].length) {
+            data[index] = dcdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      for (var i = 0; i < maxEcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < ecdata[r].length) {
+            data[index] = ecdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      return data;
+    };
+
+    var createData = function(typeNumber, errorCorrectionLevel, dataList) {
+
+      var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectionLevel);
+
+      var buffer = qrBitBuffer();
+
+      for (var i = 0; i < dataList.length; i += 1) {
+        var data = dataList[i];
+        buffer.put(data.getMode(), 4);
+        buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+        data.write(buffer);
+      }
+
+      // calc num max data.
+      var totalDataCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalDataCount += rsBlocks[i].dataCount;
+      }
+
+      if (buffer.getLengthInBits() > totalDataCount * 8) {
+        throw 'code length overflow. ('
+          + buffer.getLengthInBits()
+          + '>'
+          + totalDataCount * 8
+          + ')';
+      }
+
+      // end code
+      if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+        buffer.put(0, 4);
+      }
+
+      // padding
+      while (buffer.getLengthInBits() % 8 != 0) {
+        buffer.putBit(false);
+      }
+
+      // padding
+      while (true) {
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD0, 8);
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD1, 8);
+      }
+
+      return createBytes(buffer, rsBlocks);
+    };
+
+    _this.addData = function(data, mode) {
+
+      mode = mode || 'Byte';
+
+      var newData = null;
+
+      switch(mode) {
+      case 'Numeric' :
+        newData = qrNumber(data);
+        break;
+      case 'Alphanumeric' :
+        newData = qrAlphaNum(data);
+        break;
+      case 'Byte' :
+        newData = qr8BitByte(data);
+        break;
+      case 'Kanji' :
+        newData = qrKanji(data);
+        break;
+      default :
+        throw 'mode:' + mode;
+      }
+
+      _dataList.push(newData);
+      _dataCache = null;
+    };
+
+    _this.isDark = function(row, col) {
+      if (row < 0 || _moduleCount <= row || col < 0 || _moduleCount <= col) {
+        throw row + ',' + col;
+      }
+      return _modules[row][col];
+    };
+
+    _this.getModuleCount = function() {
+      return _moduleCount;
+    };
+
+    _this.make = function() {
+      if (_typeNumber < 1) {
+        var typeNumber = 1;
+
+        for (; typeNumber < 40; typeNumber++) {
+          var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, _errorCorrectionLevel);
+          var buffer = qrBitBuffer();
+
+          for (var i = 0; i < _dataList.length; i++) {
+            var data = _dataList[i];
+            buffer.put(data.getMode(), 4);
+            buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+            data.write(buffer);
+          }
+
+          var totalDataCount = 0;
+          for (var i = 0; i < rsBlocks.length; i++) {
+            totalDataCount += rsBlocks[i].dataCount;
+          }
+
+          if (buffer.getLengthInBits() <= totalDataCount * 8) {
+            break;
+          }
+        }
+
+        _typeNumber = typeNumber;
+      }
+
+      makeImpl(false, getBestMaskPattern() );
+    };
+
+    _this.createTableTag = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var qrHtml = '';
+
+      qrHtml += '<table style="';
+      qrHtml += ' border-width: 0px; border-style: none;';
+      qrHtml += ' border-collapse: collapse;';
+      qrHtml += ' padding: 0px; margin: ' + margin + 'px;';
+      qrHtml += '">';
+      qrHtml += '<tbody>';
+
+      for (var r = 0; r < _this.getModuleCount(); r += 1) {
+
+        qrHtml += '<tr>';
+
+        for (var c = 0; c < _this.getModuleCount(); c += 1) {
+          qrHtml += '<td style="';
+          qrHtml += ' border-width: 0px; border-style: none;';
+          qrHtml += ' border-collapse: collapse;';
+          qrHtml += ' padding: 0px; margin: 0px;';
+          qrHtml += ' width: ' + cellSize + 'px;';
+          qrHtml += ' height: ' + cellSize + 'px;';
+          qrHtml += ' background-color: ';
+          qrHtml += _this.isDark(r, c)? '#000000' : '#ffffff';
+          qrHtml += ';';
+          qrHtml += '"/>';
+        }
+
+        qrHtml += '</tr>';
+      }
+
+      qrHtml += '</tbody>';
+      qrHtml += '</table>';
+
+      return qrHtml;
+    };
+
+    _this.createSvgTag = function(cellSize, margin, alt, title) {
+
+      var opts = {};
+      if (typeof arguments[0] == 'object') {
+        // Called by options.
+        opts = arguments[0];
+        // overwrite cellSize and margin.
+        cellSize = opts.cellSize;
+        margin = opts.margin;
+        alt = opts.alt;
+        title = opts.title;
+      }
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      // Compose alt property surrogate
+      alt = (typeof alt === 'string') ? {text: alt} : alt || {};
+      alt.text = alt.text || null;
+      alt.id = (alt.text) ? alt.id || 'qrcode-description' : null;
+
+      // Compose title property surrogate
+      title = (typeof title === 'string') ? {text: title} : title || {};
+      title.text = title.text || null;
+      title.id = (title.text) ? title.id || 'qrcode-title' : null;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var c, mc, r, mr, qrSvg='', rect;
+
+      rect = 'l' + cellSize + ',0 0,' + cellSize +
+        ' -' + cellSize + ',0 0,-' + cellSize + 'z ';
+
+      qrSvg += '<svg version="1.1" xmlns="http://www.w3.org/2000/svg"';
+      qrSvg += !opts.scalable ? ' width="' + size + 'px" height="' + size + 'px"' : '';
+      qrSvg += ' viewBox="0 0 ' + size + ' ' + size + '" ';
+      qrSvg += ' preserveAspectRatio="xMinYMin meet"';
+      qrSvg += (title.text || alt.text) ? ' role="img" aria-labelledby="' +
+          escapeXml([title.id, alt.id].join(' ').trim() ) + '"' : '';
+      qrSvg += '>';
+      qrSvg += (title.text) ? '<title id="' + escapeXml(title.id) + '">' +
+          escapeXml(title.text) + '</title>' : '';
+      qrSvg += (alt.text) ? '<description id="' + escapeXml(alt.id) + '">' +
+          escapeXml(alt.text) + '</description>' : '';
+      qrSvg += '<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>';
+      qrSvg += '<path d="';
+
+      for (r = 0; r < _this.getModuleCount(); r += 1) {
+        mr = r * cellSize + margin;
+        for (c = 0; c < _this.getModuleCount(); c += 1) {
+          if (_this.isDark(r, c) ) {
+            mc = c*cellSize+margin;
+            qrSvg += 'M' + mc + ',' + mr + rect;
+          }
+        }
+      }
+
+      qrSvg += '" stroke="transparent" fill="black"/>';
+      qrSvg += '</svg>';
+
+      return qrSvg;
+    };
+
+    _this.createDataURL = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      return createDataURL(size, size, function(x, y) {
+        if (min <= x && x < max && min <= y && y < max) {
+          var c = Math.floor( (x - min) / cellSize);
+          var r = Math.floor( (y - min) / cellSize);
+          return _this.isDark(r, c)? 0 : 1;
+        } else {
+          return 1;
+        }
+      } );
+    };
+
+    _this.createImgTag = function(cellSize, margin, alt) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+
+      var img = '';
+      img += '<img';
+      img += '\u0020src="';
+      img += _this.createDataURL(cellSize, margin);
+      img += '"';
+      img += '\u0020width="';
+      img += size;
+      img += '"';
+      img += '\u0020height="';
+      img += size;
+      img += '"';
+      if (alt) {
+        img += '\u0020alt="';
+        img += escapeXml(alt);
+        img += '"';
+      }
+      img += '/>';
+
+      return img;
+    };
+
+    var escapeXml = function(s) {
+      var escaped = '';
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charAt(i);
+        switch(c) {
+        case '<': escaped += '&lt;'; break;
+        case '>': escaped += '&gt;'; break;
+        case '&': escaped += '&amp;'; break;
+        case '"': escaped += '&quot;'; break;
+        default : escaped += c; break;
+        }
+      }
+      return escaped;
+    };
+
+    var _createHalfASCII = function(margin) {
+      var cellSize = 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r1, r2, p;
+
+      var blocks = {
+        '██': '█',
+        '█ ': '▀',
+        ' █': '▄',
+        '  ': ' '
+      };
+
+      var blocksLastLineNoMargin = {
+        '██': '▀',
+        '█ ': '▀',
+        ' █': ' ',
+        '  ': ' '
+      };
+
+      var ascii = '';
+      for (y = 0; y < size; y += 2) {
+        r1 = Math.floor((y - min) / cellSize);
+        r2 = Math.floor((y + 1 - min) / cellSize);
+        for (x = 0; x < size; x += 1) {
+          p = '█';
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r1, Math.floor((x - min) / cellSize))) {
+            p = ' ';
+          }
+
+          if (min <= x && x < max && min <= y+1 && y+1 < max && _this.isDark(r2, Math.floor((x - min) / cellSize))) {
+            p += ' ';
+          }
+          else {
+            p += '█';
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          ascii += (margin < 1 && y+1 >= max) ? blocksLastLineNoMargin[p] : blocks[p];
+        }
+
+        ascii += '\n';
+      }
+
+      if (size % 2 && margin > 0) {
+        return ascii.substring(0, ascii.length - size - 1) + Array(size+1).join('▀');
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.createASCII = function(cellSize, margin) {
+      cellSize = cellSize || 1;
+
+      if (cellSize < 2) {
+        return _createHalfASCII(margin);
+      }
+
+      cellSize -= 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r, p;
+
+      var white = Array(cellSize+1).join('██');
+      var black = Array(cellSize+1).join('  ');
+
+      var ascii = '';
+      var line = '';
+      for (y = 0; y < size; y += 1) {
+        r = Math.floor( (y - min) / cellSize);
+        line = '';
+        for (x = 0; x < size; x += 1) {
+          p = 1;
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r, Math.floor((x - min) / cellSize))) {
+            p = 0;
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          line += p ? white : black;
+        }
+
+        for (r = 0; r < cellSize; r += 1) {
+          ascii += line + '\n';
+        }
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.renderTo2dContext = function(context, cellSize) {
+      cellSize = cellSize || 2;
+      var length = _this.getModuleCount();
+      for (var row = 0; row < length; row++) {
+        for (var col = 0; col < length; col++) {
+          context.fillStyle = _this.isDark(row, col) ? 'black' : 'white';
+          context.fillRect(row * cellSize, col * cellSize, cellSize, cellSize);
+        }
+      }
+    }
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrcode.stringToBytes
+  //---------------------------------------------------------------------
+
+  qrcode.stringToBytesFuncs = {
+    'default' : function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        bytes.push(c & 0xff);
+      }
+      return bytes;
+    }
+  };
+
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['default'];
+
+  //---------------------------------------------------------------------
+  // qrcode.createStringToBytes
+  //---------------------------------------------------------------------
+
+  /**
+   * @param unicodeData base64 string of byte array.
+   * [16bit Unicode],[16bit Bytes], ...
+   * @param numChars
+   */
+  qrcode.createStringToBytes = function(unicodeData, numChars) {
+
+    // create conversion map.
+
+    var unicodeMap = function() {
+
+      var bin = base64DecodeInputStream(unicodeData);
+      var read = function() {
+        var b = bin.read();
+        if (b == -1) throw 'eof';
+        return b;
+      };
+
+      var count = 0;
+      var unicodeMap = {};
+      while (true) {
+        var b0 = bin.read();
+        if (b0 == -1) break;
+        var b1 = read();
+        var b2 = read();
+        var b3 = read();
+        var k = String.fromCharCode( (b0 << 8) | b1);
+        var v = (b2 << 8) | b3;
+        unicodeMap[k] = v;
+        count += 1;
+      }
+      if (count != numChars) {
+        throw count + ' != ' + numChars;
+      }
+
+      return unicodeMap;
+    }();
+
+    var unknownChar = '?'.charCodeAt(0);
+
+    return function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        if (c < 128) {
+          bytes.push(c);
+        } else {
+          var b = unicodeMap[s.charAt(i)];
+          if (typeof b == 'number') {
+            if ( (b & 0xff) == b) {
+              // 1byte
+              bytes.push(b);
+            } else {
+              // 2bytes
+              bytes.push(b >>> 8);
+              bytes.push(b & 0xff);
+            }
+          } else {
+            bytes.push(unknownChar);
+          }
+        }
+      }
+      return bytes;
+    };
+  };
+
+  //---------------------------------------------------------------------
+  // QRMode
+  //---------------------------------------------------------------------
+
+  var QRMode = {
+    MODE_NUMBER :    1 << 0,
+    MODE_ALPHA_NUM : 1 << 1,
+    MODE_8BIT_BYTE : 1 << 2,
+    MODE_KANJI :     1 << 3
+  };
+
+  //---------------------------------------------------------------------
+  // QRErrorCorrectionLevel
+  //---------------------------------------------------------------------
+
+  var QRErrorCorrectionLevel = {
+    L : 1,
+    M : 0,
+    Q : 3,
+    H : 2
+  };
+
+  //---------------------------------------------------------------------
+  // QRMaskPattern
+  //---------------------------------------------------------------------
+
+  var QRMaskPattern = {
+    PATTERN000 : 0,
+    PATTERN001 : 1,
+    PATTERN010 : 2,
+    PATTERN011 : 3,
+    PATTERN100 : 4,
+    PATTERN101 : 5,
+    PATTERN110 : 6,
+    PATTERN111 : 7
+  };
+
+  //---------------------------------------------------------------------
+  // QRUtil
+  //---------------------------------------------------------------------
+
+  var QRUtil = function() {
+
+    var PATTERN_POSITION_TABLE = [
+      [],
+      [6, 18],
+      [6, 22],
+      [6, 26],
+      [6, 30],
+      [6, 34],
+      [6, 22, 38],
+      [6, 24, 42],
+      [6, 26, 46],
+      [6, 28, 50],
+      [6, 30, 54],
+      [6, 32, 58],
+      [6, 34, 62],
+      [6, 26, 46, 66],
+      [6, 26, 48, 70],
+      [6, 26, 50, 74],
+      [6, 30, 54, 78],
+      [6, 30, 56, 82],
+      [6, 30, 58, 86],
+      [6, 34, 62, 90],
+      [6, 28, 50, 72, 94],
+      [6, 26, 50, 74, 98],
+      [6, 30, 54, 78, 102],
+      [6, 28, 54, 80, 106],
+      [6, 32, 58, 84, 110],
+      [6, 30, 58, 86, 114],
+      [6, 34, 62, 90, 118],
+      [6, 26, 50, 74, 98, 122],
+      [6, 30, 54, 78, 102, 126],
+      [6, 26, 52, 78, 104, 130],
+      [6, 30, 56, 82, 108, 134],
+      [6, 34, 60, 86, 112, 138],
+      [6, 30, 58, 86, 114, 142],
+      [6, 34, 62, 90, 118, 146],
+      [6, 30, 54, 78, 102, 126, 150],
+      [6, 24, 50, 76, 102, 128, 154],
+      [6, 28, 54, 80, 106, 132, 158],
+      [6, 32, 58, 84, 110, 136, 162],
+      [6, 26, 54, 82, 110, 138, 166],
+      [6, 30, 58, 86, 114, 142, 170]
+    ];
+    var G15 = (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0);
+    var G18 = (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0);
+    var G15_MASK = (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1);
+
+    var _this = {};
+
+    var getBCHDigit = function(data) {
+      var digit = 0;
+      while (data != 0) {
+        digit += 1;
+        data >>>= 1;
+      }
+      return digit;
+    };
+
+    _this.getBCHTypeInfo = function(data) {
+      var d = data << 10;
+      while (getBCHDigit(d) - getBCHDigit(G15) >= 0) {
+        d ^= (G15 << (getBCHDigit(d) - getBCHDigit(G15) ) );
+      }
+      return ( (data << 10) | d) ^ G15_MASK;
+    };
+
+    _this.getBCHTypeNumber = function(data) {
+      var d = data << 12;
+      while (getBCHDigit(d) - getBCHDigit(G18) >= 0) {
+        d ^= (G18 << (getBCHDigit(d) - getBCHDigit(G18) ) );
+      }
+      return (data << 12) | d;
+    };
+
+    _this.getPatternPosition = function(typeNumber) {
+      return PATTERN_POSITION_TABLE[typeNumber - 1];
+    };
+
+    _this.getMaskFunction = function(maskPattern) {
+
+      switch (maskPattern) {
+
+      case QRMaskPattern.PATTERN000 :
+        return function(i, j) { return (i + j) % 2 == 0; };
+      case QRMaskPattern.PATTERN001 :
+        return function(i, j) { return i % 2 == 0; };
+      case QRMaskPattern.PATTERN010 :
+        return function(i, j) { return j % 3 == 0; };
+      case QRMaskPattern.PATTERN011 :
+        return function(i, j) { return (i + j) % 3 == 0; };
+      case QRMaskPattern.PATTERN100 :
+        return function(i, j) { return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 == 0; };
+      case QRMaskPattern.PATTERN101 :
+        return function(i, j) { return (i * j) % 2 + (i * j) % 3 == 0; };
+      case QRMaskPattern.PATTERN110 :
+        return function(i, j) { return ( (i * j) % 2 + (i * j) % 3) % 2 == 0; };
+      case QRMaskPattern.PATTERN111 :
+        return function(i, j) { return ( (i * j) % 3 + (i + j) % 2) % 2 == 0; };
+
+      default :
+        throw 'bad maskPattern:' + maskPattern;
+      }
+    };
+
+    _this.getErrorCorrectPolynomial = function(errorCorrectLength) {
+      var a = qrPolynomial([1], 0);
+      for (var i = 0; i < errorCorrectLength; i += 1) {
+        a = a.multiply(qrPolynomial([1, QRMath.gexp(i)], 0) );
+      }
+      return a;
+    };
+
+    _this.getLengthInBits = function(mode, type) {
+
+      if (1 <= type && type < 10) {
+
+        // 1 - 9
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 10;
+        case QRMode.MODE_ALPHA_NUM : return 9;
+        case QRMode.MODE_8BIT_BYTE : return 8;
+        case QRMode.MODE_KANJI     : return 8;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 27) {
+
+        // 10 - 26
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 12;
+        case QRMode.MODE_ALPHA_NUM : return 11;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 10;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 41) {
+
+        // 27 - 40
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 14;
+        case QRMode.MODE_ALPHA_NUM : return 13;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 12;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else {
+        throw 'type:' + type;
+      }
+    };
+
+    _this.getLostPoint = function(qrcode) {
+
+      var moduleCount = qrcode.getModuleCount();
+
+      var lostPoint = 0;
+
+      // LEVEL1
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount; col += 1) {
+
+          var sameCount = 0;
+          var dark = qrcode.isDark(row, col);
+
+          for (var r = -1; r <= 1; r += 1) {
+
+            if (row + r < 0 || moduleCount <= row + r) {
+              continue;
+            }
+
+            for (var c = -1; c <= 1; c += 1) {
+
+              if (col + c < 0 || moduleCount <= col + c) {
+                continue;
+              }
+
+              if (r == 0 && c == 0) {
+                continue;
+              }
+
+              if (dark == qrcode.isDark(row + r, col + c) ) {
+                sameCount += 1;
+              }
+            }
+          }
+
+          if (sameCount > 5) {
+            lostPoint += (3 + sameCount - 5);
+          }
+        }
+      };
+
+      // LEVEL2
+
+      for (var row = 0; row < moduleCount - 1; row += 1) {
+        for (var col = 0; col < moduleCount - 1; col += 1) {
+          var count = 0;
+          if (qrcode.isDark(row, col) ) count += 1;
+          if (qrcode.isDark(row + 1, col) ) count += 1;
+          if (qrcode.isDark(row, col + 1) ) count += 1;
+          if (qrcode.isDark(row + 1, col + 1) ) count += 1;
+          if (count == 0 || count == 4) {
+            lostPoint += 3;
+          }
+        }
+      }
+
+      // LEVEL3
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount - 6; col += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row, col + 1)
+              &&  qrcode.isDark(row, col + 2)
+              &&  qrcode.isDark(row, col + 3)
+              &&  qrcode.isDark(row, col + 4)
+              && !qrcode.isDark(row, col + 5)
+              &&  qrcode.isDark(row, col + 6) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount - 6; row += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row + 1, col)
+              &&  qrcode.isDark(row + 2, col)
+              &&  qrcode.isDark(row + 3, col)
+              &&  qrcode.isDark(row + 4, col)
+              && !qrcode.isDark(row + 5, col)
+              &&  qrcode.isDark(row + 6, col) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      // LEVEL4
+
+      var darkCount = 0;
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount; row += 1) {
+          if (qrcode.isDark(row, col) ) {
+            darkCount += 1;
+          }
+        }
+      }
+
+      var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+      lostPoint += ratio * 10;
+
+      return lostPoint;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // QRMath
+  //---------------------------------------------------------------------
+
+  var QRMath = function() {
+
+    var EXP_TABLE = new Array(256);
+    var LOG_TABLE = new Array(256);
+
+    // initialize tables
+    for (var i = 0; i < 8; i += 1) {
+      EXP_TABLE[i] = 1 << i;
+    }
+    for (var i = 8; i < 256; i += 1) {
+      EXP_TABLE[i] = EXP_TABLE[i - 4]
+        ^ EXP_TABLE[i - 5]
+        ^ EXP_TABLE[i - 6]
+        ^ EXP_TABLE[i - 8];
+    }
+    for (var i = 0; i < 255; i += 1) {
+      LOG_TABLE[EXP_TABLE[i] ] = i;
+    }
+
+    var _this = {};
+
+    _this.glog = function(n) {
+
+      if (n < 1) {
+        throw 'glog(' + n + ')';
+      }
+
+      return LOG_TABLE[n];
+    };
+
+    _this.gexp = function(n) {
+
+      while (n < 0) {
+        n += 255;
+      }
+
+      while (n >= 256) {
+        n -= 255;
+      }
+
+      return EXP_TABLE[n];
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrPolynomial
+  //---------------------------------------------------------------------
+
+  function qrPolynomial(num, shift) {
+
+    if (typeof num.length == 'undefined') {
+      throw num.length + '/' + shift;
+    }
+
+    var _num = function() {
+      var offset = 0;
+      while (offset < num.length && num[offset] == 0) {
+        offset += 1;
+      }
+      var _num = new Array(num.length - offset + shift);
+      for (var i = 0; i < num.length - offset; i += 1) {
+        _num[i] = num[i + offset];
+      }
+      return _num;
+    }();
+
+    var _this = {};
+
+    _this.getAt = function(index) {
+      return _num[index];
+    };
+
+    _this.getLength = function() {
+      return _num.length;
+    };
+
+    _this.multiply = function(e) {
+
+      var num = new Array(_this.getLength() + e.getLength() - 1);
+
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        for (var j = 0; j < e.getLength(); j += 1) {
+          num[i + j] ^= QRMath.gexp(QRMath.glog(_this.getAt(i) ) + QRMath.glog(e.getAt(j) ) );
+        }
+      }
+
+      return qrPolynomial(num, 0);
+    };
+
+    _this.mod = function(e) {
+
+      if (_this.getLength() - e.getLength() < 0) {
+        return _this;
+      }
+
+      var ratio = QRMath.glog(_this.getAt(0) ) - QRMath.glog(e.getAt(0) );
+
+      var num = new Array(_this.getLength() );
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        num[i] = _this.getAt(i);
+      }
+
+      for (var i = 0; i < e.getLength(); i += 1) {
+        num[i] ^= QRMath.gexp(QRMath.glog(e.getAt(i) ) + ratio);
+      }
+
+      // recursive call
+      return qrPolynomial(num, 0).mod(e);
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // QRRSBlock
+  //---------------------------------------------------------------------
+
+  var QRRSBlock = function() {
+
+    var RS_BLOCK_TABLE = [
+
+      // L
+      // M
+      // Q
+      // H
+
+      // 1
+      [1, 26, 19],
+      [1, 26, 16],
+      [1, 26, 13],
+      [1, 26, 9],
+
+      // 2
+      [1, 44, 34],
+      [1, 44, 28],
+      [1, 44, 22],
+      [1, 44, 16],
+
+      // 3
+      [1, 70, 55],
+      [1, 70, 44],
+      [2, 35, 17],
+      [2, 35, 13],
+
+      // 4
+      [1, 100, 80],
+      [2, 50, 32],
+      [2, 50, 24],
+      [4, 25, 9],
+
+      // 5
+      [1, 134, 108],
+      [2, 67, 43],
+      [2, 33, 15, 2, 34, 16],
+      [2, 33, 11, 2, 34, 12],
+
+      // 6
+      [2, 86, 68],
+      [4, 43, 27],
+      [4, 43, 19],
+      [4, 43, 15],
+
+      // 7
+      [2, 98, 78],
+      [4, 49, 31],
+      [2, 32, 14, 4, 33, 15],
+      [4, 39, 13, 1, 40, 14],
+
+      // 8
+      [2, 121, 97],
+      [2, 60, 38, 2, 61, 39],
+      [4, 40, 18, 2, 41, 19],
+      [4, 40, 14, 2, 41, 15],
+
+      // 9
+      [2, 146, 116],
+      [3, 58, 36, 2, 59, 37],
+      [4, 36, 16, 4, 37, 17],
+      [4, 36, 12, 4, 37, 13],
+
+      // 10
+      [2, 86, 68, 2, 87, 69],
+      [4, 69, 43, 1, 70, 44],
+      [6, 43, 19, 2, 44, 20],
+      [6, 43, 15, 2, 44, 16],
+
+      // 11
+      [4, 101, 81],
+      [1, 80, 50, 4, 81, 51],
+      [4, 50, 22, 4, 51, 23],
+      [3, 36, 12, 8, 37, 13],
+
+      // 12
+      [2, 116, 92, 2, 117, 93],
+      [6, 58, 36, 2, 59, 37],
+      [4, 46, 20, 6, 47, 21],
+      [7, 42, 14, 4, 43, 15],
+
+      // 13
+      [4, 133, 107],
+      [8, 59, 37, 1, 60, 38],
+      [8, 44, 20, 4, 45, 21],
+      [12, 33, 11, 4, 34, 12],
+
+      // 14
+      [3, 145, 115, 1, 146, 116],
+      [4, 64, 40, 5, 65, 41],
+      [11, 36, 16, 5, 37, 17],
+      [11, 36, 12, 5, 37, 13],
+
+      // 15
+      [5, 109, 87, 1, 110, 88],
+      [5, 65, 41, 5, 66, 42],
+      [5, 54, 24, 7, 55, 25],
+      [11, 36, 12, 7, 37, 13],
+
+      // 16
+      [5, 122, 98, 1, 123, 99],
+      [7, 73, 45, 3, 74, 46],
+      [15, 43, 19, 2, 44, 20],
+      [3, 45, 15, 13, 46, 16],
+
+      // 17
+      [1, 135, 107, 5, 136, 108],
+      [10, 74, 46, 1, 75, 47],
+      [1, 50, 22, 15, 51, 23],
+      [2, 42, 14, 17, 43, 15],
+
+      // 18
+      [5, 150, 120, 1, 151, 121],
+      [9, 69, 43, 4, 70, 44],
+      [17, 50, 22, 1, 51, 23],
+      [2, 42, 14, 19, 43, 15],
+
+      // 19
+      [3, 141, 113, 4, 142, 114],
+      [3, 70, 44, 11, 71, 45],
+      [17, 47, 21, 4, 48, 22],
+      [9, 39, 13, 16, 40, 14],
+
+      // 20
+      [3, 135, 107, 5, 136, 108],
+      [3, 67, 41, 13, 68, 42],
+      [15, 54, 24, 5, 55, 25],
+      [15, 43, 15, 10, 44, 16],
+
+      // 21
+      [4, 144, 116, 4, 145, 117],
+      [17, 68, 42],
+      [17, 50, 22, 6, 51, 23],
+      [19, 46, 16, 6, 47, 17],
+
+      // 22
+      [2, 139, 111, 7, 140, 112],
+      [17, 74, 46],
+      [7, 54, 24, 16, 55, 25],
+      [34, 37, 13],
+
+      // 23
+      [4, 151, 121, 5, 152, 122],
+      [4, 75, 47, 14, 76, 48],
+      [11, 54, 24, 14, 55, 25],
+      [16, 45, 15, 14, 46, 16],
+
+      // 24
+      [6, 147, 117, 4, 148, 118],
+      [6, 73, 45, 14, 74, 46],
+      [11, 54, 24, 16, 55, 25],
+      [30, 46, 16, 2, 47, 17],
+
+      // 25
+      [8, 132, 106, 4, 133, 107],
+      [8, 75, 47, 13, 76, 48],
+      [7, 54, 24, 22, 55, 25],
+      [22, 45, 15, 13, 46, 16],
+
+      // 26
+      [10, 142, 114, 2, 143, 115],
+      [19, 74, 46, 4, 75, 47],
+      [28, 50, 22, 6, 51, 23],
+      [33, 46, 16, 4, 47, 17],
+
+      // 27
+      [8, 152, 122, 4, 153, 123],
+      [22, 73, 45, 3, 74, 46],
+      [8, 53, 23, 26, 54, 24],
+      [12, 45, 15, 28, 46, 16],
+
+      // 28
+      [3, 147, 117, 10, 148, 118],
+      [3, 73, 45, 23, 74, 46],
+      [4, 54, 24, 31, 55, 25],
+      [11, 45, 15, 31, 46, 16],
+
+      // 29
+      [7, 146, 116, 7, 147, 117],
+      [21, 73, 45, 7, 74, 46],
+      [1, 53, 23, 37, 54, 24],
+      [19, 45, 15, 26, 46, 16],
+
+      // 30
+      [5, 145, 115, 10, 146, 116],
+      [19, 75, 47, 10, 76, 48],
+      [15, 54, 24, 25, 55, 25],
+      [23, 45, 15, 25, 46, 16],
+
+      // 31
+      [13, 145, 115, 3, 146, 116],
+      [2, 74, 46, 29, 75, 47],
+      [42, 54, 24, 1, 55, 25],
+      [23, 45, 15, 28, 46, 16],
+
+      // 32
+      [17, 145, 115],
+      [10, 74, 46, 23, 75, 47],
+      [10, 54, 24, 35, 55, 25],
+      [19, 45, 15, 35, 46, 16],
+
+      // 33
+      [17, 145, 115, 1, 146, 116],
+      [14, 74, 46, 21, 75, 47],
+      [29, 54, 24, 19, 55, 25],
+      [11, 45, 15, 46, 46, 16],
+
+      // 34
+      [13, 145, 115, 6, 146, 116],
+      [14, 74, 46, 23, 75, 47],
+      [44, 54, 24, 7, 55, 25],
+      [59, 46, 16, 1, 47, 17],
+
+      // 35
+      [12, 151, 121, 7, 152, 122],
+      [12, 75, 47, 26, 76, 48],
+      [39, 54, 24, 14, 55, 25],
+      [22, 45, 15, 41, 46, 16],
+
+      // 36
+      [6, 151, 121, 14, 152, 122],
+      [6, 75, 47, 34, 76, 48],
+      [46, 54, 24, 10, 55, 25],
+      [2, 45, 15, 64, 46, 16],
+
+      // 37
+      [17, 152, 122, 4, 153, 123],
+      [29, 74, 46, 14, 75, 47],
+      [49, 54, 24, 10, 55, 25],
+      [24, 45, 15, 46, 46, 16],
+
+      // 38
+      [4, 152, 122, 18, 153, 123],
+      [13, 74, 46, 32, 75, 47],
+      [48, 54, 24, 14, 55, 25],
+      [42, 45, 15, 32, 46, 16],
+
+      // 39
+      [20, 147, 117, 4, 148, 118],
+      [40, 75, 47, 7, 76, 48],
+      [43, 54, 24, 22, 55, 25],
+      [10, 45, 15, 67, 46, 16],
+
+      // 40
+      [19, 148, 118, 6, 149, 119],
+      [18, 75, 47, 31, 76, 48],
+      [34, 54, 24, 34, 55, 25],
+      [20, 45, 15, 61, 46, 16]
+    ];
+
+    var qrRSBlock = function(totalCount, dataCount) {
+      var _this = {};
+      _this.totalCount = totalCount;
+      _this.dataCount = dataCount;
+      return _this;
+    };
+
+    var _this = {};
+
+    var getRsBlockTable = function(typeNumber, errorCorrectionLevel) {
+
+      switch(errorCorrectionLevel) {
+      case QRErrorCorrectionLevel.L :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+      case QRErrorCorrectionLevel.M :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+      case QRErrorCorrectionLevel.Q :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+      case QRErrorCorrectionLevel.H :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+      default :
+        return undefined;
+      }
+    };
+
+    _this.getRSBlocks = function(typeNumber, errorCorrectionLevel) {
+
+      var rsBlock = getRsBlockTable(typeNumber, errorCorrectionLevel);
+
+      if (typeof rsBlock == 'undefined') {
+        throw 'bad rs block @ typeNumber:' + typeNumber +
+            '/errorCorrectionLevel:' + errorCorrectionLevel;
+      }
+
+      var length = rsBlock.length / 3;
+
+      var list = [];
+
+      for (var i = 0; i < length; i += 1) {
+
+        var count = rsBlock[i * 3 + 0];
+        var totalCount = rsBlock[i * 3 + 1];
+        var dataCount = rsBlock[i * 3 + 2];
+
+        for (var j = 0; j < count; j += 1) {
+          list.push(qrRSBlock(totalCount, dataCount) );
+        }
+      }
+
+      return list;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrBitBuffer
+  //---------------------------------------------------------------------
+
+  var qrBitBuffer = function() {
+
+    var _buffer = [];
+    var _length = 0;
+
+    var _this = {};
+
+    _this.getBuffer = function() {
+      return _buffer;
+    };
+
+    _this.getAt = function(index) {
+      var bufIndex = Math.floor(index / 8);
+      return ( (_buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+    };
+
+    _this.put = function(num, length) {
+      for (var i = 0; i < length; i += 1) {
+        _this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+      }
+    };
+
+    _this.getLengthInBits = function() {
+      return _length;
+    };
+
+    _this.putBit = function(bit) {
+
+      var bufIndex = Math.floor(_length / 8);
+      if (_buffer.length <= bufIndex) {
+        _buffer.push(0);
+      }
+
+      if (bit) {
+        _buffer[bufIndex] |= (0x80 >>> (_length % 8) );
+      }
+
+      _length += 1;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrNumber
+  //---------------------------------------------------------------------
+
+  var qrNumber = function(data) {
+
+    var _mode = QRMode.MODE_NUMBER;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _data;
+
+      var i = 0;
+
+      while (i + 2 < data.length) {
+        buffer.put(strToNum(data.substring(i, i + 3) ), 10);
+        i += 3;
+      }
+
+      if (i < data.length) {
+        if (data.length - i == 1) {
+          buffer.put(strToNum(data.substring(i, i + 1) ), 4);
+        } else if (data.length - i == 2) {
+          buffer.put(strToNum(data.substring(i, i + 2) ), 7);
+        }
+      }
+    };
+
+    var strToNum = function(s) {
+      var num = 0;
+      for (var i = 0; i < s.length; i += 1) {
+        num = num * 10 + chatToNum(s.charAt(i) );
+      }
+      return num;
+    };
+
+    var chatToNum = function(c) {
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      }
+      throw 'illegal char :' + c;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrAlphaNum
+  //---------------------------------------------------------------------
+
+  var qrAlphaNum = function(data) {
+
+    var _mode = QRMode.MODE_ALPHA_NUM;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var s = _data;
+
+      var i = 0;
+
+      while (i + 1 < s.length) {
+        buffer.put(
+          getCode(s.charAt(i) ) * 45 +
+          getCode(s.charAt(i + 1) ), 11);
+        i += 2;
+      }
+
+      if (i < s.length) {
+        buffer.put(getCode(s.charAt(i) ), 6);
+      }
+    };
+
+    var getCode = function(c) {
+
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      } else if ('A' <= c && c <= 'Z') {
+        return c.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
+      } else {
+        switch (c) {
+        case ' ' : return 36;
+        case '$' : return 37;
+        case '%' : return 38;
+        case '*' : return 39;
+        case '+' : return 40;
+        case '-' : return 41;
+        case '.' : return 42;
+        case '/' : return 43;
+        case ':' : return 44;
+        default :
+          throw 'illegal char :' + c;
+        }
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qr8BitByte
+  //---------------------------------------------------------------------
+
+  var qr8BitByte = function(data) {
+
+    var _mode = QRMode.MODE_8BIT_BYTE;
+    var _data = data;
+    var _bytes = qrcode.stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _bytes.length;
+    };
+
+    _this.write = function(buffer) {
+      for (var i = 0; i < _bytes.length; i += 1) {
+        buffer.put(_bytes[i], 8);
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrKanji
+  //---------------------------------------------------------------------
+
+  var qrKanji = function(data) {
+
+    var _mode = QRMode.MODE_KANJI;
+    var _data = data;
+
+    var stringToBytes = qrcode.stringToBytesFuncs['SJIS'];
+    if (!stringToBytes) {
+      throw 'sjis not supported.';
+    }
+    !function(c, code) {
+      // self test for sjis support.
+      var test = stringToBytes(c);
+      if (test.length != 2 || ( (test[0] << 8) | test[1]) != code) {
+        throw 'sjis not supported.';
+      }
+    }('\u53cb', 0x9746);
+
+    var _bytes = stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return ~~(_bytes.length / 2);
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _bytes;
+
+      var i = 0;
+
+      while (i + 1 < data.length) {
+
+        var c = ( (0xff & data[i]) << 8) | (0xff & data[i + 1]);
+
+        if (0x8140 <= c && c <= 0x9FFC) {
+          c -= 0x8140;
+        } else if (0xE040 <= c && c <= 0xEBBF) {
+          c -= 0xC140;
+        } else {
+          throw 'illegal char at ' + (i + 1) + '/' + c;
+        }
+
+        c = ( (c >>> 8) & 0xff) * 0xC0 + (c & 0xff);
+
+        buffer.put(c, 13);
+
+        i += 2;
+      }
+
+      if (i < data.length) {
+        throw 'illegal char at ' + (i + 1);
+      }
+    };
+
+    return _this;
+  };
+
+  //=====================================================================
+  // GIF Support etc.
+  //
+
+  //---------------------------------------------------------------------
+  // byteArrayOutputStream
+  //---------------------------------------------------------------------
+
+  var byteArrayOutputStream = function() {
+
+    var _bytes = [];
+
+    var _this = {};
+
+    _this.writeByte = function(b) {
+      _bytes.push(b & 0xff);
+    };
+
+    _this.writeShort = function(i) {
+      _this.writeByte(i);
+      _this.writeByte(i >>> 8);
+    };
+
+    _this.writeBytes = function(b, off, len) {
+      off = off || 0;
+      len = len || b.length;
+      for (var i = 0; i < len; i += 1) {
+        _this.writeByte(b[i + off]);
+      }
+    };
+
+    _this.writeString = function(s) {
+      for (var i = 0; i < s.length; i += 1) {
+        _this.writeByte(s.charCodeAt(i) );
+      }
+    };
+
+    _this.toByteArray = function() {
+      return _bytes;
+    };
+
+    _this.toString = function() {
+      var s = '';
+      s += '[';
+      for (var i = 0; i < _bytes.length; i += 1) {
+        if (i > 0) {
+          s += ',';
+        }
+        s += _bytes[i];
+      }
+      s += ']';
+      return s;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64EncodeOutputStream
+  //---------------------------------------------------------------------
+
+  var base64EncodeOutputStream = function() {
+
+    var _buffer = 0;
+    var _buflen = 0;
+    var _length = 0;
+    var _base64 = '';
+
+    var _this = {};
+
+    var writeEncoded = function(b) {
+      _base64 += String.fromCharCode(encode(b & 0x3f) );
+    };
+
+    var encode = function(n) {
+      if (n < 0) {
+        // error.
+      } else if (n < 26) {
+        return 0x41 + n;
+      } else if (n < 52) {
+        return 0x61 + (n - 26);
+      } else if (n < 62) {
+        return 0x30 + (n - 52);
+      } else if (n == 62) {
+        return 0x2b;
+      } else if (n == 63) {
+        return 0x2f;
+      }
+      throw 'n:' + n;
+    };
+
+    _this.writeByte = function(n) {
+
+      _buffer = (_buffer << 8) | (n & 0xff);
+      _buflen += 8;
+      _length += 1;
+
+      while (_buflen >= 6) {
+        writeEncoded(_buffer >>> (_buflen - 6) );
+        _buflen -= 6;
+      }
+    };
+
+    _this.flush = function() {
+
+      if (_buflen > 0) {
+        writeEncoded(_buffer << (6 - _buflen) );
+        _buffer = 0;
+        _buflen = 0;
+      }
+
+      if (_length % 3 != 0) {
+        // padding
+        var padlen = 3 - _length % 3;
+        for (var i = 0; i < padlen; i += 1) {
+          _base64 += '=';
+        }
+      }
+    };
+
+    _this.toString = function() {
+      return _base64;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64DecodeInputStream
+  //---------------------------------------------------------------------
+
+  var base64DecodeInputStream = function(str) {
+
+    var _str = str;
+    var _pos = 0;
+    var _buffer = 0;
+    var _buflen = 0;
+
+    var _this = {};
+
+    _this.read = function() {
+
+      while (_buflen < 8) {
+
+        if (_pos >= _str.length) {
+          if (_buflen == 0) {
+            return -1;
+          }
+          throw 'unexpected end of file./' + _buflen;
+        }
+
+        var c = _str.charAt(_pos);
+        _pos += 1;
+
+        if (c == '=') {
+          _buflen = 0;
+          return -1;
+        } else if (c.match(/^\s$/) ) {
+          // ignore if whitespace.
+          continue;
+        }
+
+        _buffer = (_buffer << 6) | decode(c.charCodeAt(0) );
+        _buflen += 6;
+      }
+
+      var n = (_buffer >>> (_buflen - 8) ) & 0xff;
+      _buflen -= 8;
+      return n;
+    };
+
+    var decode = function(c) {
+      if (0x41 <= c && c <= 0x5a) {
+        return c - 0x41;
+      } else if (0x61 <= c && c <= 0x7a) {
+        return c - 0x61 + 26;
+      } else if (0x30 <= c && c <= 0x39) {
+        return c - 0x30 + 52;
+      } else if (c == 0x2b) {
+        return 62;
+      } else if (c == 0x2f) {
+        return 63;
+      } else {
+        throw 'c:' + c;
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // gifImage (B/W)
+  //---------------------------------------------------------------------
+
+  var gifImage = function(width, height) {
+
+    var _width = width;
+    var _height = height;
+    var _data = new Array(width * height);
+
+    var _this = {};
+
+    _this.setPixel = function(x, y, pixel) {
+      _data[y * _width + x] = pixel;
+    };
+
+    _this.write = function(out) {
+
+      //---------------------------------
+      // GIF Signature
+
+      out.writeString('GIF87a');
+
+      //---------------------------------
+      // Screen Descriptor
+
+      out.writeShort(_width);
+      out.writeShort(_height);
+
+      out.writeByte(0x80); // 2bit
+      out.writeByte(0);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Global Color Map
+
+      // black
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+
+      // white
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+
+      //---------------------------------
+      // Image Descriptor
+
+      out.writeString(',');
+      out.writeShort(0);
+      out.writeShort(0);
+      out.writeShort(_width);
+      out.writeShort(_height);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Local Color Map
+
+      //---------------------------------
+      // Raster Data
+
+      var lzwMinCodeSize = 2;
+      var raster = getLZWRaster(lzwMinCodeSize);
+
+      out.writeByte(lzwMinCodeSize);
+
+      var offset = 0;
+
+      while (raster.length - offset > 255) {
+        out.writeByte(255);
+        out.writeBytes(raster, offset, 255);
+        offset += 255;
+      }
+
+      out.writeByte(raster.length - offset);
+      out.writeBytes(raster, offset, raster.length - offset);
+      out.writeByte(0x00);
+
+      //---------------------------------
+      // GIF Terminator
+      out.writeString(';');
+    };
+
+    var bitOutputStream = function(out) {
+
+      var _out = out;
+      var _bitLength = 0;
+      var _bitBuffer = 0;
+
+      var _this = {};
+
+      _this.write = function(data, length) {
+
+        if ( (data >>> length) != 0) {
+          throw 'length over';
+        }
+
+        while (_bitLength + length >= 8) {
+          _out.writeByte(0xff & ( (data << _bitLength) | _bitBuffer) );
+          length -= (8 - _bitLength);
+          data >>>= (8 - _bitLength);
+          _bitBuffer = 0;
+          _bitLength = 0;
+        }
+
+        _bitBuffer = (data << _bitLength) | _bitBuffer;
+        _bitLength = _bitLength + length;
+      };
+
+      _this.flush = function() {
+        if (_bitLength > 0) {
+          _out.writeByte(_bitBuffer);
+        }
+      };
+
+      return _this;
+    };
+
+    var getLZWRaster = function(lzwMinCodeSize) {
+
+      var clearCode = 1 << lzwMinCodeSize;
+      var endCode = (1 << lzwMinCodeSize) + 1;
+      var bitLength = lzwMinCodeSize + 1;
+
+      // Setup LZWTable
+      var table = lzwTable();
+
+      for (var i = 0; i < clearCode; i += 1) {
+        table.add(String.fromCharCode(i) );
+      }
+      table.add(String.fromCharCode(clearCode) );
+      table.add(String.fromCharCode(endCode) );
+
+      var byteOut = byteArrayOutputStream();
+      var bitOut = bitOutputStream(byteOut);
+
+      // clear code
+      bitOut.write(clearCode, bitLength);
+
+      var dataIndex = 0;
+
+      var s = String.fromCharCode(_data[dataIndex]);
+      dataIndex += 1;
+
+      while (dataIndex < _data.length) {
+
+        var c = String.fromCharCode(_data[dataIndex]);
+        dataIndex += 1;
+
+        if (table.contains(s + c) ) {
+
+          s = s + c;
+
+        } else {
+
+          bitOut.write(table.indexOf(s), bitLength);
+
+          if (table.size() < 0xfff) {
+
+            if (table.size() == (1 << bitLength) ) {
+              bitLength += 1;
+            }
+
+            table.add(s + c);
+          }
+
+          s = c;
+        }
+      }
+
+      bitOut.write(table.indexOf(s), bitLength);
+
+      // end code
+      bitOut.write(endCode, bitLength);
+
+      bitOut.flush();
+
+      return byteOut.toByteArray();
+    };
+
+    var lzwTable = function() {
+
+      var _map = {};
+      var _size = 0;
+
+      var _this = {};
+
+      _this.add = function(key) {
+        if (_this.contains(key) ) {
+          throw 'dup key:' + key;
+        }
+        _map[key] = _size;
+        _size += 1;
+      };
+
+      _this.size = function() {
+        return _size;
+      };
+
+      _this.indexOf = function(key) {
+        return _map[key];
+      };
+
+      _this.contains = function(key) {
+        return typeof _map[key] != 'undefined';
+      };
+
+      return _this;
+    };
+
+    return _this;
+  };
+
+  var createDataURL = function(width, height, getPixel) {
+    var gif = gifImage(width, height);
+    for (var y = 0; y < height; y += 1) {
+      for (var x = 0; x < width; x += 1) {
+        gif.setPixel(x, y, getPixel(x, y) );
+      }
+    }
+
+    var b = byteArrayOutputStream();
+    gif.write(b);
+
+    var base64 = base64EncodeOutputStream();
+    var bytes = b.toByteArray();
+    for (var i = 0; i < bytes.length; i += 1) {
+      base64.writeByte(bytes[i]);
+    }
+    base64.flush();
+
+    return 'data:image/gif;base64,' + base64;
+  };
+
+  //---------------------------------------------------------------------
+  // returns qrcode function.
+
+  return qrcode;
+}();
+
+// multibyte support
+!function() {
+
+  qrcode.stringToBytesFuncs['UTF-8'] = function(s) {
+    // http://stackoverflow.com/questions/18729405/how-to-convert-utf8-string-to-byte-array
+    function toUTF8Array(str) {
+      var utf8 = [];
+      for (var i=0; i < str.length; i++) {
+        var charcode = str.charCodeAt(i);
+        if (charcode < 0x80) utf8.push(charcode);
+        else if (charcode < 0x800) {
+          utf8.push(0xc0 | (charcode >> 6),
+              0x80 | (charcode & 0x3f));
+        }
+        else if (charcode < 0xd800 || charcode >= 0xe000) {
+          utf8.push(0xe0 | (charcode >> 12),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+        // surrogate pair
+        else {
+          i++;
+          // UTF-16 encodes 0x10000-0x10FFFF by
+          // subtracting 0x10000 and splitting the
+          // 20 bits of 0x0-0xFFFFF into two halves
+          charcode = 0x10000 + (((charcode & 0x3ff)<<10)
+            | (str.charCodeAt(i) & 0x3ff));
+          utf8.push(0xf0 | (charcode >>18),
+              0x80 | ((charcode>>12) & 0x3f),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+      }
+      return utf8;
+    }
+    return toUTF8Array(s);
+  };
+
+}();
+
+(function (factory) {
+  if (typeof define === 'function' && define.amd) {
+      define([], factory);
+  } else if (typeof exports === 'object') {
+      module.exports = factory();
+  }
+}(function () {
+    return qrcode;
+}));
+
+</script>
 <script>
 // Selected Lucide 1.8.0 shapes. See lucide-LICENSE.txt.
 const shapes = {
@@ -2484,12 +4990,30 @@ const Outing = (() => {
       issue(profile)
     )
       throw Error('Check the date, invitation details and proposed values.');
+    if (!cancel && input.leader !== undefined) {
+      const { first, last, id, email } = input.leader || {};
+      if (
+        ![first, last, id, email].every((s) => plain(s, 80) && s === s.trim() && s && !/[;:]/.test(s)) ||
+        first.length > 32 ||
+        last.length > 32 ||
+        !/^[A-Za-z0-9-]{1,24}$/.test(id) ||
+        !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)
+      )
+        throw Error(
+          'Check the leader’s first and last name, member ID and email. Leave out colons and semicolons.',
+        );
+      result.leader = Object.freeze({ first, last, id, email });
+    }
     return result;
   }
+  function buddyPayload({ id, first, last, email }) {
+    return 'buddy;' + id + ';firstName:' + first + ';lastName:' + last + ';email:' + email;
+  }
   function encode(input) {
-    const bytes = new TextEncoder().encode(JSON.stringify(edition(input)));
+    const clean = edition(input);
+    const bytes = new TextEncoder().encode(JSON.stringify(clean));
     return (
-      '#jb1=' +
+      (clean.leader ? '#jb2=' : '#jb1=') +
       btoa(String.fromCharCode(...bytes))
         .replaceAll('+', '-')
         .replaceAll('/', '_')
@@ -2497,7 +5021,11 @@ const Outing = (() => {
     );
   }
   function decode(hash) {
-    if (typeof hash !== 'string' || hash.length > 2600 || !/^#jb1=[A-Za-z0-9_-]+$/.test(hash))
+    if (
+      typeof hash !== 'string' ||
+      hash.length > (hash.startsWith('#jb2=') ? 4800 : 2600) ||
+      !/^#jb[12]=[A-Za-z0-9_-]+$/.test(hash)
+    )
       throw Error('Unknown invitation');
     const bytes = Uint8Array.from(atob(hash.slice(5).replaceAll('-', '+').replaceAll('_', '/')), (c) =>
       c.charCodeAt(0),
@@ -2529,6 +5057,7 @@ const Outing = (() => {
   }
   return {
     fields,
+    buddyPayload,
     goals,
     statuses,
     unit,
@@ -2699,28 +5228,37 @@ const Site = (() => {
   // rises and falls near the surface and stays fixed over the deeper bed.
   const knots = [
     [0, -153, 53, -7],
-    [0.09, -144, 48, 12],
-    [0.2, -110, 37, 29],
-    [0.32, -67, 30, 43],
-    [0.42, -32, 24, 59],
-    [0.49, 0, 17, 55.5],
-    [0.535, 17, 13.5, 48],
-    [0.62, 35, 22, 64],
-    [0.69, 8, 28, 82],
-    [0.8, -86, 33, 89],
-    [0.91, -157, 43, 48],
-    [0.96, -162, 50, 17],
-    [1, -153, 53, -7],
+    [0.065, -144, 48, 12],
+    [0.14, -110, 37, 29],
+    [0.245, -67, 30, 43],
+    [0.312, -32, 24, 59],
+    [0.36, wreck.x, 23.46 - 10 * Math.cos(0.395), wreck.z + 19.5],
   ];
+  // Travel the exact same curve home. The tilted circle follows the model slope.
+  function route(t) {
+    if (t <= 0.36) return interpolate(t);
+    if (t >= 0.64) return interpolate(1 - t);
+    const a = Math.PI / 2 - (2 * Math.PI * (t - 0.36)) / 0.28;
+    return [wreck.x + 19.5 * Math.cos(a), 23.46 - 10 * Math.sin(a + 0.395), wreck.z + 19.5 * Math.sin(a)];
+  }
+  function facing(t, pool) {
+    const start = position(Math.max(0, t - 0.009), pool);
+    const end = position(Math.min(1, t + 0.009), pool);
+    const dir = end.map((v, i) => v - start[i]);
+    // Look inward through the circuit. Turn back toward the inlet on departure.
+    const [x, y, z] = position(t, pool);
+    const blend = Math.min(1, Math.max(0, Math.min((t - 0.31) / 0.05, (0.69 - t) / 0.05)));
+    return dir.map((v, i) => v * (1 - blend) + [wreck.x - x, 10 - y, wreck.z - z][i] * 0.32 * blend);
+  }
   function position(t, pool = level.reference) {
-    const point = interpolate(t);
+    const point = route(t);
     const submergence = level.reference - level.origin - point[1];
     point[1] += (pool - level.reference) * Math.max(0, Math.min(1, (30 - submergence) / 24));
     return point;
   }
   function interpolate(t) {
     if (t <= 0) return knots[0].slice(1);
-    if (t >= 1) return knots.at(-1).slice(1);
+    if (t >= 0.36) return knots.at(-1).slice(1);
     const end = knots.findIndex((p) => p[0] >= t);
     const a = knots[end - 1],
       b = knots[end],
@@ -2742,61 +5280,106 @@ const Site = (() => {
     [
       'Picnic Road',
       'The pullout',
-      'The parking bays sit on the lake side of the bend. Look southeast of the cars for the inlet. Check your invitation for the meeting spot.',
+      'The parking bays are on the lake side of the bend.',
       'parking',
       'CarFront',
-      'See the bend in Picnic Road? I look southeast of the parked cars for the inlet. Check your invitation for the meeting spot.',
+      'See the cars on the bend? Look downhill for the V.',
     ],
     [
-      'The inlet',
-      'A V in the shoreline',
-      'As the lake rises, the tip of the V moves inland toward the road. Ask your guide where the group will enter and exit today.',
+      'The V',
+      'Two banks meet',
+      'The V moves as the lake rises and falls.',
       'inlet',
       'Waves',
-      'I look for the V where the two banks meet. That notch moves farther inland when the lake rises.',
+      'See where the two banks come together? I call that the V.',
     ],
     [
-      'East wall',
-      'From bluff to ledge',
-      'Find the point east of the inlet. In the clear view you can trace the wall down to the ledges. We’ve placed the pickup farther east on the slope.',
+      'The cliff',
+      'Above the water',
+      'The rocky point east of the V rises above the water.',
       'bluff',
       'Mountain',
-      'I remember looking back at that point from the water. It’s just east of the inlet. The wall keeps going underwater.',
+      'See the cliff jumpers on the point? That’s the landmark I remember from the water.',
     ],
     [
       'Rock garden',
       'Look for the whiskers',
-      'Look between the boulders. A catfish can look like a shadow until its whiskers move. Watch for walleye in open water and tiny crayfish among the rocks.',
+      'The shadow between the boulders is a catfish.',
       'rocks',
       'Fish',
-      'My instructor Wink got me excited about low visibility. I slow down and notice things like a catfish’s whiskers.',
+      'Slow down a second. See those whiskers?',
     ],
     [
       'The wreck',
-      'Wheels facing up',
-      'Spot the tires, then look for the trailer rails we’ve drawn over the cab. In 3D, hide the wreck to see the bare slope.',
+      'There she is!',
+      'The pickup is upside down with the trailer folded over it.',
       'wreck',
       'Truck',
-      'I’ve missed a whole pickup in this lake. More than once. See those wheels pointing up? In the model the trailer folds over the truck.',
+      'The truck’s upside down, with the trailer folded over the top!',
     ],
     [
-      'Back on shore',
-      'What caught your eye?',
-      'Back at the cars, compare notes with your buddy. What looked different from the water?',
-      'parking',
-      'MessageCircle',
-      'My favorite part happens back at the cars. Two buddies, same dive, two different stories. What did your buddy see that you missed?',
+      'East wall',
+      'Below the surface',
+      'The submerged rock face drops into the cove below the point.',
+      'wall',
+      'Waves',
+      'See the ledges? We’re looking at the underwater side of the point.',
     ],
   ];
+  // A spoken beat, a map stop and (only underwater) a span of the shared swim.
+  // Readers set the pace. Free inspection never advances this bookmark.
+  const adventure = [
+    [-1, 'Wink', 'Hey, I’m Wink! Did he tell you about the truck yet?', 'Meet at the bend'],
+    [0, 'Bubbles', 'I was getting to that! See the cars on the bend?', 'Find the V'],
+    [1, 'Wink', 'There’s the V. Now look at the point sticking out on the right.', 'See the cliff'],
+    [
+      2,
+      'Bubbles',
+      'That’s where the cliff jumpers hang out. Want to see what’s under those ripples?',
+      'Dive in',
+    ],
+    [
+      5,
+      'Wink',
+      'We’re underwater! Try Lake water for a taste of Pueblo on a murky day.',
+      'Swim to the rocks',
+      0,
+      0.165,
+    ],
+    [3, 'Wink', 'Slow down a second. That shadow has whiskers!', 'Find the catfish', 0.165, 0.2],
+    [3, 'Bubbles', 'I thought that was a rock.', 'Keep swimming', 0.2, 0.2],
+    [
+      5,
+      'Wink',
+      'That’s why I love Pueblo. Slow down and you see more. Look up at the East wall!',
+      'Look for the truck',
+      0.2,
+      0.282,
+    ],
+    [4, 'Bubbles', 'Look ahead. See those wheels?', 'Take a closer look', 0.282, 0.36],
+    [
+      4,
+      'Wink',
+      'There she is! The pickup’s upside down with the trailer folded over the top.',
+      'Circle the truck',
+      0.36,
+      0.36,
+    ],
+    [4, 'Bubbles', 'My favorite part is seeing it from the other side.', 'Head back', 0.36, 0.64],
+    [5, 'Bubbles', 'There’s our wall again. Recognize those ledges?', 'Back to the V', 0.64, 0.718],
+    [1, 'Wink', 'Look up. The water’s getting lighter.', 'Surface', 0.718, 1],
+    [1, 'Bubbles', 'Right back at the V. See you at the lake!', 'Explore on my own'],
+  ];
   const chapters = [
-    [0, 'The inlet'],
-    [0.12, 'Below the surface'],
-    [0.23, 'Along the wall'],
-    [0.41, 'Wreck in view'],
-    [0.52, 'The folded trailer'],
-    [0.67, 'Looking back'],
-    [0.86, 'Return to the cove'],
-    [1, 'Back at the inlet'],
+    [0, 'The V'],
+    [0.085, 'Below the surface'],
+    [0.166, 'Rock garden'],
+    [0.235, 'East wall'],
+    [0.335, 'The wreck'],
+    [0.415, 'Around the pickup'],
+    [0.641, 'Back along the wall'],
+    [0.915, 'The shallows'],
+    [1, 'Back at the V'],
   ];
   const chapter = (t) => chapters.filter((p) => p[0] <= t).at(-1)[1];
   // Artistic screen brightness for a murky day. Feet below the simulated
@@ -2805,7 +5388,7 @@ const Site = (() => {
     if (!Number.isFinite(feet)) return 1;
     return Math.pow(1 - Math.min(60, Math.max(0, feet)) / 60, 1.25);
   }
-  return { level, wreck, position, stops, chapter, knots, daylight };
+  return { level, wreck, position, facing, adventure, stops, chapter, knots, daylight };
 })();
 if (typeof module !== 'undefined') module.exports = Site;
 
@@ -2821,7 +5404,7 @@ const FieldBook = (() => {
       stop: 4,
       art: 0,
       title: 'The upside-down pickup',
-      text: 'A tire makes a perfect circle among all those jagged rocks. Look for the wheels pointing up. We’ve drawn the trailer folded over the pickup, the way local divers remember it.',
+      text: 'A tire makes a perfect circle among all those jagged rocks. Look for the wheels pointing up. See the trailer folded over the top?',
       clue: 'What gives away the bluff?',
       reveal:
         'Look west of the pickup. A pointed shelf sticks out between the truck and the inlet. Find the same point from the East wall.',
@@ -2910,7 +5493,7 @@ const FieldBook = (() => {
       source: ['Park activities', park + '/lake-pueblo-state-park-park-highlights'],
     },
     {
-      stop: 5,
+      stop: 0,
       art: 5,
       title: 'The road home',
       text: 'On the ride home, which story will you tell first? Before the outing, ask your guide about any high passes on your route home.',
@@ -4299,7 +6882,7 @@ globalThis.JuniperGeography = (() => {
   }
   function landmarks(grid, site, level) {
     const y = level - site.level.origin;
-    return { parking, bluff, rocks, wreck: site.wreck, inlet: inlet(grid, y) };
+    return { parking, bluff, wall: { x: -46, z: 15 }, rocks, wreck: site.wreck, inlet: inlet(grid, y) };
   }
   return { fromPhoto, road, bays, trees, paths, north, landmarks };
 })();
@@ -5048,6 +7631,7 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
     animals = new THREE.Group();
   scene.add(siteGroup, treesLayerGroup, boats, animals);
   let boat1Group, jetSkiGroup;
+  const spectators = [];
 
   const ground = (x, z) => grid.surface(4 * x - 90, 4 * z - 20) / 4;
   for (const group of [siteGroup, boats]) {
@@ -5060,14 +7644,66 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
       gunwaleMat = new THREE.MeshPhongMaterial({ color: 0x1d3557 }),
       motorMat = new THREE.MeshPhongMaterial({ color: 0x111827, shininess: 90 }),
       glassMat = new THREE.MeshPhongMaterial({ color: 0x90e0ef, transparent: true, opacity: 0.65 });
-    const mainHull = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.9, 2.2), hullMat);
-    mainHull.position.y = 0.35;
-    const bowCone = new THREE.Mesh(new THREE.ConeGeometry(1.55, 2.6, 4), hullMat);
-    bowCone.rotation.z = -Math.PI / 2;
-    bowCone.rotation.x = Math.PI / 4;
-    bowCone.position.set(3.8, 0.42, 0);
-    const gunwale = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.22, 2.35), gunwaleMat);
-    gunwale.position.y = 0.82;
+    // Tapered runabout with a chine, a raised white rim and an inset deck.
+    function hull(rings, material) {
+      const pts = [],
+        triangles = [];
+      for (const [y, scale] of rings) {
+        for (const [x, z] of [
+          [-2.6, -0.93],
+          [0.4, -1],
+          [1.65, -0.85],
+          [2.5, -0.53],
+          [3.2, 0],
+          [2.5, 0.53],
+          [1.65, 0.85],
+          [0.4, 1],
+          [-2.6, 0.93],
+        ])
+          pts.push(x * scale, y, z * scale);
+      }
+      for (let row = 1; row < rings.length; row++)
+        for (let i = 0; i < 9; i++) {
+          const a = 9 * (row - 1) + i,
+            b = 9 * (row - 1) + ((i + 1) % 9);
+          triangles.push(a, b, a + 9, b, b + 9, a + 9);
+        }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      g.setIndex(triangles);
+      g.computeVertexNormals();
+      material.side = THREE.DoubleSide;
+      boat1Group.add(new THREE.Mesh(g, material));
+    }
+    hull(
+      [
+        [-0.46, 0.61],
+        [0.18, 0.93],
+        [0.56, 1],
+      ],
+      gunwaleMat,
+    );
+    hull(
+      [
+        [0.56, 1],
+        [0.73, 1.025],
+        [0.76, 0.88],
+        [0.51, 0.83],
+        [0.51, 0],
+      ],
+      hullMat,
+    );
+    for (const x of [-1.18, 1.65]) {
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.53, 0.37, 1.24), gunwaleMat);
+      seat.position.set(x, 0.72, 0);
+      boat1Group.add(seat);
+    }
+    for (const x of [-0.65, 0.48])
+      for (const z of [-0.51, 0.51]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.7, 6), motorMat);
+        post.position.set(x, 1.35, z);
+        boat1Group.add(post);
+      }
     const consoleBox = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.1, 1.1), hullMat);
     consoleBox.position.set(0.4, 1.1, 0);
     const windScreen = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.65, 1.05), glassMat);
@@ -5078,11 +7714,11 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
     outboard.position.set(-2.85, 0.65, 0);
     const wake1 = new THREE.Mesh(
       new THREE.ConeGeometry(2.4, 8.5, 3),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, wireframe: true }),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false }),
     );
     wake1.rotation.z = Math.PI / 2;
     wake1.position.set(-6.8, 0.05, 0);
-    boat1Group.add(mainHull, bowCone, gunwale, consoleBox, windScreen, tTop, outboard, wake1);
+    boat1Group.add(consoleBox, windScreen, tTop, outboard, wake1);
     boat1Group.position.set(0, 0, 34);
     boats.add(boat1Group);
 
@@ -5108,13 +7744,70 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
     rider.rotation.z = -0.25;
     const skiWake = new THREE.Mesh(
       new THREE.ConeGeometry(1.4, 5.5, 3),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, wireframe: true }),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.15, depthWrite: false }),
     );
     skiWake.rotation.z = Math.PI / 2;
     skiWake.position.set(-4.0, 0.05, 0);
     jetSkiGroup.add(skiHull, skiNose, skiSeat, handlebars, rider, skiWake);
     jetSkiGroup.position.set(0, 0, 40);
     boats.add(jetSkiGroup);
+    // A floating diver-down flag in the illustrated cove.
+    const float = new THREE.Group();
+    const buoy = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 10), hullMat);
+    buoy.scale.y = 0.72;
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.22, 8), motorMat);
+    mast.position.y = 0.6;
+    const flag = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.03, 0.69),
+      new THREE.MeshBasicMaterial({ color: 0xeb231b, side: THREE.DoubleSide }),
+    );
+    flag.position.set(0.52, 0.91, 0);
+    const stripe = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.1, 0.13),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }),
+    );
+    stripe.rotation.z = -0.55;
+    stripe.position.set(0.52, 0.91, 0.008);
+    const reverse = stripe.clone();
+    reverse.position.z = -0.008;
+    float.add(buoy, mast, flag, stripe, reverse);
+    float.name = 'Dive flag';
+    float.position.set(-14.5, 0, 9.5);
+    boats.add(float);
+    // Tiny silhouettes on the rock. Their arms wave above the skyline.
+    for (const [x, z, shirt] of [
+      [-50, -24, 0xff5b32],
+      [-45, -26, 0x12bace],
+      [-41, -27, 0xf6cc4f],
+    ]) {
+      const person = new THREE.Group();
+      function limb(x, y, l, w, angle, shade) {
+        const part = new THREE.Mesh(
+          new THREE.CylinderGeometry(w, w * 0.84, l, 7),
+          new THREE.MeshLambertMaterial({ color: shade }),
+        );
+        part.position.set(x, y, 0);
+        part.rotation.z = angle;
+        person.add(part);
+        return part;
+      }
+      const skin = 0xbf7957;
+      limb(0, 3.54, 2, 0.72, 0, shirt);
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.52, 10, 8),
+        new THREE.MeshLambertMaterial({ color: skin }),
+      );
+      head.position.y = 5.09;
+      person.add(head);
+      for (const sign of [-1, 1]) {
+        limb(0.45 * sign, 1.3, 2.65, 0.31, 0.1 * sign, 0x20314b);
+        const arm = limb(sign * 1.06, 4.52, 2.18, 0.21, -sign * 0.64, skin);
+        arm.name = 'Wave';
+      }
+      person.position.set(x, grid.surface(x, z), z);
+      scene.add(person);
+      spectators.push(person);
+    }
     const boulderGroup = new THREE.Group();
     const stone = new THREE.MeshLambertMaterial({ vertexColors: true });
     function boulder(radius, i) {
@@ -5389,6 +8082,13 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
 
   function update(time, pool) {
     boats.position.y = pool;
+    const float = boats.getObjectByName('Dive flag');
+    float.rotation.set(0.05 * Math.sin(time), -0.45 + 0.17 * Math.sin(time * 2), 0.07 * Math.cos(time * 2));
+    spectators.forEach((person, i) => {
+      person.visible = person.position.y > pool;
+      const arm = person.getObjectByName('Wave');
+      arm.rotation.z = 0.8 + 0.46 * Math.sin(time * 3 + i * 2);
+    });
     boat1Group.position.x = -52 + ((time * 2 + 22) % 104);
     boat1Group.position.y = 0.12 * Math.sin(time * 2);
     jetSkiGroup.position.x = 52 - ((time * 3 + 19) % 104);
@@ -5567,7 +8267,7 @@ globalThis.createSwimPair = function createSwimPair(T, image) {
   }
   function lens(waterY) {
     const lift = Math.min(3.8, waterY - root.position.y - 0.5);
-    return new T.Vector3(0.42, lift, 4.8).applyQuaternion(root.quaternion).add(root.position);
+    return new T.Vector3(0.42, lift, -5.6).applyQuaternion(root.quaternion).add(root.position);
   }
   function portrait(face, right) {
     const c = face.getContext('2d');
@@ -5674,13 +8374,13 @@ globalThis.createJourney = function createJourney($, scene, pause, reduced) {
     [
       'Find the wheels',
       'Bubbles',
-      'Try the three views. I’ve swum right past a whole truck here.',
+      'Which view gives away the pickup? Look for a circle among the rocks.',
       'Next view',
     ],
     [
       'The upside-down pickup',
       'Wink',
-      'Wheels up! See the rusty rails on top? We think the trailer folded over the truck.',
+      'There she is! See how the trailer folds over the upside-down pickup?',
       'Back to the surface',
     ],
     [
@@ -5962,14 +8662,14 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     const radius = compact ? 1.8 : 1.05;
     const count = (dashes.count = compact ? 48 : 96);
     for (let i = 0; i < count; i++) {
-      const a = v(...sample(i / count)),
-        b = v(...sample((i + 0.67) / count));
+      const a = v(...sample((0.64 * i) / count)),
+        b = v(...sample((0.64 * (i + 0.67)) / count));
       tmp.scale.set(radius, a.distanceTo(b), radius);
       tmp.quaternion.setFromUnitVectors(v(0, 1, 0), b.clone().sub(a).normalize());
       tmp.position.lerpVectors(a, b, 0.5);
       tmp.updateMatrix();
       dashes.setMatrixAt(i, tmp.matrix);
-      dashes.setColorAt(i, color(i / count < 0.55 ? 0xffcb45 : 0xf0fff8));
+      dashes.setColorAt(i, color(i / count < 0.5625 ? 0xffcb45 : 0xf0fff8));
     }
     dashes.instanceMatrix.needsUpdate = true;
     dashes.instanceColor.needsUpdate = true;
@@ -6024,7 +8724,9 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     boats.visible = flags.boats;
     animals.visible = flags.animals;
     // Keep the paused route cursor and divers from masking the illustration.
-    const inspecting = flags.reading && !first && focusIndex >= 0;
+    const inspecting =
+      (flags.reading && !first && focusIndex >= 0) ||
+      (first && (!!flags.detail || (!following && t >= 0.36 && t <= 0.64)));
     const characters = !!crew && flags.characters;
     pair.visible = flags.buddies && !inspecting && !characters;
     if (crew) {
@@ -6122,12 +8824,14 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     const offset = [
       [25, 142, 138],
       [32, 104, 125],
-      [-46, 38, 78],
+      [-36, 3, 74],
       [4, 5, 21],
       [32, 7, 21],
-      [-35, 85, 124],
+      [-14, 3, 29],
     ][i];
-    const floating = getComputedStyle(document.getElementById('player')).position === 'absolute';
+    const floating =
+      !document.getElementById('player').hidden &&
+      getComputedStyle(document.getElementById('player')).position === 'absolute';
     const delta = v(...offset).multiplyScalar(Math.max(1, 0.94 / camera.aspect));
     if (floating && i === 4) delta.multiplyScalar(1.14);
     fly(v(x, y - (floating ? 0.12 * delta.length() : 0), z), delta, instant);
@@ -6136,25 +8840,40 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     redraw = true;
     t = next;
     const point = v(...sample(t));
-    const forward = v(...sample(Math.min(1, t + 0.019)))
-      .sub(v(...sample(Math.max(0, t - 0.019))))
-      .normalize();
-
+    const forward = v(...Site.facing(t, pool)).normalize();
     pair.position.copy(point);
     pair.lookAt(point.clone().add(forward));
     ring.position.copy(point);
     buddy.position.set(-3.1, -0.45, 3.6);
     crew?.place(t, point, forward, first && !following);
+    if (first && !following) layers();
     if (following) {
       camera.position.copy(crew.lens(pool - Site.level.origin));
       controls.target.copy(point);
-      controls.target.y += 0.42;
+      controls.target.y += 0.65;
+      controls.target.addScaledVector(forward, 1.3);
+      // A brief pan toward the same submerged landmark in both directions.
+      // Keep the lens on its checked track. Only the direction changes.
+      if (flags.wall) {
+        const weight =
+          t < 0.5 ? THREE.MathUtils.smoothstep(t, 0.238, 0.282) : THREE.MathUtils.smoothstep(t, 0.65, 0.718);
+        const target = stopPoint(5);
+        target.sub(camera.position).normalize().multiplyScalar(7).add(camera.position);
+        controls.target.lerp(target, weight);
+      }
       camera.lookAt(controls.target);
     } else if (first) {
+      if (flags.detail) {
+        const fish = flags.detail === 'fish';
+        camera.position.set(...(fish ? [-89, 30, 41] : [23, 16, 48]));
+        controls.target.set(...(fish ? [-90, 29, 37] : [-2, 10, 38]));
+        camera.lookAt(controls.target);
+        return;
+      }
       camera.position.copy(point);
       const look = point.clone().addScaledVector(forward, 18);
       const weight =
-        THREE.MathUtils.smoothstep(t, 0.32, 0.47) * (1 - THREE.MathUtils.smoothstep(t, 0.6, 0.7));
+        THREE.MathUtils.smoothstep(t, 0.31, 0.36) * (1 - THREE.MathUtils.smoothstep(t, 0.64, 0.69));
       look.lerp(v(Site.wreck.x, 10, Site.wreck.z), weight);
       camera.lookAt(look);
       controls.target.copy(look);
@@ -6204,9 +8923,9 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       .map((node) => node.getBoundingClientRect())
       .filter((b) => b.width && b.height);
     const sizes = pins.map((pin) => [pin.offsetWidth, pin.offsetHeight]);
-    for (const i of [4, 1, 0, 2, 3]) {
+    for (const i of [4, 1, 0, 2, 5, 3]) {
       const p = stopPoint(i);
-      p.y += i === 4 ? 5 : 3;
+      p.y += i === 4 ? 5 : i === 2 ? 8 : 3;
       p.project(camera);
       const x = Math.round(((p.x + 1) * w) / 2),
         y = Math.round(((1 - p.y) * h) / 2) - 15;
@@ -6216,7 +8935,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       const top = bounds.top + y - height,
         bottom = bounds.top + y + 21;
       const hidden =
-        focusIndex >= 0 ||
+        (focusIndex >= 0 && focusIndex !== i) ||
         (i === 4 && !flags.wreck) ||
         Math.abs(p.z) > 1 ||
         left < bounds.left + 3 ||
@@ -6238,6 +8957,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   let redraw = true,
     previous = -100;
   controls.addEventListener('change', () => (redraw = true));
+  let painted = false;
   function frame(now) {
     if (!alive) return;
     requestAnimationFrame(frame);
@@ -6258,6 +8978,8 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       const f = THREE.MathUtils.smoothstep(now - flight.time, 0, 700);
       controls.target.lerpVectors(flight.start, flight.end, f);
       camera.position.lerpVectors(flight.from, flight.to, f);
+      const eye = camera.position;
+      eye.y = Math.max(eye.y, grid.surface(eye.x, eye.z) + 1);
       if (f === 1) flight = null;
     }
     if (!first) controls.update();
@@ -6275,7 +8997,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     camera.getWorldDirection(lake.uniforms.beam.value);
     lake.update(time, camera.position.y);
     drive(time);
-    scenery.update(time, pool - Site.level.origin);
+    scenery.update(flags.detail === 'fish' ? 0 : time, pool - Site.level.origin);
     if (project) {
       camera.getWorldDirection(facing);
       const angle = geo.north - Math.atan2(facing.x, -facing.z);
@@ -6289,6 +9011,10 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     renderer.render(scene, camera);
     crew?.project(camera, renderer.domElement, grid.surface, wreck, night);
     if (project) labelPoints();
+    if (!painted) {
+      painted = true;
+      container.dispatchEvent(new Event('painted'));
+    }
   }
   renderer.domElement.addEventListener(
     'webglcontextlost',
@@ -6420,6 +9146,9 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   else plate.addEventListener('load', attach, { once: true });
   return {
     visit,
+    portrait(canvas, wink) {
+      crew?.portrait(canvas, wink);
+    },
     get hasCrew() {
       return !!crew;
     },
@@ -6464,7 +9193,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       first = on;
       flight = null;
       controls.enabled = !first;
-      camera.fov = following ? crewFov() : first ? 78 : 44;
+      camera.fov = following ? crewFov() : first ? (flags.detail ? 52 : 78) : 44;
       frameView();
       camera.updateProjectionMatrix();
       if (first) seek(t);
@@ -6526,10 +9255,28 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     const light = root.dataset.theme === 'night';
     root.dataset.theme = light ? 'day' : 'night';
     const button = $('theme');
-    icon(button, light ? 'Moon' : 'Sun');
+
     button.title = light ? 'Use dark theme' : 'Use light theme';
     button.setAttribute('aria-label', button.title);
+    button.textContent = button.title;
   });
+  const settings = $('settings');
+  function closeSettings() {
+    settings.open = false;
+    $('pro').open = false;
+  }
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#settings') || e.target.closest('#settings button')) closeSettings();
+  });
+  settings.ontoggle = () => {
+    if (settings.open) pause();
+  };
+  settings.onkeydown = (e) => {
+    if (e.key === 'Escape') {
+      closeSettings();
+      settings.querySelector('summary').focus();
+    }
+  };
   function fill(id, options) {
     options.forEach((v) => $(id).add(new Option(v, v)));
   }
@@ -6580,9 +9327,19 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     for (const id of ['explore', 'plan', 'brief']) show(id, tab === id);
     all('nav button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === tab));
     if (tab === 'brief') briefing();
+    if (tab !== 'explore') show('player', false);
     if (tab !== 'explore') {
+      flags.wall = false;
+      flags.detail = null;
+      $('play').hidden = false;
+      if (guided) {
+        guided = false;
+        show('story', false);
+        document.querySelector('.hero').hidden = false;
+        show('places', true);
+      }
       pause();
-      if (following) perspective(false);
+      if (diver) perspective(false);
     }
     updateStoryteller();
     top();
@@ -6605,6 +9362,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     $('modal-status').textContent = '';
     show('other-copy', false);
     $('content').replaceChildren();
+    $('qr-preview').replaceChildren();
     resetTransfer();
     show('transfer', false);
     $('pack').open = false;
@@ -6678,7 +9436,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     el('h3', 'Taking it with you', dest);
     el(
       'p',
-      'Save readable text for a quick look. To open an invitation offline, take both the invitation file and a saved guide. Choose Invite in the guide to open the file.',
+      'Save readable text for a quick look. To open an invitation offline, take both the invitation file and a saved guide. Choose Settings → Open saved invitation.',
       dest,
     );
   }
@@ -6751,7 +9509,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   }
   $('goal').addEventListener('change', goalLink);
   $('goal').addEventListener('change', compareDraft);
-  click('findGoal', () => explore([0, 4, 2, 3, 1][$('goal').selectedIndex]));
+  click('findGoal', () => explore([0, 4, 5, 3, 1][$('goal').selectedIndex]));
   function drawPlan() {
     goalLink();
     $('units').value = system;
@@ -6875,6 +9633,11 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     copy.replaceChildren();
     $('brief-source').textContent = group ? 'Group rehearsal' : 'Personal rehearsal';
     $('brief-context').replaceChildren();
+    $('brief-intro').textContent = canceled
+      ? 'Make sure everyone gets the update.'
+      : group
+        ? 'Bring your questions to your guide. The cards below are for the person leading the briefing.'
+        : 'Practice the briefing together. Your private notes stay off the guide cards.';
     $('save-label').textContent = group ? 'Save private briefing and notes' : 'Save personal worksheet';
     $('outcome').parentElement.hidden = group?.status === 'Canceled';
     for (const option of $('outcome').options) {
@@ -6922,9 +9685,9 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       const suggestion = [
         'Which part of the site would you most like to see?',
         'See those wheels pointing up? If we miss the truck, what else would you love to see?',
-        'Trace the bluff with me. Can you see how the wall continues below the water?',
+        'See the cliff above the V? Where does the wall continue underwater?',
         'Have a look among the rocks. Which animals would you like to spot?',
-        'Let’s pick out the parking area and the V-shaped inlet on the model.',
+        'Can you point out the parking area and the V?',
       ][Outing.goals.indexOf(goal)];
       const question = '“' + suggestion + '”';
       el('p', question, say);
@@ -6975,7 +9738,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
         [
           'What would each pair like to look for?',
           'What could we explore together if we never find the wheels?',
-          'Where does the wall change shape? Ask a buddy to point it out on the model.',
+          'Where does the wall change shape? Ask a buddy to point it out.',
           'What shapes would give away a fish tucked among the rocks?',
           'Which two features would you use to describe this inlet to a friend?',
         ][Outing.goals.indexOf(goal)],
@@ -7000,7 +9763,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     }
     if (state === 'Returned' || state === 'Ended early') {
       prompts('Your own dive', [
-        'What did your own instruments show? Leave gaps in your log for anything you don’t know.',
+        'What do you want to remember in your own dive log?',
         'Where did you feel most at ease? Is there a skill you’d like to practice with an instructor?',
       ]);
       prompts('Compare sightings', [
@@ -7064,27 +9827,6 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     }
     text.push($('spoken').innerText, 'Personal notes across outings · No assigned outing', ...notesText());
     download('juniper-private-worksheet', text.join('\n\n'));
-  });
-  // A dated personal account never reads a proposal, rehearsal, or simulated dive.
-  const entry = $('entry');
-  entry.onsubmit = (event) => {
-    event.preventDefault();
-    const date = $('log-date').value;
-    const lines = ['Juniper Breaks · Personal log', date + ' · Lake Pueblo'];
-    for (const field of entry.querySelectorAll('select, textarea')) {
-      lines.push(field.labels[0].firstChild.textContent + '\n' + (field.value.trim() || 'Unrecorded'));
-    }
-    download('juniper-log-' + date, lines.join('\n\n'));
-    $('log-status').textContent =
-      'Check Downloads for juniper-log-' + date + '.txt before clearing this entry.';
-  };
-  entry.oninput = entry.onreset = () => {
-    $('log-status').textContent = '';
-  };
-  click('clear-log', () => {
-    if (!confirm('Clear this log entry? Save a copy first if you want to keep it.')) return;
-    entry.reset();
-    $('log-date').focus();
   });
   click('backup', () => {
     try {
@@ -7168,12 +9910,19 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     copyNotice();
     const cancel = $('edition').value === 'Canceled';
     show('proposal', !cancel);
+    show('leader-consent', !cancel);
+    show('leader-fields', !cancel && $('add-leader').checked);
     show('meeting', !cancel);
     $('message').parentElement.hidden = cancel;
     $('personal-label').textContent = cancel ? 'Include display name' : 'Include a name and welcome';
 
     show('personal', $('personalize').checked);
   }
+  click('offline-link', () => {
+    modal('Saved invitation');
+    show('transfer', true);
+    $('transfer').open = true;
+  });
   click('share', () => {
     if (session.active?.source === 'Received' && !revising) viewEdition();
     else compose();
@@ -7203,7 +9952,15 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     revising = true;
     compose();
   });
+  $('add-leader').checked = false;
+  $('add-leader').onchange = () => show('leader-fields', $('add-leader').checked);
+  function clearLeader() {
+    $('add-leader').checked = false;
+    show('leader-fields', false);
+    for (const input of all('#leader-fields input')) input.value = '';
+  }
   function resetConsent() {
+    clearLeader();
     $('personalize').checked = $('include').checked = false;
     show('personal', false);
   }
@@ -7227,6 +9984,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     $('code').textContent = identifier();
     for (const k of ['date', 'host', 'message', 'meet']) $(k).value = '';
     $('edition').selectedIndex = 0;
+    clearLeader();
     $('include').checked = $('personalize').checked = false;
     compose();
   }
@@ -7246,6 +10004,46 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     $('compose-state').textContent = $('copy-state').textContent;
     show('compose-state', !!$('compose-state').textContent);
   }
+  // Render locally with a four-module quiet zone. Never send QR fields to a service.
+  function codeCard(parent, label, value) {
+    el('h3', label, parent);
+    try {
+      const code = qrcode(0, 'M');
+      qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+      code.addData(value, 'Byte');
+      code.make();
+      const size = code.getModuleCount();
+      const canvas = el('canvas', '', parent, 'scan');
+      canvas.width = canvas.height = (size + 8) * 6;
+      canvas.setAttribute('aria-label', label);
+      const c = canvas.getContext('2d');
+      c.fillStyle = '#fff';
+      c.fillRect(0, 0, canvas.width, canvas.height);
+      c.fillStyle = '#000';
+      for (let y = 0; y < size; y++)
+        for (let x = 0; x < size; x++) if (code.isDark(y, x)) c.fillRect(6 * (x + 4), 6 * (y + 4), 6, 6);
+    } catch {
+      el('p', 'QR image unavailable. Reopen the guide to try again.', parent);
+    }
+  }
+  function showLeader(dest, e) {
+    if (!e?.leader) return;
+    const { first, last, email, id } = e.leader;
+    el('p', first + ' ' + last + ' · ' + id + ' · ' + email, dest, 'paper');
+    const details = el('details', '', dest);
+    el('summary', 'View buddy code', details);
+    codeCard(details, 'Buddy · ' + first + ' ' + last, Outing.buddyPayload(e.leader));
+  }
+  click('codes', () => {
+    const dest = modal('MySSI codes');
+    el(
+      'p',
+      'Preview only. Check the site and buddy in MySSI before saving anything. Scanning a code doesn’t verify a dive.',
+      dest,
+    );
+    codeCard(dest, 'Juniper Breaks · 916052', 'site;916052');
+    showLeader(dest, session.active?.edition);
+  });
   function viewEdition() {
     const owner = session.active;
     const e = owner.edition;
@@ -7254,6 +10052,10 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     show('transfer', true);
     show('edition-view', true);
     $('edition-text').textContent = Outing.describe(e);
+    if (e.leader) {
+      el('strong', 'This link shares the buddy’s contact details', $('qr-preview'));
+      showLeader($('qr-preview'), e);
+    }
     $('copyAdvice').textContent =
       e.status === 'Canceled'
         ? editing
@@ -7351,6 +10153,15 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
         code: $('code').textContent,
         date: $('date').value,
         issued: session.issueTime(),
+        leader:
+          $('add-leader').checked && status !== 'Canceled'
+            ? {
+                first: $('first-name').value.trim(),
+                last: $('last-name').value.trim(),
+                id: $('member').value.trim(),
+                email: $('mail').value.trim(),
+              }
+            : undefined,
         status,
         host: opt ? $('host').value.trim() : '',
         message: opt && status !== 'Canceled' ? $('message').value.trim() : '',
@@ -7359,6 +10170,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
         system: include ? system : 'US',
         profile: include ? structuredClone(profile) : {},
       });
+      Outing.decode(Outing.encode(outgoing));
       if (outgoing.message) {
         priorWelcome = '';
         welcomeContext = contextKey();
@@ -7386,6 +10198,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     $('code').textContent = group.code;
     $('edition').value = 'Changed';
     $('meet').value = group.meet;
+    clearLeader();
     $('personalize').checked = $('include').checked = false;
     $('host').value = $('message').value = '';
     compose();
@@ -7418,13 +10231,31 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     document.body.classList.toggle('with-bubbles', enabled);
     for (const node of all('.teller')) node.hidden = !enabled;
     for (const node of all('.plain-guide')) node.hidden = enabled;
-    $('tour-label').textContent = enabled ? 'Explore with Bubbles' : 'Take the guided tour';
+    $('tour-label').textContent =
+      bookmark && !canceled
+        ? 'Resume adventure'
+        : finished
+          ? 'Replay adventure'
+          : enabled
+            ? 'Explore with Bubbles'
+            : 'Take the guided tour';
+    show('finish', finished && !canceled && !bookmark);
+    if (canceled) {
+      bookmark = null;
+      finished = false;
+      $('intro').textContent = greeting;
+      if (guided) explore(-1);
+      pause();
+      show('player', false);
+    }
+    if (!$('story').hidden) paintGuide();
     show('dive-log', enabled);
     flags.characters = enabled && document.body.dataset.mode === 'explore';
     if (!flags.characters && following) {
       pause();
-      perspective(false);
+      perspective(guided);
     }
+    show('solo', !!scene);
     show('crew-view', !!scene?.hasCrew && flags.characters);
     show('trip-open', !!journey && !!scene?.hasCrew && flags.characters);
     if (!flags.characters) journey?.exit();
@@ -7485,6 +10316,8 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     const owner = session.active;
     const e = owner?.edition;
     show('received', !!owner);
+    $('share').textContent =
+      owner?.source === 'Received' ? 'Review or replace invitation' : 'Create an invitation';
     if (e?.status === 'Canceled' && document.body.dataset.mode === 'explore') top();
     show('group-tools', !!owner);
     if (owner) {
@@ -7530,7 +10363,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     status.textContent = file ? 'Reading invitation…' : '';
     if (!file) return;
     try {
-      if (file.size > 2600) throw Error();
+      if (file.size > 4800) throw Error();
       const raw = await file.text();
       if (!current()) return;
       const next = Outing.decode(raw);
@@ -7549,6 +10382,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     }
   };
   function incoming() {
+    pause();
     resetTransfer();
     journey?.exit();
     journal?.pause();
@@ -7664,10 +10498,11 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   function draw() {
     $('progress').value = Math.round(t * 1000);
     const chapter = Site.chapter(t);
-    $('chapter').textContent = chapter;
+    $('chapter').textContent = flags.detail === 'fish' ? 'Catfish' : chapter;
     $('progress').setAttribute('aria-valuetext', chapter + ' · ' + Math.round(t * 100) + '%');
     $('cursor').setAttribute('x1', 1 + 498 * t);
     $('cursor').setAttribute('x2', 1 + 498 * t);
+    if (guided && bookmark && bookmark.at !== undefined) bookmark.at = t;
     scene?.seek(t);
   }
   function pause() {
@@ -7678,47 +10513,71 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   }
   function tick(now) {
     if (!playing) return;
-    t = Math.min(1, t + Math.min(now - prior, 120) / 60000);
+    const end = guided ? Site.adventure[bookmark.index][5] : 1;
+    t = Math.min(end, t + Math.min(now - prior, 180) / 55000);
     prior = now;
     draw();
-    if (t === 1) pause();
+    if (t >= end) pause();
     else frame = requestAnimationFrame(tick);
   }
-  click('play', () => {
+  click('play', play);
+  function play() {
     if (playing) return pause();
-    if (t >= 1) t = 0;
-    if (!diver) scene.overview();
+    if (guided && t >= Site.adventure[bookmark.index][5]) t = Site.adventure[bookmark.index][4];
+    else if (t >= 1) t = 0;
+    if (!diver) perspective(true, !!scene.hasCrew && flags.characters);
     playing = true;
     prior = performance.now();
     icon($('play'), 'Pause');
     $('play').setAttribute('aria-label', 'Pause swim');
     frame = requestAnimationFrame(tick);
-  });
+  }
+  function manualSwim(at) {
+    pause();
+    if (guided) {
+      const wasDetail = flags.detail;
+      flags.wall = false;
+      flags.detail = null;
+      if (wasDetail) perspective(true);
+      $('play').hidden = false;
+      guided = false;
+      show('story', false);
+      document.querySelector('.hero').hidden = false;
+      show('places', true);
+    }
+    t = at;
+    if (!diver) perspective(true, !!scene.hasCrew && flags.characters);
+    draw();
+  }
   all('#seekmarks button').forEach(
     (b) =>
       (b.onclick = () => {
-        pause();
-        t = Number(b.dataset.position) / 1000;
-        if (!diver) scene.overview();
-        draw();
+        manualSwim(Number(b.dataset.position) / 1000);
       }),
   );
-  $('progress').oninput = () => {
-    pause();
-    t = Number($('progress').value) / 1000;
-    draw();
-  };
+  $('progress').oninput = () => manualSwim(Number($('progress').value) / 1000);
   function perspective(first, withCrew = false) {
     following = withCrew;
     $('layer-buddies').checked = following || flags.buddies;
     $('crew-view').setAttribute('aria-pressed', following);
+    if (first) show('player', true);
     diver = first;
-    $('perspective').lastElementChild.textContent = first ? 'Site view' : 'Diver view';
+    $('perspective').lastElementChild.textContent = first ? 'Map' : 'Diver view';
     icon($('perspective').firstElementChild, first ? 'Map' : 'Eye');
     scene?.perspective(first, withCrew);
     draw();
   }
-  click('perspective', () => perspective(!diver));
+  click('perspective', () => {
+    pause();
+    if (guided) explore(-1);
+    else perspective(!diver);
+  });
+  click('solo', () => {
+    pause();
+    perspective(true);
+    top();
+    $('play').focus({ preventScroll: true });
+  });
   click('crew-view', () => {
     pause();
     if (following) perspective(previousDiver);
@@ -7730,9 +10589,97 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     $('play').focus({ preventScroll: true });
   });
   let journal, journey;
+  let finished = false;
+  const greeting = $('intro').textContent;
+  let guided = false,
+    bookmark = null;
+  function paintGuide() {
+    const face = $('guide-face');
+    face.hidden = !scene?.hasCrew;
+    if (!face.hidden) scene.portrait(face, $('speaker').textContent === 'Wink');
+  }
+  function tell(speaker, line) {
+    $('speaker').textContent = speaker;
+    $('bubble-line').textContent = line;
+    paintGuide();
+  }
+  function startAdventure() {
+    if (bookmark) visit(bookmark.index, true);
+    else visit(flags.characters ? 0 : 1);
+  }
+  function visit(index, resume = false) {
+    const beat = Site.adventure[index];
+    if (!beat) {
+      bookmark = null;
+      finished = true;
+      $('intro').textContent = 'You’ve seen the cove! Tap a pin to look around, or try a practice briefing.';
+      $('walk').classList.replace('primary', 'outline');
+      explore(-1);
+      updateStoryteller();
+      $('finish').focus({ preventScroll: true });
+      return;
+    }
+    const [stop, who, line, action, start, end] = beat;
+    const underwater = start !== undefined;
+    const at = resume ? bookmark.at : start;
+    finished = false;
+    $('intro').textContent = greeting;
+    $('walk').classList.replace('outline', 'primary');
+    show('finish', false);
+    flags.wall = index === 7 || index === 11;
+    flags.detail = index === 6 ? 'fish' : index === 9 ? 'truck' : null;
+    show('back', index !== Site.adventure.length - 1 && !underwater);
+    pause();
+    journal?.pause();
+    show('journal', false);
+    document.querySelector('.hero').hidden = true;
+    show('places', false);
+    show('story', true);
+    guided = true;
+    bookmark = { index, at };
+    if (!underwater || !scene) focusStop(stop);
+    else {
+      selected = stop;
+      pins.forEach((p, i) => p.classList.toggle('active', i === stop));
+      t = at;
+      perspective(
+        true,
+        !!scene.hasCrew && flags.characters && flags.buddies && index !== 6 && index !== 9 && index !== 10,
+      );
+      if (t < end && !reduced.matches && !resume && !flags.detail) play();
+      if (reduced.matches && !resume) {
+        t = index === 10 ? 0.5 : end;
+        draw();
+      }
+    }
+    const place = Site.stops[stop];
+    $('step').textContent = underwater && scene ? '' : place?.[0] || 'Meet my buddy';
+    $('place').hidden = true;
+    $('storytext').textContent =
+      index === 13
+        ? 'Back at the V. Tap a landmark to explore it.'
+        : place?.[2] || 'Meet your guides for a tour of the cove.';
+    tell(who, line);
+    $('next').textContent = action;
+    $('tour-label').textContent = 'Resume adventure';
+    show('directions', stop === 0);
+    show('jump', false);
+    $('play').hidden = start === end || !!flags.detail;
+    if (underwater && !playing) $('play').setAttribute('aria-label', 'Play this scene');
+    show('previous', index > (flags.characters ? 0 : 1));
+    show('inspect', underwater && !!scene);
+    $('inspect').textContent = stop === 4 ? 'Look around the truck' : 'Look around';
+    top();
+    $('next').focus({ preventScroll: true });
+  }
+  click('inspect', () => explore(selected));
+
   function focusStop(index) {
+    flags.wall = false;
+    flags.detail = null;
     pause();
     if (diver) perspective(false);
+    show('player', false);
     selected = index;
     flags.reading = !$('journal').hidden;
     if (document.body.dataset.mode !== 'explore') mode('explore');
@@ -7741,6 +10688,9 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     else scene?.overview();
   }
   function explore(index) {
+    guided = false;
+    $('play').hidden = false;
+    show('back', true);
     journal?.pause();
     show('journal', false);
     focusStop(index);
@@ -7749,13 +10699,16 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     document.querySelector('.hero').hidden = index >= 0;
     if (index >= 0) {
       const [name, title, description, , , line] = Site.stops[index];
-      $('step').textContent = index + 1 + ' / ' + Site.stops.length + '  ·  ' + name;
+      $('step').textContent = name;
+      $('place').hidden = false;
       $('place').textContent = title;
       $('storytext').textContent = description;
-      $('bubble-line').textContent = line;
-      $('next').textContent = index === Site.stops.length - 1 ? 'Debrief' : 'Next stop →';
-      $('previous').disabled = index === 0;
-      show('jump', index > 0 && index < 5 && !!scene);
+      show('directions', index === 0);
+      tell(index === 3 ? 'Wink' : 'Bubbles', line);
+      show('previous', false);
+      show('inspect', false);
+      $('next').textContent = bookmark ? 'Resume adventure' : 'Start the adventure';
+      show('jump', index > 0 && !!scene);
     }
     top();
     if (index >= 0 && mobile.matches && session.active?.edition.status !== 'Canceled') {
@@ -7773,37 +10726,24 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     const label = el('div', name, b);
     el('em', title, label);
     icon(el('span', '', b), 'ChevronRight');
-    if (i === Site.stops.length - 1) return;
+
     const pin = place('pins');
     pin.firstChild.className = '';
     pin.firstChild.dataset.i = symbol;
     pin.append(name);
     pins.push(pin);
   });
-  click('walk', () => explore(0));
+  click('walk', startAdventure);
   click('back', () => explore(-1));
   click('jump', () => {
-    pause();
-    t = [0, 0, 0.23, 0.31, 0.535][selected];
+    const location = selected;
+    explore(-1);
+    t = [0, 0, 0.085, 0.2, 0.535, 0.14][location];
     perspective(true);
     top();
   });
-  click('next', () => {
-    if (selected !== Site.stops.length - 1) return explore(selected + 1);
-    const body = modal('Back on shore');
-    el(
-      'p',
-      'Who saw something unexpected? What changed from the original plan? Start with each person’s own account.',
-      body,
-    );
-    el('p', 'Compare observations with the preview and note questions for your next visit.', body);
-    el('button', 'Open debrief notes', body, 'primary wide').onclick = () => {
-      $('modal').close();
-      mode('brief');
-      $('after').focus();
-    };
-  });
-  click('previous', () => explore(selected - 1));
+  click('next', () => (guided ? visit(bookmark.index + 1) : startAdventure()));
+  click('previous', () => visit(bookmark.index - 1));
   click('overview', () => {
     pause();
     if (document.body.dataset.mode === 'explore') explore(-1);
@@ -7880,7 +10820,13 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     if (document.body.dataset.mode !== 'explore') pause();
   });
   draw();
+  function loaded(percent) {
+    if (!$('loading')) return;
+    $('loading').style.width = percent + '%';
+    $('loading').classList.toggle('complete', percent === 100);
+  }
   function unavailable() {
+    loaded(100);
     journey?.exit();
     show('trip-open', false);
     pause();
@@ -7888,8 +10834,12 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     document.body.classList.remove('ready');
     scene = null;
     following = false;
+    show('solo', false);
     show('crew-view', false);
     show('jump', false);
+    show('inspect', false);
+    show('player', false);
+    diver = false;
     $('scene-status').textContent = '3D is unavailable. Explore the stops below or continue with your plan.';
     $('map').replaceChildren();
   }
@@ -7924,7 +10874,9 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       8000,
     );
     try {
+      loaded(15);
       if (typeof THREE === 'undefined') await script('vendor/three.min.js');
+      loaded(45);
       if (!THREE.OrbitControls) await script('vendor/OrbitControls.js');
       // Factories have no evaluation-time dependencies. Local file origins
       // block module imports, so load the same sources as classic scripts.
@@ -7943,15 +10895,20 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
           }),
         );
       }
+      loaded(75);
       scene = createScene($('map'), pins, flags, pause, unavailable, reduced.matches, () => {
         if (scene) updateStoryteller();
       });
       if (typeof createJourney === 'function' && typeof visitShots === 'function')
         journey = createJourney($, scene, pause, reduced);
       document.body.classList.add('ready');
+      $('map').addEventListener('painted', () => loaded(100), { once: true });
       updateStoryteller();
-      if (selected >= 0) scene.focus(selected);
-      show('jump', selected > 0 && selected < 5);
+      if (guided) visit(bookmark.index, true);
+      else {
+        if (selected >= 0) scene.focus(selected);
+        show('jump', selected > 0);
+      }
     } catch (e) {
       unavailable();
       console.warn('Scene unavailable', e);
@@ -8045,6 +11002,30 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+QR Code Generator for JavaScript, version 1.4.4
+https://www.npmjs.com/package/qrcode-generator/v/1.4.4
+
+MIT License
+
+Copyright (c) 2009 Kazuhiko Arase
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 </template>
 </body>
 </html>

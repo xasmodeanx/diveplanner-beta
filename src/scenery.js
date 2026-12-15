@@ -9,6 +9,7 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
     animals = new THREE.Group();
   scene.add(siteGroup, treesLayerGroup, boats, animals);
   let boat1Group, jetSkiGroup;
+  const spectators = [];
 
   const ground = (x, z) => grid.surface(4 * x - 90, 4 * z - 20) / 4;
   for (const group of [siteGroup, boats]) {
@@ -21,14 +22,66 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
       gunwaleMat = new THREE.MeshPhongMaterial({ color: 0x1d3557 }),
       motorMat = new THREE.MeshPhongMaterial({ color: 0x111827, shininess: 90 }),
       glassMat = new THREE.MeshPhongMaterial({ color: 0x90e0ef, transparent: true, opacity: 0.65 });
-    const mainHull = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.9, 2.2), hullMat);
-    mainHull.position.y = 0.35;
-    const bowCone = new THREE.Mesh(new THREE.ConeGeometry(1.55, 2.6, 4), hullMat);
-    bowCone.rotation.z = -Math.PI / 2;
-    bowCone.rotation.x = Math.PI / 4;
-    bowCone.position.set(3.8, 0.42, 0);
-    const gunwale = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.22, 2.35), gunwaleMat);
-    gunwale.position.y = 0.82;
+    // Tapered runabout with a chine, a raised white rim and an inset deck.
+    function hull(rings, material) {
+      const pts = [],
+        triangles = [];
+      for (const [y, scale] of rings) {
+        for (const [x, z] of [
+          [-2.6, -0.93],
+          [0.4, -1],
+          [1.65, -0.85],
+          [2.5, -0.53],
+          [3.2, 0],
+          [2.5, 0.53],
+          [1.65, 0.85],
+          [0.4, 1],
+          [-2.6, 0.93],
+        ])
+          pts.push(x * scale, y, z * scale);
+      }
+      for (let row = 1; row < rings.length; row++)
+        for (let i = 0; i < 9; i++) {
+          const a = 9 * (row - 1) + i,
+            b = 9 * (row - 1) + ((i + 1) % 9);
+          triangles.push(a, b, a + 9, b, b + 9, a + 9);
+        }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      g.setIndex(triangles);
+      g.computeVertexNormals();
+      material.side = THREE.DoubleSide;
+      boat1Group.add(new THREE.Mesh(g, material));
+    }
+    hull(
+      [
+        [-0.46, 0.61],
+        [0.18, 0.93],
+        [0.56, 1],
+      ],
+      gunwaleMat,
+    );
+    hull(
+      [
+        [0.56, 1],
+        [0.73, 1.025],
+        [0.76, 0.88],
+        [0.51, 0.83],
+        [0.51, 0],
+      ],
+      hullMat,
+    );
+    for (const x of [-1.18, 1.65]) {
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.53, 0.37, 1.24), gunwaleMat);
+      seat.position.set(x, 0.72, 0);
+      boat1Group.add(seat);
+    }
+    for (const x of [-0.65, 0.48])
+      for (const z of [-0.51, 0.51]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.7, 6), motorMat);
+        post.position.set(x, 1.35, z);
+        boat1Group.add(post);
+      }
     const consoleBox = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.1, 1.1), hullMat);
     consoleBox.position.set(0.4, 1.1, 0);
     const windScreen = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.65, 1.05), glassMat);
@@ -39,11 +92,11 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
     outboard.position.set(-2.85, 0.65, 0);
     const wake1 = new THREE.Mesh(
       new THREE.ConeGeometry(2.4, 8.5, 3),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, wireframe: true }),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false }),
     );
     wake1.rotation.z = Math.PI / 2;
     wake1.position.set(-6.8, 0.05, 0);
-    boat1Group.add(mainHull, bowCone, gunwale, consoleBox, windScreen, tTop, outboard, wake1);
+    boat1Group.add(consoleBox, windScreen, tTop, outboard, wake1);
     boat1Group.position.set(0, 0, 34);
     boats.add(boat1Group);
 
@@ -69,13 +122,70 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
     rider.rotation.z = -0.25;
     const skiWake = new THREE.Mesh(
       new THREE.ConeGeometry(1.4, 5.5, 3),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, wireframe: true }),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.15, depthWrite: false }),
     );
     skiWake.rotation.z = Math.PI / 2;
     skiWake.position.set(-4.0, 0.05, 0);
     jetSkiGroup.add(skiHull, skiNose, skiSeat, handlebars, rider, skiWake);
     jetSkiGroup.position.set(0, 0, 40);
     boats.add(jetSkiGroup);
+    // A floating diver-down flag in the illustrated cove.
+    const float = new THREE.Group();
+    const buoy = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 10), hullMat);
+    buoy.scale.y = 0.72;
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.22, 8), motorMat);
+    mast.position.y = 0.6;
+    const flag = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.03, 0.69),
+      new THREE.MeshBasicMaterial({ color: 0xeb231b, side: THREE.DoubleSide }),
+    );
+    flag.position.set(0.52, 0.91, 0);
+    const stripe = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.1, 0.13),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }),
+    );
+    stripe.rotation.z = -0.55;
+    stripe.position.set(0.52, 0.91, 0.008);
+    const reverse = stripe.clone();
+    reverse.position.z = -0.008;
+    float.add(buoy, mast, flag, stripe, reverse);
+    float.name = 'Dive flag';
+    float.position.set(-14.5, 0, 9.5);
+    boats.add(float);
+    // Tiny silhouettes on the rock. Their arms wave above the skyline.
+    for (const [x, z, shirt] of [
+      [-50, -24, 0xff5b32],
+      [-45, -26, 0x12bace],
+      [-41, -27, 0xf6cc4f],
+    ]) {
+      const person = new THREE.Group();
+      function limb(x, y, l, w, angle, shade) {
+        const part = new THREE.Mesh(
+          new THREE.CylinderGeometry(w, w * 0.84, l, 7),
+          new THREE.MeshLambertMaterial({ color: shade }),
+        );
+        part.position.set(x, y, 0);
+        part.rotation.z = angle;
+        person.add(part);
+        return part;
+      }
+      const skin = 0xbf7957;
+      limb(0, 3.54, 2, 0.72, 0, shirt);
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.52, 10, 8),
+        new THREE.MeshLambertMaterial({ color: skin }),
+      );
+      head.position.y = 5.09;
+      person.add(head);
+      for (const sign of [-1, 1]) {
+        limb(0.45 * sign, 1.3, 2.65, 0.31, 0.1 * sign, 0x20314b);
+        const arm = limb(sign * 1.06, 4.52, 2.18, 0.21, -sign * 0.64, skin);
+        arm.name = 'Wave';
+      }
+      person.position.set(x, grid.surface(x, z), z);
+      scene.add(person);
+      spectators.push(person);
+    }
     const boulderGroup = new THREE.Group();
     const stone = new THREE.MeshLambertMaterial({ vertexColors: true });
     function boulder(radius, i) {
@@ -350,6 +460,13 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
 
   function update(time, pool) {
     boats.position.y = pool;
+    const float = boats.getObjectByName('Dive flag');
+    float.rotation.set(0.05 * Math.sin(time), -0.45 + 0.17 * Math.sin(time * 2), 0.07 * Math.cos(time * 2));
+    spectators.forEach((person, i) => {
+      person.visible = person.position.y > pool;
+      const arm = person.getObjectByName('Wave');
+      arm.rotation.z = 0.8 + 0.46 * Math.sin(time * 3 + i * 2);
+    });
     boat1Group.position.x = -52 + ((time * 2 + 22) % 104);
     boat1Group.position.y = 0.12 * Math.sin(time * 2);
     jetSkiGroup.position.x = 52 - ((time * 3 + 19) % 104);

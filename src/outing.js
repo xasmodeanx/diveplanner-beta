@@ -185,12 +185,30 @@ const Outing = (() => {
       issue(profile)
     )
       throw Error('Check the date, invitation details and proposed values.');
+    if (!cancel && input.leader !== undefined) {
+      const { first, last, id, email } = input.leader || {};
+      if (
+        ![first, last, id, email].every((s) => plain(s, 80) && s === s.trim() && s && !/[;:]/.test(s)) ||
+        first.length > 32 ||
+        last.length > 32 ||
+        !/^[A-Za-z0-9-]{1,24}$/.test(id) ||
+        !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)
+      )
+        throw Error(
+          'Check the leader’s first and last name, member ID and email. Leave out colons and semicolons.',
+        );
+      result.leader = Object.freeze({ first, last, id, email });
+    }
     return result;
   }
+  function buddyPayload({ id, first, last, email }) {
+    return 'buddy;' + id + ';firstName:' + first + ';lastName:' + last + ';email:' + email;
+  }
   function encode(input) {
-    const bytes = new TextEncoder().encode(JSON.stringify(edition(input)));
+    const clean = edition(input);
+    const bytes = new TextEncoder().encode(JSON.stringify(clean));
     return (
-      '#jb1=' +
+      (clean.leader ? '#jb2=' : '#jb1=') +
       btoa(String.fromCharCode(...bytes))
         .replaceAll('+', '-')
         .replaceAll('/', '_')
@@ -198,7 +216,11 @@ const Outing = (() => {
     );
   }
   function decode(hash) {
-    if (typeof hash !== 'string' || hash.length > 2600 || !/^#jb1=[A-Za-z0-9_-]+$/.test(hash))
+    if (
+      typeof hash !== 'string' ||
+      hash.length > (hash.startsWith('#jb2=') ? 4800 : 2600) ||
+      !/^#jb[12]=[A-Za-z0-9_-]+$/.test(hash)
+    )
       throw Error('Unknown invitation');
     const bytes = Uint8Array.from(atob(hash.slice(5).replaceAll('-', '+').replaceAll('_', '/')), (c) =>
       c.charCodeAt(0),
@@ -230,6 +252,7 @@ const Outing = (() => {
   }
   return {
     fields,
+    buddyPayload,
     goals,
     statuses,
     unit,

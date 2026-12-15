@@ -155,7 +155,7 @@ globalThis.createSwimPair = function createSwimPair(T, image) {
   }
   function lens(waterY) {
     const lift = Math.min(3.8, waterY - root.position.y - 0.5);
-    return new T.Vector3(0.42, lift, 4.8).applyQuaternion(root.quaternion).add(root.position);
+    return new T.Vector3(0.42, lift, -5.6).applyQuaternion(root.quaternion).add(root.position);
   }
   function portrait(face, right) {
     const c = face.getContext('2d');

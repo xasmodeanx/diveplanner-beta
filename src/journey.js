@@ -49,13 +49,13 @@ globalThis.createJourney = function createJourney($, scene, pause, reduced) {
     [
       'Find the wheels',
       'Bubbles',
-      'Try the three views. I’ve swum right past a whole truck here.',
+      'Which view gives away the pickup? Look for a circle among the rocks.',
       'Next view',
     ],
     [
       'The upside-down pickup',
       'Wink',
-      'Wheels up! See the rusty rails on top? We think the trailer folded over the truck.',
+      'There she is! See how the trailer folds over the upside-down pickup?',
       'Back to the surface',
     ],
     [

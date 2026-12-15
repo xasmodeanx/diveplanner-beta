@@ -6,28 +6,37 @@ const Site = (() => {
   // rises and falls near the surface and stays fixed over the deeper bed.
   const knots = [
     [0, -153, 53, -7],
-    [0.09, -144, 48, 12],
-    [0.2, -110, 37, 29],
-    [0.32, -67, 30, 43],
-    [0.42, -32, 24, 59],
-    [0.49, 0, 17, 55.5],
-    [0.535, 17, 13.5, 48],
-    [0.62, 35, 22, 64],
-    [0.69, 8, 28, 82],
-    [0.8, -86, 33, 89],
-    [0.91, -157, 43, 48],
-    [0.96, -162, 50, 17],
-    [1, -153, 53, -7],
+    [0.065, -144, 48, 12],
+    [0.14, -110, 37, 29],
+    [0.245, -67, 30, 43],
+    [0.312, -32, 24, 59],
+    [0.36, wreck.x, 23.46 - 10 * Math.cos(0.395), wreck.z + 19.5],
   ];
+  // Travel the exact same curve home. The tilted circle follows the model slope.
+  function route(t) {
+    if (t <= 0.36) return interpolate(t);
+    if (t >= 0.64) return interpolate(1 - t);
+    const a = Math.PI / 2 - (2 * Math.PI * (t - 0.36)) / 0.28;
+    return [wreck.x + 19.5 * Math.cos(a), 23.46 - 10 * Math.sin(a + 0.395), wreck.z + 19.5 * Math.sin(a)];
+  }
+  function facing(t, pool) {
+    const start = position(Math.max(0, t - 0.009), pool);
+    const end = position(Math.min(1, t + 0.009), pool);
+    const dir = end.map((v, i) => v - start[i]);
+    // Look inward through the circuit. Turn back toward the inlet on departure.
+    const [x, y, z] = position(t, pool);
+    const blend = Math.min(1, Math.max(0, Math.min((t - 0.31) / 0.05, (0.69 - t) / 0.05)));
+    return dir.map((v, i) => v * (1 - blend) + [wreck.x - x, 10 - y, wreck.z - z][i] * 0.32 * blend);
+  }
   function position(t, pool = level.reference) {
-    const point = interpolate(t);
+    const point = route(t);
     const submergence = level.reference - level.origin - point[1];
     point[1] += (pool - level.reference) * Math.max(0, Math.min(1, (30 - submergence) / 24));
     return point;
   }
   function interpolate(t) {
     if (t <= 0) return knots[0].slice(1);
-    if (t >= 1) return knots.at(-1).slice(1);
+    if (t >= 0.36) return knots.at(-1).slice(1);
     const end = knots.findIndex((p) => p[0] >= t);
     const a = knots[end - 1],
       b = knots[end],
@@ -49,61 +58,106 @@ const Site = (() => {
     [
       'Picnic Road',
       'The pullout',
-      'The parking bays sit on the lake side of the bend. Look southeast of the cars for the inlet. Check your invitation for the meeting spot.',
+      'The parking bays are on the lake side of the bend.',
       'parking',
       'CarFront',
-      'See the bend in Picnic Road? I look southeast of the parked cars for the inlet. Check your invitation for the meeting spot.',
+      'See the cars on the bend? Look downhill for the V.',
     ],
     [
-      'The inlet',
-      'A V in the shoreline',
-      'As the lake rises, the tip of the V moves inland toward the road. Ask your guide where the group will enter and exit today.',
+      'The V',
+      'Two banks meet',
+      'The V moves as the lake rises and falls.',
       'inlet',
       'Waves',
-      'I look for the V where the two banks meet. That notch moves farther inland when the lake rises.',
+      'See where the two banks come together? I call that the V.',
     ],
     [
-      'East wall',
-      'From bluff to ledge',
-      'Find the point east of the inlet. In the clear view you can trace the wall down to the ledges. We’ve placed the pickup farther east on the slope.',
+      'The cliff',
+      'Above the water',
+      'The rocky point east of the V rises above the water.',
       'bluff',
       'Mountain',
-      'I remember looking back at that point from the water. It’s just east of the inlet. The wall keeps going underwater.',
+      'See the cliff jumpers on the point? That’s the landmark I remember from the water.',
     ],
     [
       'Rock garden',
       'Look for the whiskers',
-      'Look between the boulders. A catfish can look like a shadow until its whiskers move. Watch for walleye in open water and tiny crayfish among the rocks.',
+      'The shadow between the boulders is a catfish.',
       'rocks',
       'Fish',
-      'My instructor Wink got me excited about low visibility. I slow down and notice things like a catfish’s whiskers.',
+      'Slow down a second. See those whiskers?',
     ],
     [
       'The wreck',
-      'Wheels facing up',
-      'Spot the tires, then look for the trailer rails we’ve drawn over the cab. In 3D, hide the wreck to see the bare slope.',
+      'There she is!',
+      'The pickup is upside down with the trailer folded over it.',
       'wreck',
       'Truck',
-      'I’ve missed a whole pickup in this lake. More than once. See those wheels pointing up? In the model the trailer folds over the truck.',
+      'The truck’s upside down, with the trailer folded over the top!',
     ],
     [
-      'Back on shore',
-      'What caught your eye?',
-      'Back at the cars, compare notes with your buddy. What looked different from the water?',
-      'parking',
-      'MessageCircle',
-      'My favorite part happens back at the cars. Two buddies, same dive, two different stories. What did your buddy see that you missed?',
+      'East wall',
+      'Below the surface',
+      'The submerged rock face drops into the cove below the point.',
+      'wall',
+      'Waves',
+      'See the ledges? We’re looking at the underwater side of the point.',
     ],
   ];
+  // A spoken beat, a map stop and (only underwater) a span of the shared swim.
+  // Readers set the pace. Free inspection never advances this bookmark.
+  const adventure = [
+    [-1, 'Wink', 'Hey, I’m Wink! Did he tell you about the truck yet?', 'Meet at the bend'],
+    [0, 'Bubbles', 'I was getting to that! See the cars on the bend?', 'Find the V'],
+    [1, 'Wink', 'There’s the V. Now look at the point sticking out on the right.', 'See the cliff'],
+    [
+      2,
+      'Bubbles',
+      'That’s where the cliff jumpers hang out. Want to see what’s under those ripples?',
+      'Dive in',
+    ],
+    [
+      5,
+      'Wink',
+      'We’re underwater! Try Lake water for a taste of Pueblo on a murky day.',
+      'Swim to the rocks',
+      0,
+      0.165,
+    ],
+    [3, 'Wink', 'Slow down a second. That shadow has whiskers!', 'Find the catfish', 0.165, 0.2],
+    [3, 'Bubbles', 'I thought that was a rock.', 'Keep swimming', 0.2, 0.2],
+    [
+      5,
+      'Wink',
+      'That’s why I love Pueblo. Slow down and you see more. Look up at the East wall!',
+      'Look for the truck',
+      0.2,
+      0.282,
+    ],
+    [4, 'Bubbles', 'Look ahead. See those wheels?', 'Take a closer look', 0.282, 0.36],
+    [
+      4,
+      'Wink',
+      'There she is! The pickup’s upside down with the trailer folded over the top.',
+      'Circle the truck',
+      0.36,
+      0.36,
+    ],
+    [4, 'Bubbles', 'My favorite part is seeing it from the other side.', 'Head back', 0.36, 0.64],
+    [5, 'Bubbles', 'There’s our wall again. Recognize those ledges?', 'Back to the V', 0.64, 0.718],
+    [1, 'Wink', 'Look up. The water’s getting lighter.', 'Surface', 0.718, 1],
+    [1, 'Bubbles', 'Right back at the V. See you at the lake!', 'Explore on my own'],
+  ];
   const chapters = [
-    [0, 'The inlet'],
-    [0.12, 'Below the surface'],
-    [0.23, 'Along the wall'],
-    [0.41, 'Wreck in view'],
-    [0.52, 'The folded trailer'],
-    [0.67, 'Looking back'],
-    [0.86, 'Return to the cove'],
-    [1, 'Back at the inlet'],
+    [0, 'The V'],
+    [0.085, 'Below the surface'],
+    [0.166, 'Rock garden'],
+    [0.235, 'East wall'],
+    [0.335, 'The wreck'],
+    [0.415, 'Around the pickup'],
+    [0.641, 'Back along the wall'],
+    [0.915, 'The shallows'],
+    [1, 'Back at the V'],
   ];
   const chapter = (t) => chapters.filter((p) => p[0] <= t).at(-1)[1];
   // Artistic screen brightness for a murky day. Feet below the simulated
@@ -112,6 +166,6 @@ const Site = (() => {
     if (!Number.isFinite(feet)) return 1;
     return Math.pow(1 - Math.min(60, Math.max(0, feet)) / 60, 1.25);
   }
-  return { level, wreck, position, stops, chapter, knots, daylight };
+  return { level, wreck, position, facing, adventure, stops, chapter, knots, daylight };
 })();
 if (typeof module !== 'undefined') module.exports = Site;

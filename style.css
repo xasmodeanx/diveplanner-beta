@@ -1766,8 +1766,8 @@ body:not(.interactive) aside {
 }
 
 /* Keep a file under review apart from a different outing. Preserve copy warnings. */
-#transfer[open] ~ #composer > :not(#compose-state),
-#transfer[open] ~ #edition-view > :not(#copy-state) {
+#modal:has(#transfer[open]) #composer > :not(#compose-state),
+#modal:has(#transfer[open]) #edition-view > :not(#copy-state) {
   display: none;
 }
 #file-status {
@@ -1804,4 +1804,202 @@ body:not(.interactive) aside {
 #offline-guide:not([hidden]) {
   display: inline-block;
   padding-block: 0.8rem;
+}
+
+/* The map and its next action share the first phone screen. */
+#enter {
+  position: relative;
+  overflow: hidden;
+}
+#loading {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 5px;
+  background: currentColor;
+  width: 5%;
+  transition: width 0.25s;
+}
+#loading.complete {
+  opacity: 0;
+  transition:
+    width 0.25s,
+    opacity 0.3s 0.35s;
+}
+#settings {
+  position: relative;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+#settings > summary {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 0.94rem;
+}
+#settings > summary span {
+  font: 1.45rem system-ui;
+}
+.menu {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 8;
+  min-width: min(82vw, 265px);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  border-radius: 1rem;
+  padding: 0.65rem 1rem;
+  max-height: 70dvh;
+  overflow: auto;
+}
+.menu button {
+  justify-content: flex-start;
+  width: 100%;
+}
+header {
+  z-index: 5;
+  position: relative;
+}
+#pro {
+  margin: 0;
+}
+#extras,
+#places,
+#field {
+  margin: 0;
+  border-width: 0 0 1px;
+  padding: 0.75rem 0;
+}
+.hero {
+  margin: 0;
+}
+#walk {
+  margin: 0.65rem 0;
+}
+#trip-open {
+  margin: 0.65rem 0;
+}
+#explore .hero .teller {
+  margin: 0 0 0.45rem;
+}
+#player #play {
+  background: var(--sea);
+  color: var(--paper);
+}
+@media (max-width: 800px) {
+  header {
+    position: sticky;
+  }
+  body[data-mode='explore'] aside {
+    padding: 0.9rem 1.1rem 2rem;
+  }
+  body[data-mode='explore'].ready:not(.full):has(#player[hidden]):has(#journal[hidden]) #viewer {
+    height: clamp(195px, min(51dvh, calc(100dvh - 355px)), 565px);
+  }
+  body[data-mode='explore'].ready:not(.full):has(#player[hidden]):has(#journal[hidden]):has(
+      #received:not([hidden])
+    )
+    #viewer {
+    height: clamp(185px, min(46dvh, calc(100dvh - 407px)), 500px);
+  }
+}
+#story {
+  display: flex;
+  flex-direction: column;
+}
+#story > .row:first-child {
+  order: 6;
+}
+#story #back {
+  margin-top: 0.25rem;
+}
+#actions #previous {
+  flex: 0 0 46px;
+}
+#actions #next {
+  flex: 1;
+}
+#guide-face {
+  width: 70px;
+  height: auto;
+  flex: none;
+  image-rendering: pixelated;
+}
+#story #directions {
+  display: block;
+  margin: 0.4rem 0 1rem;
+}
+#story .teller {
+  align-items: center;
+}
+#story #step {
+  color: var(--quiet);
+}
+#profile-toggle {
+  padding: 0.2rem 0 0;
+  border: 0;
+  margin: 0;
+}
+#profile-toggle summary {
+  font-size: 0.87rem;
+  color: inherit;
+}
+#profile-toggle summary::after {
+  color: inherit;
+}
+body[data-mode='explore']:has(#player:not([hidden])) .zoom {
+  display: none;
+}
+@media (max-width: 800px) {
+  body[data-mode='explore'].ready:not(.full):has(#story:not([hidden])) #viewer {
+    height: clamp(270px, min(50dvh, calc(100dvh - 360px)), 560px);
+  }
+  body[data-mode='explore'].ready:not(.full):has(#profile-toggle[open]):has(#player:not([hidden])) #viewer {
+    height: clamp(365px, 60dvh, 630px);
+  }
+  #story #step {
+    margin: 0;
+  }
+  #story #actions {
+    margin: 0.3rem 0;
+  }
+}
+#step:empty {
+  display: none;
+}
+#player:has(#play[hidden]) .track {
+  margin-left: 0;
+}
+body:has(#story:not([hidden])):has(#player:not([hidden])) .top-left #overview {
+  display: none;
+}
+#story #directions {
+  margin: 0.1rem 0 0.45rem;
+}
+#finish {
+  margin-top: 0.6rem;
+}
+.scan {
+  display: block;
+  width: min(100%, 320px);
+  height: auto;
+  image-rendering: pixelated;
+  margin: 1rem auto;
+}
+#leader-fields,
+#qr-preview {
+  overflow-wrap: anywhere;
+}
+/* Leave the parking label clear of the simulated level in a wide north-up map. */
+@container (min-width: 640px) {
+  #pool-badge {
+    left: auto;
+    right: 5.1rem;
+    top: 1.55rem;
+  }
 }

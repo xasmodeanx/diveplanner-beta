@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<title>Juniper Breaks · Beta 1 · Lake Pueblo</title>
+<title>Juniper Breaks · Beta 2 · Lake Pueblo</title>
 <link rel="icon" href="assets/flag.svg">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -23,34 +23,44 @@
 <dialog open id="welcome" aria-labelledby="welcome-title">
   <img class="panorama" src="assets/lake.svg" alt="Illustration of a boat flying the diver down flag between the bluffs at Lake Pueblo">
   <div class="pad">
-    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 1</span></small>
+    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 2</span></small>
     <h1 id="welcome-title">Juniper Breaks</h1>
     <p id="trial-note">Practice only. Use fictional details. Don’t use this guide to plan or navigate a real dive.</p>
     <div id="hello">
       <p class="plain-guide">Before you meet your guide, follow the bluff underwater and see if you can spot the upside-down pickup.</p>
-      <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Hey, I’m Bubbles!</strong>Want to see an upside-down pickup? Come take a look around the cove before you meet your dive guide.</span></p>
+      <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Hey, I’m Bubbles!</strong>Coming diving with us? I’ve got a favorite spot to show you before we meet at the lake.</span></p>
     </div>
     <div id="arrival" hidden></div>
     <div id="pending">Waiting for the guide to load. No invitation has opened yet.</div>
     <div class="notice" id="link-error" hidden role="alert"></div>
     <details id="limits" open>
       <summary>Before you explore</summary>
-      <p>The truck’s location is approximate. The swim and visibility are examples. Use the info button to leave feedback.</p>
+      <p>The sunken truck’s location is approximate. The swim and visibility are examples. Feedback is under Settings.</p>
     </details>
-    <form method="dialog"><button class="primary wide" id="enter" autofocus>Explore the site <span data-i="ArrowRight"></span></button></form>
+    <form method="dialog"><button class="primary wide" id="enter" autofocus><i id="loading" aria-hidden="true"></i>Explore the site <span data-i="ArrowRight"></span></button></form>
   </div>
 </dialog>
 <header>
-  <button class="brand" data-tab="explore" aria-label="Juniper Breaks home"><img src="assets/flag.svg" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 1</small></span></button>
+  <button class="brand" data-tab="explore" aria-label="Juniper Breaks home"><img src="assets/flag.svg" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 2</small></span></button>
   <nav aria-label="Workspace">
     <button data-tab="explore" aria-pressed="true"><span data-i="Compass"></span>Explore</button>
     <button data-tab="plan" aria-pressed="false"><span data-i="Map"></span>Plan</button>
     <button data-tab="brief" aria-pressed="false"><span data-i="ClipboardList"></span>Briefing</button>
   </nav>
   <div class="row tools">
-    <button id="theme" class="icon" aria-label="Use light theme" title="Use light theme" data-i="Sun"></button>
-    <button id="help" class="icon" aria-label="Site info and feedback" title="Site info and feedback"><span data-i="Info"></span></button>
-    <button id="share" class="primary"><span data-i="Share2"></span>Invite</button>
+    <details id="settings">
+      <summary aria-label="Settings"><span aria-hidden="true">⚙</span> Settings</summary>
+      <div class="menu">
+        <details id="pro"><summary>Pro</summary>
+          <button id="share" class="text">Create an invitation</button>
+        </details>
+        <button class="text" id="codes">MySSI codes</button>
+        <button class="text" id="offline-link">Open saved invitation</button>
+        <button id="help" class="text">Site info &amp; feedback</button>
+        <button id="theme" class="text" aria-label="Use light theme">Use light theme</button>
+        <button class="text storyteller-switch" hidden>Hide Bubbles</button>
+      </div>
+    </details>
   </div>
 </header>
 <div id="status" role="alert" hidden><span></span><button class="icon" aria-label="Dismiss message" data-i="X"></button></div>
@@ -59,20 +69,21 @@
   <aside aria-label="Dive guide">
     <section id="explore">
       <div class="hero">
-        <small>Picnic Road &nbsp; / &nbsp; Lake Pueblo</small>
-        <h1>Juniper Breaks</h1>
-        <p class="plain-guide">Follow the wall into the cove. Look for a wheel sticking up out of the rocks.</p>
-        <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Bubbles · From my dive log</strong>I’ve dived here at least ten times. You’d think I could find that truck every time by now.</span></p>
+        <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Bubbles</strong><span id="intro">See that little V in the shore? That’s where our adventure starts. First, meet my buddy!</span></span></p>
+        <button id="finish" class="primary wide" data-tab="brief" hidden>Open briefing</button>
+        <p class="plain-guide">Tap a pin to look around or take the guided tour.</p>
         <button class="primary wide" id="walk"><span data-i="Footprints"></span><span id="tour-label">Take the guided tour</span> <span data-i="ArrowRight"></span></button>
+        <details id="extras"><summary>More to discover</summary>
         <div id="books" class="row" hidden>
           <button id="spot" class="outline"><span data-i="Fish"></span>Spotter’s guide</button>
           <button id="tales" class="outline"><span data-i="BookOpen"></span>Cove stories</button>
         </div>
-        <button class="primary wide" id="trip-open" hidden><span data-i="Waves"></span>From the cars to the cove</button>
+        <button class="outline wide" id="trip-open" hidden><span data-i="Waves"></span>Play the wreck hunt</button>
+        <button class="outline wide" id="solo" hidden>Diver’s view</button>
         <button class="outline wide" id="crew-view" hidden aria-pressed="false"><span data-i="Eye"></span>Swim with Bubbles &amp; Wink</button>
         <div class="row spaced guide-tools">
           <button id="dive-log" class="text" aria-expanded="false" aria-controls="memory" hidden><span data-i="BookOpen"></span>Meet my buddy</button>
-          <button class="text storyteller-switch" hidden>Hide Bubbles</button>
+
         </div>
         <article id="memory" hidden>
           <small>From Bubbles’ dive log</small>
@@ -146,6 +157,7 @@
             </div>
           </details>
         </article>
+        </details>
       </div>
       <div id="journal" hidden>
         <div class="row spaced">
@@ -165,16 +177,18 @@
         <details id="bonus"><summary></summary><p></p></details>
         <a id="credit" target="_blank" rel="noopener"></a>
       </div>
-      <div id="places"><small>Places to explore</small><div id="stops"></div></div>
+      <details id="places"><summary>All map locations</summary><div id="stops"></div></details>
       <div id="story" hidden>
-        <div class="row spaced"><button id="back" class="text"><span data-i="ArrowLeft"></span>All places</button><button class="text storyteller-switch" hidden>Hide Bubbles</button></div>
+        <div class="row spaced"><button id="back" class="text"><span data-i="ArrowLeft"></span>Explore freely</button></div>
         <article aria-live="polite">
           <small id="step"></small><h2 id="place"></h2>
           <p class="plain-guide" id="storytext"></p>
-          <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Bubbles</strong><span id="bubble-line"></span></span></p>
+          <p class="teller" hidden><canvas id="guide-face" width="144" height="168" aria-hidden="true"></canvas><span><strong id="speaker">Bubbles</strong><span id="bubble-line"></span></span></p>
         </article>
+        <a id="directions" hidden href="https://www.google.com/maps/dir/?api=1&amp;destination=38.2714019,-104.7580870" target="_blank" rel="noopener noreferrer">Directions to parking · Google Maps ↗</a>
+        <div id="actions" class="row"><button id="previous" class="outline" aria-label="Previous chapter"><span data-i="ChevronLeft"></span></button><button id="next" class="primary">Next</button></div>
         <button id="jump" hidden class="outline wide"><span data-i="Eye"></span>See this part of the swim</button>
-        <div class="row"><button id="previous" class="outline"><span data-i="ChevronLeft"></span>Back</button><button id="next" class="primary">Next</button></div>
+        <button class="text" id="inspect" hidden>Look around</button>
       </div>
       <details id="field"><summary><span data-i="BookOpen"></span>Field notes</summary>
         <h3>A lake with two watersheds</h3>
@@ -184,11 +198,11 @@
         <h3>Three to look for</h3><p>Catfish whiskers. Two fins along a walleye’s back. A pair of crayfish claws poking out between the rocks.</p>
         <h3>Talk like a local</h3><p>A pullout is the parking area beside the road. The inlet is the V in the shore. A ledge is a shelf in the wall. A sweep is the person assigned to the back of a guided group.</p>
       </details>
-      <button class="text" id="resources"><span data-i="Info"></span>Access, conditions &amp; sources</button>
+      <button class="text" hidden id="resources"><span data-i="Info"></span>Access, conditions &amp; sources</button>
     </section>
     <section id="plan" hidden>
       <small>Personal draft</small><h1>Plan a dive</h1>
-      <p>Sketch your own dive here. Your numbers won’t change the sample swim. Save your draft before you leave or reload.</p>
+      <p>What would you love to see? Pick an objective and bring your questions to the briefing. Your draft stays separate from the virtual swim.</p>
       <div id="group-tools" hidden><button id="readGroup" class="outline wide">View invitation</button><details id="side-by-side" hidden>
         <summary>Compare with my draft</summary>
         <table id="proposals">
@@ -209,7 +223,7 @@
         <p class="fine" id="gap-note" hidden>These differences can’t tell you how much gas you’ll need.</p>
       </details>
       <p class="fine">Review gas needs, oxygen exposure, altitude and decompression with your team.</p>
-      <details open><summary>Getting ready</summary><div id="kit"></div></details>
+      <details><summary>Getting ready</summary><div id="kit"></div></details>
       <button class="primary wide" data-tab="brief">Open briefing <span data-i="ArrowRight"></span></button>
       <details id="backups"><summary>Save or reopen a draft</summary>
         <p class="fine">Your file includes unfinished entries, checklist, rehearsal and notes. Save it on a trusted device. Save the invitation separately.</p>
@@ -221,7 +235,7 @@
     </section>
     <section id="brief" hidden>
       <small id="brief-source">Personal rehearsal</small><h1>Team briefing</h1>
-      <p>Rehearse with your team. Save private notes before you leave or reload.</p>
+      <p id="brief-intro"></p>
       <div id="brief-context"></div>
       <label>Rehearsal scenario<select id="outcome"><option>Preparing</option><option>Changed</option><option>Returned</option><option>Ended early</option><option>Canceled</option></select></label>
       <label id="sweep-label">Team setup for rehearsal<select id="sweep"><option>To discuss</option><option>With a sweep</option><option>No sweep</option></select></label>
@@ -229,28 +243,13 @@
       <div id="spoken" aria-live="polite"></div>
       <div id="notes">
         <h3>My private notes</h3>
+
         <p class="fine">These stay with you across outings. Check them before saving your worksheet.</p>
-        <label>Before the dive<textarea id="before" rows="3" autocomplete="off" placeholder="Questions for the guide"></textarea></label>
-        <label>During the dive<textarea id="during" rows="3" autocomplete="off" placeholder="Signals and group checks to discuss"></textarea></label>
-        <label>After the dive<textarea id="after" rows="3" autocomplete="off" placeholder="What changed? What did you see?"></textarea></label>
+        <label>Questions for the guide<textarea id="before" rows="3" autocomplete="off" placeholder="Questions for the guide"></textarea></label>
+        <label>Team discussion<textarea id="during" rows="3" autocomplete="off" placeholder="Signals and group checks to discuss"></textarea></label>
+        <label>Follow-up questions<textarea id="after" rows="3" autocomplete="off" placeholder="What else do we need to check?"></textarea></label>
       </div>
       <button id="saveNotes" class="outline wide"><span data-i="Download"></span><span id="save-label">Save personal worksheet</span></button>
-      <details id="logbook">
-        <summary>Write a dive log</summary>
-        <form id="entry" autocomplete="off">
-          <p>What would you tell your buddy on the drive home?</p>
-          <p class="fine">Save this entry separately before leaving. It stays out of invitations and worksheets.</p>
-          <label>Dive date at the lake<input id="log-date" type="date" required></label>
-          <label>What happened?<select id="log-result" required><option value="">Choose an outcome</option><option>Completed the dive</option><option>Ended early</option><option>Stayed on shore</option></select></label>
-          <label>Truck sighting<select id="log-truck"><option>Unrecorded</option><option>We didn’t look for it</option><option>I didn’t see it</option><option>I’m not sure</option><option>I saw it</option></select></label>
-          <label>My readings, with units<textarea id="log-readings" rows="2" placeholder="Depth, time, water temperature…"></textarea></label>
-          <label>What stood out?<textarea id="log-story" rows="3" placeholder="What could you see? What surprised you?"></textarea></label>
-          <label>Next time<textarea id="log-next" rows="2" placeholder="What would you do differently?"></textarea></label>
-          <button class="primary wide" type="submit"><span data-i="Download"></span>Save private log entry</button>
-          <p class="fine" role="status" id="log-status"></p>
-          <button class="text" type="button" id="clear-log">Clear this entry</button>
-        </form>
-      </details>
     </section>
     <div id="static-guide">
       <p>The interactive guide couldn’t open. Copy your notes before reloading. Invitations need JavaScript.</p>
@@ -292,20 +291,20 @@
       <span id="pool-badge" hidden></span>
       <div class="zoom controls"><button class="icon" id="closer" aria-label="Zoom in" data-i="Plus"></button><button class="icon" id="farther" aria-label="Zoom out" data-i="Minus"></button></div>
     </div>
-    <div id="player">
+    <div id="player" hidden>
       <div class="row spaced">
         <button class="primary icon" id="play" aria-label="Play swim" data-i="Play"></button>
-        <div class="track"><small>Sample swim</small><strong id="chapter">The inlet</strong></div>
+        <div class="track"><small>Virtual swim</small><strong id="chapter">The inlet</strong></div>
         <button id="perspective" class="outline"><span data-i="Eye"></span><span>Diver view</span></button>
       </div>
-      <div id="scrub">
+      <details id="profile-toggle"><summary>Depth profile</summary><div id="scrub">
         <svg viewBox="0 0 500 40" preserveAspectRatio="none" aria-hidden="true">
           <path id="profile" fill="#d0ebe4" stroke="#197c73" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
           <line id="cursor" y1="0" y2="40" stroke="#e95626" stroke-width="2"/>
         </svg>
         <input type="range" aria-label="Virtual swim progress" id="progress" min="0" max="1000" value="0">
       </div>
-      <div id="seekmarks" class="row spaced fine"><button data-position="0">Inlet</button><button data-position="535">Wreck</button><button data-position="910">Return</button></div>
+      <div id="seekmarks" class="row spaced fine"><button data-position="0">Inlet</button><button data-position="535">Wreck</button><button data-position="910">Return</button></div></details>
     </div>
   </section>
 </main>
@@ -355,16 +354,9 @@
       <button class="primary wide" id="save-feedback" disabled>Save feedback as text</button>
       <p class="fine" id="saved-feedback" role="status"></p>
     </details>
-    <a id="offline-guide" hidden download="Juniper-Breaks-Beta-1.html">Download the offline guide</a>
+    <a id="offline-guide" hidden download="Juniper-Breaks-Beta-2.html">Download the offline guide</a>
   </section>
   <div id="content"></div>
-  <details id="transfer" hidden>
-    <summary>Open an invitation file</summary>
-    <p class="fine">Choose a juniper-invite file from your guide. Check the date and sender before switching outings.</p>
-    <label>Invitation file<input type="file" id="load-invite" accept=".txt,text/plain"></label>
-    <p role="status" id="file-status"></p>
-    <button class="outline wide" id="review-file" hidden>Review this invitation</button>
-  </details>
   <div id="composer" hidden>
     <h3>Invite your group</h3>
     <div id="compose-state" role="status" hidden></div>
@@ -377,6 +369,14 @@
       <label>Display name<input id="host" maxlength="40" autocomplete="off"></label>
       <label>Message<input id="message" maxlength="180" autocomplete="off"></label>
     </div>
+    <label class="check" id="leader-consent"><input type="checkbox" id="add-leader" autocomplete="off">Share a MySSI buddy QR code</label>
+    <div id="leader-fields" hidden>
+      <p>Use a fictional leader for testing. Anyone with the link can read and forward the name, ID and email.</p>
+      <div class="grid"><label>First name<input id="first-name" autocomplete="off" maxlength="32"></label>
+        <label>Last name<input id="last-name" autocomplete="off" maxlength="32"></label></div>
+      <label>Member ID<input id="member" autocomplete="off" maxlength="24"></label>
+      <label>Email<input id="mail" autocomplete="off" type="email" maxlength="80"></label>
+    </div>
     <label class="check" id="proposal"><input type="checkbox" id="include">Include my objective and proposed values</label>
     <p>Anyone can forward the link. You can’t recall a copy. Leave out private details. Your notes and checklist stay here.</p>
     <p class="fine">Preview sets the group briefing. Changes reset the group rehearsal. You send the link yourself.</p>
@@ -384,6 +384,7 @@
   </div>
   <div id="edition-view" hidden>
     <div class="paper" id="edition-text"></div>
+    <div id="qr-preview"></div>
     <p id="copyAdvice"></p>
     <div id="copy-state" role="status" hidden></div>
     <button class="primary wide" id="copyLink"><span data-i="Copy"></span>Copy link</button>
@@ -391,7 +392,7 @@
     <button class="outline wide" id="saveEdition"><span data-i="Download"></span>Save readable text</button>
     <details id="pack">
       <summary>Take this invitation offline</summary>
-      <p class="fine">Anyone with this file can read or change the invitation. In a saved guide, choose Invite → Open an invitation file.</p>
+      <p class="fine">Anyone with this file can read or change the invitation. In a saved guide, choose Settings → Open saved invitation.</p>
       <button class="outline wide" id="pack-invite"><span data-i="Download"></span>Save invitation file</button>
     </details>
     <button class="text" id="editInvite">Edit invitation</button>
@@ -399,9 +400,17 @@
     <button class="text" id="resumeInvite" hidden>Resume invitation form</button>
     <button class="text" id="another">Start another outing</button>
   </div>
+  <details id="transfer" hidden>
+    <summary>Open an invitation file</summary>
+    <p class="fine">Choose a juniper-invite file from your guide. Check the date and sender before switching outings.</p>
+    <label>Invitation file<input type="file" id="load-invite" accept=".txt,text/plain"></label>
+    <p role="status" id="file-status"></p>
+    <button class="outline wide" id="review-file" hidden>Review this invitation</button>
+  </details>
   <div id="modal-status" role="status"></div>
 </div></dialog>
 <script id="scene-modules" type="application/json">["grid","terrain","geography","shore","lake","wreck","scenery","crew","journey","scene"]</script>
+<script src="vendor/qrcode.js"></script>
 <script src="vendor/icons.js"></script>
 <script src="src/outing.js"></script>
 <script src="src/session.js"></script>

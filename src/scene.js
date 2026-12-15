@@ -89,14 +89,14 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     const radius = compact ? 1.8 : 1.05;
     const count = (dashes.count = compact ? 48 : 96);
     for (let i = 0; i < count; i++) {
-      const a = v(...sample(i / count)),
-        b = v(...sample((i + 0.67) / count));
+      const a = v(...sample((0.64 * i) / count)),
+        b = v(...sample((0.64 * (i + 0.67)) / count));
       tmp.scale.set(radius, a.distanceTo(b), radius);
       tmp.quaternion.setFromUnitVectors(v(0, 1, 0), b.clone().sub(a).normalize());
       tmp.position.lerpVectors(a, b, 0.5);
       tmp.updateMatrix();
       dashes.setMatrixAt(i, tmp.matrix);
-      dashes.setColorAt(i, color(i / count < 0.55 ? 0xffcb45 : 0xf0fff8));
+      dashes.setColorAt(i, color(i / count < 0.5625 ? 0xffcb45 : 0xf0fff8));
     }
     dashes.instanceMatrix.needsUpdate = true;
     dashes.instanceColor.needsUpdate = true;
@@ -151,7 +151,9 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     boats.visible = flags.boats;
     animals.visible = flags.animals;
     // Keep the paused route cursor and divers from masking the illustration.
-    const inspecting = flags.reading && !first && focusIndex >= 0;
+    const inspecting =
+      (flags.reading && !first && focusIndex >= 0) ||
+      (first && (!!flags.detail || (!following && t >= 0.36 && t <= 0.64)));
     const characters = !!crew && flags.characters;
     pair.visible = flags.buddies && !inspecting && !characters;
     if (crew) {
@@ -249,12 +251,14 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     const offset = [
       [25, 142, 138],
       [32, 104, 125],
-      [-46, 38, 78],
+      [-36, 3, 74],
       [4, 5, 21],
       [32, 7, 21],
-      [-35, 85, 124],
+      [-14, 3, 29],
     ][i];
-    const floating = getComputedStyle(document.getElementById('player')).position === 'absolute';
+    const floating =
+      !document.getElementById('player').hidden &&
+      getComputedStyle(document.getElementById('player')).position === 'absolute';
     const delta = v(...offset).multiplyScalar(Math.max(1, 0.94 / camera.aspect));
     if (floating && i === 4) delta.multiplyScalar(1.14);
     fly(v(x, y - (floating ? 0.12 * delta.length() : 0), z), delta, instant);
@@ -263,25 +267,40 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     redraw = true;
     t = next;
     const point = v(...sample(t));
-    const forward = v(...sample(Math.min(1, t + 0.019)))
-      .sub(v(...sample(Math.max(0, t - 0.019))))
-      .normalize();
-
+    const forward = v(...Site.facing(t, pool)).normalize();
     pair.position.copy(point);
     pair.lookAt(point.clone().add(forward));
     ring.position.copy(point);
     buddy.position.set(-3.1, -0.45, 3.6);
     crew?.place(t, point, forward, first && !following);
+    if (first && !following) layers();
     if (following) {
       camera.position.copy(crew.lens(pool - Site.level.origin));
       controls.target.copy(point);
-      controls.target.y += 0.42;
+      controls.target.y += 0.65;
+      controls.target.addScaledVector(forward, 1.3);
+      // A brief pan toward the same submerged landmark in both directions.
+      // Keep the lens on its checked track. Only the direction changes.
+      if (flags.wall) {
+        const weight =
+          t < 0.5 ? THREE.MathUtils.smoothstep(t, 0.238, 0.282) : THREE.MathUtils.smoothstep(t, 0.65, 0.718);
+        const target = stopPoint(5);
+        target.sub(camera.position).normalize().multiplyScalar(7).add(camera.position);
+        controls.target.lerp(target, weight);
+      }
       camera.lookAt(controls.target);
     } else if (first) {
+      if (flags.detail) {
+        const fish = flags.detail === 'fish';
+        camera.position.set(...(fish ? [-89, 30, 41] : [23, 16, 48]));
+        controls.target.set(...(fish ? [-90, 29, 37] : [-2, 10, 38]));
+        camera.lookAt(controls.target);
+        return;
+      }
       camera.position.copy(point);
       const look = point.clone().addScaledVector(forward, 18);
       const weight =
-        THREE.MathUtils.smoothstep(t, 0.32, 0.47) * (1 - THREE.MathUtils.smoothstep(t, 0.6, 0.7));
+        THREE.MathUtils.smoothstep(t, 0.31, 0.36) * (1 - THREE.MathUtils.smoothstep(t, 0.64, 0.69));
       look.lerp(v(Site.wreck.x, 10, Site.wreck.z), weight);
       camera.lookAt(look);
       controls.target.copy(look);
@@ -331,9 +350,9 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       .map((node) => node.getBoundingClientRect())
       .filter((b) => b.width && b.height);
     const sizes = pins.map((pin) => [pin.offsetWidth, pin.offsetHeight]);
-    for (const i of [4, 1, 0, 2, 3]) {
+    for (const i of [4, 1, 0, 2, 5, 3]) {
       const p = stopPoint(i);
-      p.y += i === 4 ? 5 : 3;
+      p.y += i === 4 ? 5 : i === 2 ? 8 : 3;
       p.project(camera);
       const x = Math.round(((p.x + 1) * w) / 2),
         y = Math.round(((1 - p.y) * h) / 2) - 15;
@@ -343,7 +362,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       const top = bounds.top + y - height,
         bottom = bounds.top + y + 21;
       const hidden =
-        focusIndex >= 0 ||
+        (focusIndex >= 0 && focusIndex !== i) ||
         (i === 4 && !flags.wreck) ||
         Math.abs(p.z) > 1 ||
         left < bounds.left + 3 ||
@@ -365,6 +384,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   let redraw = true,
     previous = -100;
   controls.addEventListener('change', () => (redraw = true));
+  let painted = false;
   function frame(now) {
     if (!alive) return;
     requestAnimationFrame(frame);
@@ -385,6 +405,8 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       const f = THREE.MathUtils.smoothstep(now - flight.time, 0, 700);
       controls.target.lerpVectors(flight.start, flight.end, f);
       camera.position.lerpVectors(flight.from, flight.to, f);
+      const eye = camera.position;
+      eye.y = Math.max(eye.y, grid.surface(eye.x, eye.z) + 1);
       if (f === 1) flight = null;
     }
     if (!first) controls.update();
@@ -402,7 +424,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     camera.getWorldDirection(lake.uniforms.beam.value);
     lake.update(time, camera.position.y);
     drive(time);
-    scenery.update(time, pool - Site.level.origin);
+    scenery.update(flags.detail === 'fish' ? 0 : time, pool - Site.level.origin);
     if (project) {
       camera.getWorldDirection(facing);
       const angle = geo.north - Math.atan2(facing.x, -facing.z);
@@ -416,6 +438,10 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     renderer.render(scene, camera);
     crew?.project(camera, renderer.domElement, grid.surface, wreck, night);
     if (project) labelPoints();
+    if (!painted) {
+      painted = true;
+      container.dispatchEvent(new Event('painted'));
+    }
   }
   renderer.domElement.addEventListener(
     'webglcontextlost',
@@ -547,6 +573,9 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   else plate.addEventListener('load', attach, { once: true });
   return {
     visit,
+    portrait(canvas, wink) {
+      crew?.portrait(canvas, wink);
+    },
     get hasCrew() {
       return !!crew;
     },
@@ -591,7 +620,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       first = on;
       flight = null;
       controls.enabled = !first;
-      camera.fov = following ? crewFov() : first ? 78 : 44;
+      camera.fov = following ? crewFov() : first ? (flags.detail ? 52 : 78) : 44;
       frameView();
       camera.updateProjectionMatrix();
       if (first) seek(t);
