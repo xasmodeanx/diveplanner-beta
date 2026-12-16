@@ -160,6 +160,7 @@ globalThis.createSwimPair = function createSwimPair(T, image) {
   function portrait(face, right) {
     const c = face.getContext('2d');
     if (!c) return;
+    if (globalThis.CoveCels?.portrait(face, right)) return;
     const cel = divers[Number(right)].material.map.image;
     c.clearRect(0, 0, face.width, face.height);
     c.drawImage(cel, 0, 0, face.width, face.height);

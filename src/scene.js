@@ -644,7 +644,6 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
                 ambient,
                 sun,
                 torch,
-                crew,
                 free,
                 reduced: motion,
                 plain,

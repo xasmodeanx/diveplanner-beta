@@ -54,7 +54,7 @@ const CoveStory = [
     'Ready to see what’s under those ripples?',
     'Dive in',
     null,
-    'You’re floating in the inlet with both divers.',
+    'At the surface, Bubbles gives the thumbs-down signal to descend.',
   ],
   [
     'sink',
@@ -63,7 +63,7 @@ const CoveStory = [
     'There go those red fins.',
     'Follow Wink',
     'dive',
-    'Wink disappears into the green.',
+    'You follow Wink’s red fins into the green.',
   ],
   ['check', 5, 'Wink', 'All good?', 'I’m OK', null, 'Wink turns and gives you the OK signal.'],
   [
@@ -106,16 +106,16 @@ const CoveStory = [
     'shadow',
     3,
     'Wink',
-    'Hang on. Watch that rock.',
-    'Take a closer look',
+    'Stop. See that shadow between the rocks?',
+    'Look closer',
     null,
-    'Something stirs between two stones.',
+    'Wink holds up an open palm. Something stirs between two stones.',
   ],
   [
     'fish',
     3,
     'Bubbles',
-    'That rock has whiskers.',
+    'That shadow has whiskers!',
     'Watch it go',
     null,
     'A catfish stirs between the rocks.',
@@ -147,7 +147,7 @@ const CoveStory = [
     'lamp',
     'A curved shape breaks the outline of the rocks.',
   ],
-  ['tire', 4, 'Bubbles', 'Is that a tire?', 'Follow the axle', null, 'You point at the tread.'],
+  ['tire', 4, 'Bubbles', 'Is that a tire?', 'Follow the axle', null, 'You point at the wheel.'],
   ['axle', 4, 'Bubbles', 'Wait a minute. That’s a whole truck!', 'Next', 'fanfare', 'Four wheels face up.'],
   ['joke', 4, 'Wink', 'Now THAT’S a parking job.', 'Take a closer look', null, 'The wheels are facing up.'],
   [
@@ -172,7 +172,7 @@ const CoveStory = [
     'return',
     3,
     'Bubbles',
-    'Hey, there’s our rock. Where’d the whiskers go?',
+    'Same rocks. Where’d the whiskers go?',
     'Past the shells',
     null,
     'The gap between the rocks is empty.',
@@ -186,7 +186,15 @@ const CoveStory = [
     null,
     'The crayfish is still there.',
   ],
-  ['rise', 5, 'Wink', 'All good back there?', 'I’m OK', null, 'The water is getting lighter.'],
+  [
+    'rise',
+    5,
+    'Wink',
+    'All good back there?',
+    'I’m OK',
+    null,
+    'Wink gives the OK signal as the water gets lighter.',
+  ],
   [
     'sun',
     1,
@@ -244,6 +252,7 @@ function createAdventure($, reduced, onLeave) {
   const neutral = {
     meet: 'The parking bays are on the lake side of the bend in Picnic Road.',
     wall: 'The east wall of the inlet slopes away beneath the surface.',
+    shadow: 'Something stirs between two stones.',
     check: 'Two divers check in underwater.',
     okay: 'An OK signal.',
     float: 'At the surface of the V.',
@@ -276,14 +285,14 @@ function createAdventure($, reduced, onLeave) {
     const [key, , speaker, line, action, sfx, alt] = CoveStory[index];
     const voice = plain ? '' : speaker;
     $('talker').textContent = voice;
-    $('face').hidden = !voice || !scene?.hasCrew;
-    if (!$('face').hidden) scene.portrait($('face'), voice === 'Wink');
+    $('face').hidden = !voice || !globalThis.CoveCels?.portrait($('face'), voice === 'Wink', key);
     // Let the guest see the wreck in silence. Keep the description for audio
     // and reading. Let Bubbles make the discovery before the fish is named.
     $('lines').classList.toggle('quiet', !!driver && key === 'circle');
-    const spoken = !driver && alt ? (key === 'fish' ? line + ' ' + alt : alt + ' ' + line) : line;
+    const describe = !driver || !globalThis.CoveCels?.ready;
+    const spoken = describe && alt ? (key === 'fish' ? line + ' ' + alt : alt + ' ' + line) : line;
     $('speech').textContent = plain ? neutral[key] || alt || line : spoken;
-    $('visual-cue').textContent = driver && alt && !plain ? alt : '';
+    $('visual-cue').textContent = !describe && alt && !plain ? alt : '';
     const next =
       (reduced.matches || !driver) && key === 'fish'
         ? 'Next'
@@ -296,6 +305,14 @@ function createAdventure($, reduced, onLeave) {
     driver?.go(key, restore);
     sound?.cue(index, plain && index < 6 ? null : sfx);
   }
+  // A late sheet should refresh this line without replaying sound or resetting the camera.
+  $('diver-cels').addEventListener('load', () => {
+    if (!dialog.open || free || plain || !driver || !globalThis.CoveCels?.ready) return;
+    const [key, , speaker, line, , , alt] = CoveStory[index];
+    $('face').hidden = !speaker || !CoveCels.portrait($('face'), speaker === 'Wink', key);
+    $('speech').textContent = line;
+    $('visual-cue').textContent = alt || '';
+  });
   function start(world, bookmark, swimming, hide, water, anchor) {
     if (dialog.open) return;
     free = swimming;

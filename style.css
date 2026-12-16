@@ -1709,7 +1709,7 @@ body:not(.interactive) aside {
   float: left;
   image-rendering: pixelated;
   width: 48px;
-  height: 56px;
+  height: auto;
   margin: 0 0.55rem 0.25rem 0;
 }
 .trip-actions {

@@ -13,7 +13,6 @@ globalThis.createCoveLens = function ({
   ambient,
   sun,
   torch,
-  crew,
   free,
   reduced,
   plain,
@@ -29,7 +28,7 @@ globalThis.createCoveLens = function ({
   const lens = new THREE.PerspectiveCamera(54, 1, 0.028, 2300);
 
   const { clamp, smoothstep } = THREE.MathUtils;
-  const art = createPixels($('foreground'), crew, plain);
+  const art = createPixels($('foreground'), plain);
   host.append(canvas);
   canvas.style.filter = '';
   const aim = v(),
@@ -148,7 +147,7 @@ globalThis.createCoveLens = function ({
     lens.setViewOffset(w, h, 0, Math.min(h * 0.18, $('deck').offsetHeight * 0.45), w, h);
     lens.updateProjectionMatrix();
     renderer.setSize(w, h);
-    art.fit(w, h);
+    art.fit(w, h, $('deck').offsetHeight);
     dirty = true;
   }
   const resize = new ResizeObserver(fit);
@@ -160,6 +159,9 @@ globalThis.createCoveLens = function ({
   let drag = null,
     keys = new Set(),
     held = null;
+  on($('diver-cels'), 'load', () => {
+    dirty = true;
+  });
   on(reduced, 'change', () => {
     dirty = true;
     previous = 0;
