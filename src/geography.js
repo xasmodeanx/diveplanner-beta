@@ -148,5 +148,29 @@ globalThis.JuniperGeography = (() => {
     const y = level - site.level.origin;
     return { parking, bluff, wall: { x: -46, z: 15 }, rocks, wreck: site.wreck, inlet: inlet(grid, y) };
   }
-  return { fromPhoto, road, bays, trees, paths, north, landmarks };
+  // Follow the inlet from its moving shoreline to the bend. Find the
+  // first five feet of water on this line, even if the bed rises again.
+  // Coordinates and distances are local feet for the scenic cameras.
+  function approach(grid, surface, head) {
+    const dx = -144 - head.x,
+      dz = -7 - head.z;
+    const length = Math.hypot(dx, dz);
+    const along = (d) => [head.x + (d * dx) / length, head.z + (d * dz) / length];
+    let start = 0;
+    while (start < length && surface - grid.surface(...along(start)) < 5) start += 0.25;
+    const place = (d, y) => {
+      const [x, z] = along(d);
+      return [x, surface + y, z];
+    };
+    const eye = place(start, 1.4);
+    const descent = start + (length - start) * 0.65;
+    return {
+      entry: [eye, place(length, 1.4)],
+      descent: [place(descent, -5), place(descent + 15, -11)],
+      glide: [(1.9 * dx) / length, -0.78, (1.9 * dz) / length],
+      ascent: [place(descent, -3), place(descent - 10, 2)],
+      back: [eye, place(0, 2)],
+    };
+  }
+  return { fromPhoto, road, bays, trees, paths, north, landmarks, approach };
 })();

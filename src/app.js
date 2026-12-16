@@ -188,6 +188,11 @@
       'Local divers helped place the pickup. Its position, direction and trailer shape are estimates. Hide it to see the surveyed slope. The road and parking bays follow USGS aerial photos. Only some trails appear. North is true north. We drew the wildlife, light and water clarity for the tour.',
       dest,
     );
+    el(
+      'p',
+      'The compass points where you look. Depth follows the camera. Water temperatures come from the guide’s seasonal ranges for the month you open it.',
+      dest,
+    );
     el('h3', 'Taking it with you', dest);
     el(
       'p',
@@ -233,6 +238,7 @@
       el('strong', gap + ' ' + unit, line);
     }
     if (missing.length) el('p', 'Still blank · ' + missing.join(', '), box, 'fine');
+    return missing;
   }
   function compareDraft() {
     const group = session.active?.edition;
@@ -242,7 +248,12 @@
     body.replaceChildren();
     table.caption.textContent = rows.length ? activeHeading(session.active) : '';
     show('side-by-side', !!rows.length);
-    show('copyGroup', !!rows.length);
+    const conflict = group && Outing.issue(group.profile);
+    show('group-issue', !!conflict);
+    $('group-issue').textContent = conflict
+      ? 'Group proposal · ' + conflict + ' Ask for a corrected copy.'
+      : '';
+    show('copyGroup', !!rows.length && !conflict);
     if (!rows.length) $('side-by-side').open = false;
     for (const [name, groupValue, mine] of rows) {
       const row = el('tr', '', body);
@@ -254,7 +265,14 @@
   function validate() {
     const message = Outing.issue(profile);
     $('issue').textContent = message;
-    compare();
+    const blanks = compare();
+    const summary = $('draft-values');
+    summary.replaceChildren();
+    el('strong', 'Personal draft', summary);
+    const values = message ? [message] : Outing.rows(profile, system);
+    el('div', [$('goal').value, ...values].join('\n'), summary, 'paper');
+
+    if (blanks.length) el('p', 'Still open · ' + blanks.join(', '), summary, 'fine');
     compareDraft();
     show('issue', !!message);
     return message;
@@ -263,7 +281,7 @@
     show('findGoal', $('goal').selectedIndex > 0);
   }
   $('goal').addEventListener('change', goalLink);
-  $('goal').addEventListener('change', compareDraft);
+  $('goal').addEventListener('change', validate);
   click('findGoal', () => explore([0, 4, 5, 3, 1][$('goal').selectedIndex]));
   function drawPlan() {
     goalLink();
@@ -423,6 +441,30 @@
       };
     }
     show('sweep-label', prep);
+    // Derive private questions from the active source each time. Never
+    // compose guide cards or a group copy from a personal checklist.
+    const questions = $('questions');
+    questions.replaceChildren();
+    $('open-items').open = false;
+    show('open-items', prep);
+    if (prep) {
+      const pairs = group ? group.profile : profile;
+      el(
+        'strong',
+        group ? 'Group · ' + group.code + ' · ' + group.date + ' MT' : 'Personal draft',
+        questions,
+      );
+      const items = el('ul', '', questions);
+      const ask = (text) => el('li', text, items);
+      if (group && !group.meet) ask('Where and when will everyone meet?');
+      if (goal === Outing.goals[0]) ask('What would everyone like to see?');
+      if (team === 'To discuss') ask('Who will keep track of the back of the group?');
+      const blanks = Outing.comparePressures(pairs, group ? group.system : system).missing;
+      if (Outing.issue(pairs)) ask(Outing.issue(pairs));
+      if (blanks.length) ask('Which values do we still need? ' + blanks.join(', ') + '.');
+      if (!group) for (const box of all('#kit input')) if (!box.checked) ask(box.parentElement.textContent);
+      ask('What might we change once we see the water?');
+    }
     const say = el('article', '', copy);
     el('small', 'Opening words', say);
     const intro = canceled
@@ -439,7 +481,7 @@
     if (prep) {
       const suggestion = [
         'Which part of the site would you most like to see?',
-        'See those wheels pointing up? If we miss the truck, what else would you love to see?',
+        'If we miss the truck, what else would you love to see?',
         'See the cliff above the V? Where does the wall continue underwater?',
         'Have a look among the rocks. Which animals would you like to spot?',
         'Can you point out the parking area and the V?',
@@ -483,7 +525,12 @@
       prompts('At the water', [
         'Compare the entry, exit and alternatives with conditions here. Discuss visibility, temperature, boat traffic, lines and other hazards.',
         'Confirm the dive flag arrangement, signals, recalls and lost buddy plan. Include light signals if applicable.',
-        'Review emergency roles, communications, equipment locations, oxygen, first aid, access and backup arrangements.',
+        'Ask someone to point out the exit and an alternative from here.',
+      ]);
+      prompts('Buddy check', [
+        'Ask each pair to show the signals they’ll use. Which ones are hardest to see in this water?',
+        'Who will call the group back? How will everyone recognize that signal?',
+        'Have each pair talk through their plan if they lose sight of one another.',
       ]);
       prompts('Rehearse the swim', [
         'How will you check in on comfort, spacing and gas? What would change or end the plan?',
@@ -499,6 +546,12 @@
         ][Outing.goals.indexOf(goal)],
       ]);
     }
+    if (prep)
+      prompts('Emergency roles', [
+        'Who will make the call, and where does their phone work?',
+        'Who has the oxygen and first aid kit? Who’s trained to use them?',
+        'Who can describe our location and meet responders? What’s our backup?',
+      ]);
     prompts(
       canceled ? 'Follow up' : 'Back on shore',
       canceled
@@ -678,6 +731,53 @@
     show('transfer', true);
     $('transfer').open = true;
   });
+  // Pro workspace is a launcher, never a new source of outing state.
+  click('guide-desk', () => {
+    const box = modal('Prepare a group dive');
+    const active = session.active;
+    if (active) el('div', activeHeading(active), box, 'paper');
+    function step(title, hint, open) {
+      const row = el('button', '', box, 'guide-step');
+      el('strong', title, row);
+      el('span', hint, row);
+      row.onclick = open;
+    }
+    if (active?.edition.status !== 'Canceled')
+      step('Plan', 'Review your personal draft and gear.', () => {
+        $('modal').close();
+        mode('plan');
+        $('goal').focus();
+      });
+    step(
+      active ? 'Invitation · ' + active.edition.code : 'Invite the group',
+      active
+        ? active.source === 'Your preview'
+          ? 'Check your preview or edit the invitation.'
+          : 'Review the sender’s copy or start a revision.'
+        : 'Choose the date and meeting place, then preview the link.',
+      () => $(active ? 'received' : 'share').click(),
+    );
+    step(
+      active ? 'Group briefing' : 'Briefing',
+      active?.edition.status === 'Canceled'
+        ? 'Rehearse the cancellation.'
+        : 'Review open questions and practice with guide cards.',
+      () => {
+        $('modal').close();
+        if (active && session.personal) session.switchSource();
+        mode('brief');
+        $('brief').querySelector('h1').focus();
+      },
+    );
+    if (active?.edition.status !== 'Canceled')
+      step(
+        'MySSI codes',
+        active?.edition.leader
+          ? 'Site and buddy · ' + Outing.buddyName(active.edition)
+          : 'Show the site code.',
+        () => $('codes').click(),
+      );
+  });
   click('share', () => {
     if (session.active?.source === 'Received' && !revising) viewEdition();
     else compose();
@@ -786,18 +886,21 @@
   function showLeader(dest, e) {
     if (!e?.leader) return;
     const { first, last, email, id } = e.leader;
-    el('p', first + ' ' + last + ' · ' + id + ' · ' + email, dest, 'paper');
     const details = el('details', '', dest);
-    el('summary', 'View buddy code', details);
+    el('summary', 'MySSI logbook · ' + Outing.buddyName(e) + ' · Show ID, email and QR', details);
+    el('p', 'Member ID · ' + id + '\n' + email, details, 'paper');
     codeCard(details, 'Buddy · ' + first + ' ' + last, Outing.buddyPayload(e.leader));
   }
   click('codes', () => {
     const dest = modal('MySSI codes');
-    el(
-      'p',
-      'Preview only. Check the site and buddy in MySSI before saving anything. Scanning a code doesn’t verify a dive.',
-      dest,
-    );
+
+    const owner = session.active;
+    if (owner) el('div', activeHeading(owner), dest, 'paper');
+    if (owner?.edition.status === 'Canceled') {
+      el('p', 'This outing was canceled. No codes to show.', dest);
+      return;
+    }
+    el('p', 'Check the names in MySSI before saving. Scanning a code doesn’t verify a dive.', dest);
     codeCard(dest, 'Juniper Breaks · 916052', 'site;916052');
     showLeader(dest, session.active?.edition);
   });
@@ -810,7 +913,7 @@
     show('edition-view', true);
     $('edition-text').textContent = Outing.describe(e);
     if (e.leader) {
-      el('strong', 'This link shares the buddy’s contact details', $('qr-preview'));
+      el('strong', 'The link and saved invitation include this buddy’s ID and email.', $('qr-preview'));
       showLeader($('qr-preview'), e);
     }
     $('copyAdvice').textContent =
@@ -857,7 +960,8 @@
         const message =
           (result === 'copied' ? 'Earlier link copied. Check before pasting.' : 'Earlier copy failed.') +
           '\n' +
-          activeHeading(owner);
+          activeHeading(owner) +
+          (owner.edition.leader ? '\nThat link includes the earlier buddy’s member ID and email.' : '');
         earlierNotice = message + '\nCopy the link you want before sharing.';
         copyNotice();
         if (!$('modal').open) report(message);
@@ -896,6 +1000,8 @@
     try {
       if (!$('date').value || !$('date').validity.valid) throw Error('Choose an outing date.');
       if (include && validate()) throw Error($('issue').textContent);
+      if (include && Outing.issue(profile, true))
+        throw Error('These pressure values are too close for an invitation. Review the original entries.');
       if (
         opt &&
         status !== 'Canceled' &&
@@ -964,7 +1070,7 @@
   click('readGroup', viewEdition);
   click('copyGroup', () => {
     const group = session.active?.edition;
-    if (!group || group.status === 'Canceled') return;
+    if (!group || group.status === 'Canceled' || Outing.issue(group.profile)) return;
     if (!confirm('Replace your personal objective and profile with this proposal? Notes will stay.')) return;
     system = group.system;
     profile = structuredClone(group.profile);
@@ -1139,7 +1245,9 @@
       const next = Outing.decode(raw);
       status.textContent =
         activeHeading({ source: 'Ready to review', edition: next }) +
-        (next.host ? ' · From ' + next.host + ' (sender supplied)' : ' · No sender name');
+        (next.host ? ' · From ' + next.host + ' (sender supplied)' : ' · No sender name') +
+        '\n' +
+        Outing.changes(owner?.edition, next);
       $('review-file').onclick = () => {
         if (current()) reviewLink(raw, false);
       };
@@ -1211,6 +1319,7 @@
       );
       if (next.status !== 'Canceled')
         el('div', next.meet ? 'Meet · ' + next.meet : 'Meeting details to come', panel);
+      if (next.leader) el('div', 'MySSI logbook QR · ' + Outing.buddyName(next), panel);
       if (next.goal !== Outing.goals[0]) el('div', 'Objective · ' + next.goal, panel);
       const more = el('details', '', panel);
       el('summary', Object.keys(next.profile).length ? 'View proposal and details' : 'View details', more);
@@ -1225,12 +1334,14 @@
       show('hello', false);
       $('welcome').scrollTop = 0;
     } else {
+      const differences = Outing.changes(group, next);
       const old = group ? '\n\nAlready open\n' + Outing.describe(group) : '';
       if (
         confirm(
           (group && group.code === next.code && (next.issued <= group.issued || group.status === 'Canceled')
             ? 'This copy may be older or conflict with a cancellation. Check with your guide.\n\n'
             : '') +
+            (differences ? differences + '\n\n' : '') +
             'Use this dated copy for the group briefing? Your personal draft stays unchanged.\n\n' +
             Outing.describe(next) +
             old,

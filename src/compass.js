@@ -6,11 +6,28 @@ globalThis.CoveCompass = (() => {
   const step = Math.PI / 8;
   const direction = (i) => names[((i % 16) + 16) % 16];
   const bearing = (x, z) => Math.atan2(x, -z);
+  // Snapshot the local calendar once. Both lenses reuse it through a
+  // midnight rollover. February ends winter, May spring, August summer.
+  const month = new Date().getMonth();
+  const profiles = [
+    [42, 41, 40],
+    [56, 48, 44.5],
+    [76, 62, 54],
+    [60, 52, 47],
+  ];
+  // Midpoints of the original guide's surface, 25 ft and 45+ ft ranges.
+  // Interpolate by displayed depth, then round once to whole degrees F.
+  function waterAt(feet, localMonth = month) {
+    const [top, middle, bottom] = profiles[Math.floor(((localMonth + 1) % 12) / 3)];
+    const depth = Math.max(0, Math.min(45, feet));
+    return Math.round(
+      depth <= 25 ? top + ((middle - top) * depth) / 25 : middle + ((bottom - middle) * (depth - 25)) / 20,
+    );
+  }
   function reading(forward, north, depth) {
     const heading = (bearing(forward.x, forward.z) - north) / step;
-    // Preserve the original preview's illustrative fall water bands.
     const feet = Math.max(0, Math.round(depth));
-    const water = feet > 35 ? 48 : feet > 20 ? 52 : 58;
+    const water = waterAt(feet);
     return { heading, label: direction(Math.round(heading)), feet, water };
   }
 
@@ -96,7 +113,7 @@ globalThis.CoveCompass = (() => {
       const summary = [
         'View ' + label,
         'about ' + feet + ' ft deep',
-        'simulated water ' + water + '°F',
+        'water ' + water + '°F',
         ...pins.map((p) => p.name),
       ].join(', ');
       if (root.getAttribute('aria-label') !== summary) {
@@ -169,5 +186,5 @@ globalThis.CoveCompass = (() => {
     }
     return { fit, paint, hide };
   }
-  return { create, reading, offset };
+  return { create, reading, offset, waterAt };
 })();

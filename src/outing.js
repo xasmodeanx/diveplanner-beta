@@ -56,7 +56,14 @@ const Outing = (() => {
       (unit(key, 'US') === u || unit(key, 'SI') === u)
     );
   }
-  function issue(profile) {
+  // Private calculations compare integer millionths in a shared scale.
+  // Only the existing jb1/jb2 reader and writer retain their historical
+  // floating-point ordering so a previously issued copy can still open.
+  function ticks([text, u]) {
+    const [whole, fraction = ''] = text.split('.');
+    return BigInt(whole + fraction.padEnd(6, '0')) * pressureRatio[u];
+  }
+  function issue(profile, wire = false) {
     const bad = Object.keys(profile).find((k) => !valid(k, profile[k]));
     if (bad !== undefined)
       return (
@@ -66,17 +73,14 @@ const Outing = (() => {
           : ' needs a valid decimal in the stated units.')
       );
     const keys = ['start', 'turn', 'reserve'].filter((k) => profile[k]);
-    if (keys.some((key, i) => i && magnitude(profile[key]) >= magnitude(profile[keys[i - 1]])))
+    const rank = wire ? magnitude : ticks;
+    if (keys.some((key, i) => i && rank(profile[key]) >= rank(profile[keys[i - 1]])))
       return 'Check the pressures. Start must exceed turn, and turn must exceed reserve.';
     return '';
   }
   // Validated decimal pairs only. Preserve up to six source places as
   // integer millionths. Subtract in common units before rounding half up.
   function pressureGap(first, second, target) {
-    function ticks([text, u]) {
-      const [whole, fraction = ''] = text.split('.');
-      return BigInt(whole + fraction.padEnd(6, '0')) * pressureRatio[u];
-    }
     const hundredths = (ticks(first) - ticks(second)) * 100n;
     const divisor = 1000000n * pressureRatio[target];
     if (hundredths < divisor) return '< 0.01';
@@ -182,7 +186,7 @@ const Outing = (() => {
       !Object.hasOwn(units, system) ||
       typeof system !== 'string' ||
       !record(profile) ||
-      issue(profile)
+      issue(profile, true)
     )
       throw Error('Check the date, invitation details and proposed values.');
     if (!cancel && input.leader !== undefined) {
@@ -230,13 +234,61 @@ const Outing = (() => {
     if (encode(clean) !== hash) throw Error('Invalid edition');
     return clean;
   }
+  // Compare two validated editions at the point of switching. Never
+  // reveal contact values in dialogs, public cue cards or plain exports.
+  function buddyName(e) {
+    return e?.leader ? e.leader.first + ' ' + e.leader.last : '';
+  }
+  function changes(before, next) {
+    const old = before?.leader;
+    const buddy = next.leader;
+    const lines = [];
+    if (before && before.code !== next.code)
+      lines.push('Different outing · ' + before.code + ' → ' + next.code);
+    if (old && !buddy) lines.push('The MySSI buddy code will be removed.');
+    if (buddy) {
+      if (!old) lines.push('Includes a MySSI buddy code for ' + buddyName(next) + '.');
+      else if (old.first !== buddy.first || old.last !== buddy.last)
+        lines.push('MySSI buddy code changed · ' + buddyName(before) + ' → ' + buddyName(next));
+      else lines.push('MySSI buddy code · ' + buddyName(next));
+      if (old && (old.id !== buddy.id || old.email !== buddy.email)) {
+        const fields = [old.id !== buddy.id && 'member ID', old.email !== buddy.email && 'email'].filter(
+          Boolean,
+        );
+        lines.push('Buddy ' + fields.join(' and ') + ' changed.');
+      }
+    }
+    if (before?.code === next.code) {
+      const changed = [];
+      for (const [k, name] of [
+        ['status', 'status'],
+        ['date', 'date'],
+        ['meet', 'meeting place'],
+        ['host', 'sender'],
+        ['message', 'welcome'],
+        ['goal', 'objective'],
+        ['system', 'units'],
+      ]) {
+        if (before[k] !== next[k]) changed.push(name);
+      }
+      for (const [k, [name]] of Object.entries(fields)) {
+        if (JSON.stringify(before.profile[k]) !== JSON.stringify(next.profile[k]))
+          changed.push(name.toLowerCase());
+      }
+      if (changed.length) lines.push('Changed · ' + changed.join(', '));
+    }
+    return lines.join('\n');
+  }
   const cancellation = 'Only this practice outing is canceled. This notice has no effect on real trips.';
   const reminder = 'This copy won’t update. Check for changes in your conversation with your guide.';
   // Arrival already shows the sender and meeting. Only expand the remaining facts.
   function details(e) {
     const lines = ['Outing ' + e.code + ' · Issued ' + e.issued.slice(0, -1).replace('T', ' ') + ' UTC'];
     if (e.status !== 'Canceled' && Object.keys(e.profile).length)
-      lines.push('Proposed values only · no dive limits verified', ...rows(e.profile, e.system));
+      lines.push(
+        issue(e.profile) || 'Proposed values only · no dive limits verified',
+        ...rows(e.profile, e.system),
+      );
     return lines.join('\n');
   }
   function describe(e) {
@@ -253,6 +305,8 @@ const Outing = (() => {
   return {
     fields,
     buddyPayload,
+    buddyName,
+    changes,
     goals,
     statuses,
     unit,

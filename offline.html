@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<title>Juniper Breaks · Beta 3 · Lake Pueblo</title>
+<title>Juniper Breaks · Beta 4 · Lake Pueblo</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTQiIGZpbGw9IiMwYjRjNDkiLz48cGF0aCBmaWxsPSIjZmM2NTNiIiBkPSJNMTAgOWgyOHYxOUgxMHoiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMTAgOWg3bDIxIDE1djRoLTZMMTAgMTNaIi8+PHBhdGggZD0iTTkgMzVxNC00IDEwIDB0MTAgMCAxMCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNhNWUxZDAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+Cg==">
 <style>* {
   box-sizing: border-box;
@@ -1763,6 +1763,7 @@ body:not(.interactive) aside {
   display: none;
 }
 #file-status {
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
@@ -2302,6 +2303,33 @@ body.unlocked .hero > .plain-guide {
     grid-template-columns: auto auto 1fr;
   }
 }
+
+#content .guide-step {
+  display: grid;
+  justify-content: stretch;
+  text-align: left;
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--foam);
+  color: inherit;
+  gap: 0.25rem;
+  margin: 0.65rem 0;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.guide-step strong {
+  color: var(--sea);
+}
+.guide-step span {
+  font-size: 0.94rem;
+  font-weight: 400;
+}
+#questions ul {
+  padding-left: 1.25rem;
+}
+#questions li {
+  margin-bottom: 0.45rem;
+}
 </style>
 </head>
 <body>
@@ -2318,7 +2346,7 @@ body.unlocked .hero > .plain-guide {
 <dialog open id="welcome" aria-labelledby="welcome-title">
   <img class="panorama" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4ODAgMzQ0IiBmaWxsPSJub25lIj4KPHRpdGxlPkp1bmlwZXIgQnJlYWtzLCBhIGxha2VzaWRlIGlsbHVzdHJhdGlvbjwvdGl0bGU+CjxkZWZzPgo8bGluZWFyR3JhZGllbnQgaWQ9InNreSIgeDI9IjAiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjODNjMWM4Ii8+PHN0b3Agb2Zmc2V0PSIuNjQiIHN0b3AtY29sb3I9IiNmZmRmYWEiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmVhYjQiLz48L2xpbmVhckdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9Imxha2UiIHgyPSIuMTIiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjYTFkNWM5Ii8+PHN0b3Agb2Zmc2V0PSIuMzIiIHN0b3AtY29sb3I9IiM1MmIxYjQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMzY2NzUiLz48L2xpbmVhckdyYWRpZW50Pgo8cGF0aCBpZD0icGluZSIgZD0iTTAgMEwtNCAyMSAtMiAyMCAtOSAzMiAtNiAzMSAtMTMgNDUgLTggNDIgLTE2IDU2IC0xMCA1NCAtMTggNjggLTExIDY2IC0yMSA4MyAtMyA4MCAtMiA5NiAyIDk2IDMgODAgMjAgODIgMTEgNjggMTYgNjkgMTAgNTUgMTUgNTcgNyA0MSAxMiA0NCA1IDI5IDkgMzIgMyAxOCA1IDIwWiIvPgo8ZyBpZD0idHJlZSI+PHBhdGggZD0iTTAgNjVxOC0yNC0xMS00N0wyIDMzIDE2IDkgNyAzOCAyNCAzMCA3IDQ1IDUgNjdaIi8+PHBhdGggZD0iTS0zNSAzOXEtMTAtMTYgNC0yMS0zLTEzIDktMTEgNS0xMSAxNi00IDctOSAxNiAyIDE4LTYgMTggOCAxNC0xIDExIDE1IDggMTItNyAxMy03IDEwLTIwIDFsLTE2IDQtMTctNnoiLz48L2c+CjwvZGVmcz4KPHBhdGggZmlsbD0idXJsKCNza3kpIiBkPSJNMCAwaDg4MHYzNDRIMHoiLz4KPGNpcmNsZSBjeD0iNTY1IiBjeT0iMTA0IiByPSI1NiIgZmlsbD0iI2ZmZjRjNyIvPgo8ZyBmaWxsPSIjZmZmN2RkIiBvcGFjaXR5PSIuNzUiPjxwYXRoIGQ9Ik0tMTAgNzVxNzAtNCA5My0xNnQ0MC05cTM0IDMgNzAgMTNsOTYgOC05NCA0em0zMTAgMTkgNjUtNiAyMy01IDU4IDYgNTUgNHptMzQ4LTQwIDM2LTNxMjAtMTIgNTAtOWw2OSA4IDcwIDR6Ii8+PC9nPgo8cGF0aCBmaWxsPSIjODE5OWEwIiBkPSJNMCAxMTRsMTE2IDI4IDcwLTM1IDIxIDIgNDUtMjEgMTUgNCAzNS0yOCAxOSA5IDE1IDE1IDEwLTIgNjIgMzcgMzgtOCAyMyA0IDQ2LTE5IDUzIDMwIDc5LTMwIDY5IDkgMTY0LTI2djEzNUgwWiIvPgo8cGF0aCBmaWxsPSIjZjVlOGNlIiBkPSJNMjM3IDEwMGwxNS0xMiAxNSA0IDM1LTI4IDE5IDkgMTUgMTUgMTAtMiAzOCAyNC0zNC0xMi0xNCA3LTYtMTAtOSAyLTE1LTE3LTUgMTEtMTAtNi0yNCAxOC03LTdaIi8+CjxwYXRoIGZpbGw9IiM1NzdlODgiIGQ9Ik0wIDExMmw5OCA3IDYwIDEzIDkyLTExIDUyIDE4IDIzLTQgMTggNiA0Ny0xIDI2IDkgNDMtMTcgMjUgMiAzMyAxNiA1OC04IDUyLTE1IDQ3IDExIDY3LTggMTM5LTI4djExMEgwWiIvPgo8cGF0aCBmaWxsPSIjMzk1ZjY2IiBkPSJNMCAxNTRsMTEwLTIwIDk4IDE5IDgwIDMgMTA0IDE0IDYwLTcgNDcgNCA2OS0xMCAxMDAgMTAgNzYtMTUgMTM2LTR2NjZIMFoiLz4KPHBhdGggZmlsbD0idXJsKCNsYWtlKSIgZD0iTTAgMTg0aDg4MHYxNjBIMHoiLz4KPHBhdGggZmlsbD0iI2Y2ZTdiNCIgb3BhY2l0eT0iLjciIGQ9Ik00ODQgMTg1aDE0NmwtNzEgNCAzOCAyLTc3IDEgMjEgM2g1MmwtMzkgMyA4IDQtMTcgMWg3N2wtMzkgMy02Ni0yIDE1LTQtMTgtMiAyNC00LTQzLTIgMzQtNHptMzkgMzBoNjNsLTIyIDJoLTIzem0tNjQgMTJoODF2MmgtODF6bS0yOTMtMjJoMjI4bC03NiAzem0xNzMgMzdoNzVsLTI0IDJ6bTExNyAzMmg0NWwtNDQgMnptNC04aDgxbDUgMnptOTgtMzNoMzdsLTQgMnptNTkgMTNoMTEybC01NSAzeiIvPgo8cGF0aCBmaWxsPSIjYzg4MTRmIiBkPSJNODgwIDE0NGwtODUtMy00MiA4LTcxIDMtMzcgOS0xOCAxNy01MCA4LTcgMTIgNDggMiA3IDggNTItMSA2MiAxMSA2IDE5IDEzNS0zWiIvPgo8cGF0aCBmaWxsPSIjZjJiZDdiIiBkPSJNODgwIDE0NmwtODMtMy01MCA4LTcwIDMtMzIgMTAtOSAxNi01OCA4LTcgOCAzMC02IDY0LTMtMzIgMTAgOTItNS0xNSAxMSA2MiA5IDE0LTEzIDk0LTdaIi8+CjxwYXRoIGZpbGw9IiM5NjYwNDIiIGQ9Ik04NzkgMTY5bC0xNzYgNCAxMSA2IDM3IDIgMTIyLTZ6bS0yNDUgMjAgMTktMTMgMjQtMSAzLTctMjcgM3ptMTI3LTIyIDEwOC00IDMtMTAtODMgN3ptMyAyMCA1MS02LTQxIDExeiIvPgo8cGF0aCBmaWxsPSIjMzU1YzRlIiBkPSJNODgwIDE0N2wtNzMtMS0zNSA1LTYwIDQtNDggNCAyMy05IDI0LTIgNDItMyA0NC0xMSA4My01eiIvPgo8ZyBmaWxsPSIjMzQ1NzQ2Ij48dXNlIGhyZWY9IiN0cmVlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3MzMgMTM3KSBzY2FsZSguMikiLz48dXNlIGhyZWY9IiN0cmVlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3NzcgMTI0KSBzY2FsZSguMzMpIi8+PHVzZSBocmVmPSIjdHJlZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODEwIDExNykgc2NhbGUoLjM5KSIvPjx1c2UgaHJlZj0iI3RyZWUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDgzNiAxMDYpIHNjYWxlKC41NSkiLz48L2c+CjxwYXRoIGZpbGw9IiMyNDRlNGMiIGQ9Ik0wIDkxbDY4IDQzIDQyIDQgNDMgMTYgNTQgMiAyMyAxNCA2MiA0IDEzIDkgNTkgMTAgMTYgNy0zODAgNFoiLz4KPHBhdGggZmlsbD0iI2U3YWQ3MCIgZD0iTTAgMTY5bDIxMiA2IDI5IDkgNTUgMSA1MiA2IDQwIDEwLTQ1IDEtNzItNi03IDktODMtNC0xMyAxMEwwIDIyOVoiLz4KPHBhdGggZmlsbD0iIzliNWQzZSIgZD0iTTExOSAxOTFsMTM4LTMgNTcgNC00OSAyLTEwIDktODQtMy0xNiAxMC0zOCA0eiIvPgo8ZyBzdHJva2U9IiNlNGY0ZGIiIHN0cm9rZS13aWR0aD0iMiIgb3BhY2l0eT0iLjY3Ij48cGF0aCBkPSJNMTQwIDIxN2gxMzBtLTM3IDVoMTAybTc2LTZoNDltMTk0IDEyaDExMU05NSAyNDZoOTFtMTUgMTdoOTZtMjcwIDM2aDg5bS00MTUgMTZoMTI0bTI3OS00NWgxMDBtLTU1IDE0aDU2bS01NDAgOWg4NG0xNS0xNWgxNDMiLz48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM4NSAxODIpIj48cGF0aCBmaWxsPSIjMTUzZTQ4IiBkPSJNLTIgNjRoNzBsLTEzIDlIOFoiLz48cGF0aCBmaWxsPSIjZmZmMWNiIiBkPSJNMiA2NGg2MWwtNiA0SDZaIi8+PHBhdGggc3Ryb2tlPSIjMTYzYjQ3IiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik0yMiA2NVYyNCIvPjxwYXRoIGZpbGw9IiNlZjU2MzQiIGQ9Ik0yMyAyNGwzMCAzdjE5bC0zMC0zeiIvPjxwYXRoIGZpbGw9IndoaXRlIiBkPSJNMjMgMjRsNyAxIDIzIDE2djVsLTctMS0yMy0xNloiLz48cGF0aCBmaWxsPSIjMTUzZTQ4IiBkPSJNMTkgODBoMzhsLTE2IDMtMjgtMXoiIG9wYWNpdHk9Ii40OCIvPjwvZz4KPHBhdGggc3Ryb2tlPSIjMTk0ODRhIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZD0iTTQyMiA1OXE3LTEgMTIgNSA0LTcgMTItOG0xMy0xM3E2IDAgOSAzIDMtNSA4LTZtLTc2IDQycTQgMCA4IDMgMy01IDgtNiIvPgo8ZyBmaWxsPSIjMTYzZTNjIj48dXNlIGhyZWY9IiNwaW5lIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNCAyNSkgc2NhbGUoMi45KSIvPjx1c2UgaHJlZj0iI3BpbmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDc1IDkwKSBzY2FsZSgxLjkpIi8+PHVzZSBocmVmPSIjcGluZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTE1IDE0OCkgc2NhbGUoMS40NSkiLz48dXNlIGhyZWY9IiN0cmVlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3MCAyMjIpIHNjYWxlKDEuNCkiLz48dXNlIGhyZWY9IiN0cmVlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNzggMjU5KSBzY2FsZSguOCkiLz4KPHBhdGggZD0iTTAgMjU2bDcxIDQgMTM5IDM4IDM3LTUgNzEgMzggOTAgMTNIMFpNODgwIDIyNWwtNzAgMjMtMTIgMzYtNTEtNC0yNiAyMS04NiAxMC00MCAzM2gyODVaIi8+PC9nPgo8cGF0aCBmaWxsPSIjZTJhMDViIiBkPSJNMCAyOTdsODktMjMgNzQgMjQgNDMtNCA0NiAyNiA0NCAzIDQ5IDIxSDB6bTg4MC0yOS03MyAxOC0yNyAxNC0zNCA0LTY3IDQwaDIwMXoiLz4KPHBhdGggZmlsbD0iIzg4NTEzOSIgZD0iTTAgMzIwbDYwLTE5IDYzIDggMzIgMjcgNDYtMTYgODMgMjRIMHptODgwIDI0SDcxMWw0My0yOSA0My02IDQ2LTIwIDM3IDZ6Ii8+CjxnIGZpbGw9IiMwZTM0MzUiPjx1c2UgaHJlZj0iI3RyZWUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDg1NyAxODQpIHNjYWxlKDEuNjUpIi8+PHVzZSBocmVmPSIjdHJlZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzcwIDI1MSkgc2NhbGUoLjc5KSIvPjx1c2UgaHJlZj0iI3RyZWUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDY4MSAyODYpIHNjYWxlKC44MykiLz48dXNlIGhyZWY9IiN0cmVlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2MjUgMzE4KSBzY2FsZSguNDgpIi8+PHVzZSBocmVmPSIjdHJlZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzUgMjY3KSBzY2FsZSgxLjUpIi8+PHVzZSBocmVmPSIjdHJlZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTEwIDMxMCkgc2NhbGUoLjkpIi8+PHVzZSBocmVmPSIjdHJlZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjA1IDMxMykgc2NhbGUoLjc1KSIvPjwvZz4KPC9zdmc+Cg==" alt="Illustration of a boat flying the diver down flag between the bluffs at Lake Pueblo">
   <div class="pad">
-    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 3</span></small>
+    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 4</span></small>
     <h1 id="welcome-title">Juniper Breaks</h1>
     <div id="hello">
       <p class="plain-guide">Take a look around the cove before you meet your guide.</p>
@@ -2344,7 +2372,7 @@ body.unlocked .hero > .plain-guide {
   }, 4000);
 </script>
 <header>
-  <button class="brand" data-tab="explore" aria-label="Juniper Breaks home"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTQiIGZpbGw9IiMwYjRjNDkiLz48cGF0aCBmaWxsPSIjZmM2NTNiIiBkPSJNMTAgOWgyOHYxOUgxMHoiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMTAgOWg3bDIxIDE1djRoLTZMMTAgMTNaIi8+PHBhdGggZD0iTTkgMzVxNC00IDEwIDB0MTAgMCAxMCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNhNWUxZDAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+Cg==" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 3</small></span></button>
+  <button class="brand" data-tab="explore" aria-label="Juniper Breaks home"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTQiIGZpbGw9IiMwYjRjNDkiLz48cGF0aCBmaWxsPSIjZmM2NTNiIiBkPSJNMTAgOWgyOHYxOUgxMHoiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMTAgOWg3bDIxIDE1djRoLTZMMTAgMTNaIi8+PHBhdGggZD0iTTkgMzVxNC00IDEwIDB0MTAgMCAxMCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNhNWUxZDAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+Cg==" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 4</small></span></button>
   <nav aria-label="Workspace">
     <button data-tab="explore" aria-pressed="true"><span data-i="Compass"></span>Explore</button>
     <button data-tab="plan" aria-pressed="false"><span data-i="Map"></span>Plan</button>
@@ -2355,6 +2383,7 @@ body.unlocked .hero > .plain-guide {
       <summary aria-label="Settings"><span aria-hidden="true">⚙</span> Settings</summary>
       <div class="menu">
         <details id="pro"><summary>Pro</summary>
+          <button id="guide-desk" class="text">Prepare a group dive</button>
           <button id="share" class="text">Create an invitation</button>
         </details>
         <button class="text" id="codes">MySSI codes</button>
@@ -2513,8 +2542,8 @@ body.unlocked .hero > .plain-guide {
     </section>
     <section id="plan" hidden>
       <small>Personal draft</small><h1>Plan a dive</h1>
-      <p>What would you love to see? Pick an objective and bring your questions to the briefing. This beta worksheet is for rehearsal. It doesn’t verify dive limits.</p>
-      <div id="group-tools" hidden><button id="readGroup" class="outline wide">View invitation</button><details id="side-by-side" hidden>
+      <p>Bring your proposal to the briefing. Your dive team still needs to check the limits.</p>
+      <div id="group-tools" hidden><button id="readGroup" class="outline wide">View invitation</button><p id="group-issue" class="notice" hidden></p><details id="side-by-side" hidden>
         <summary>Compare with my draft</summary>
         <table id="proposals">
           <caption></caption>
@@ -2533,7 +2562,11 @@ body.unlocked .hero > .plain-guide {
         <div id="comparison" aria-live="polite" aria-atomic="true"></div>
         <p class="fine" id="gap-note" hidden>These differences can’t tell you how much gas you’ll need.</p>
       </details>
-      <p class="fine">Review gas needs, oxygen exposure, altitude and decompression with your team.</p>
+      <details id="draft-review">
+        <summary>Review my proposal</summary>
+        <div id="draft-values"></div>
+        <p class="fine">Your team still needs to review gas, oxygen exposure, altitude and decompression.</p>
+      </details>
       <details><summary>Getting ready</summary><div id="kit"></div></details>
       <button class="primary wide" data-tab="brief">Open briefing <span data-i="ArrowRight"></span></button>
       <details id="backups"><summary>Save or reopen a draft</summary>
@@ -2545,11 +2578,12 @@ body.unlocked .hero > .plain-guide {
       <button class="text" id="reset">Clear personal plan</button>
     </section>
     <section id="brief" hidden>
-      <small id="brief-source">Personal rehearsal</small><h1>Team briefing</h1>
+      <small id="brief-source">Personal rehearsal</small><h1 tabindex="-1">Team briefing</h1>
       <p id="brief-intro"></p>
       <div id="brief-context"></div>
       <label>Rehearsal scenario<select id="outcome"><option>Preparing</option><option>Changed</option><option>Returned</option><option>Ended early</option><option>Canceled</option></select></label>
       <label id="sweep-label">Team setup for rehearsal<select id="sweep"><option>To discuss</option><option>With a sweep</option><option>No sweep</option></select></label>
+      <details id="open-items"><summary>What needs a decision?</summary><div id="questions"></div></details>
       <button id="present" class="outline wide"><span data-i="ClipboardList"></span>Show guide cards</button>
       <div id="spoken" aria-live="polite"></div>
       <div id="notes">
@@ -2657,7 +2691,7 @@ body.unlocked .hero > .plain-guide {
   <canvas id="foreground" aria-hidden="true"></canvas>
   <div id="instruments" hidden role="img">
     <canvas id="bearings" aria-hidden="true"></canvas>
-    <div aria-hidden="true"><strong id="view-depth"></strong><span>Sim <b id="water-temp"></b></span></div>
+    <div aria-hidden="true"><strong id="view-depth"></strong><b id="water-temp"></b></div>
   </div>
   <button class="glass" id="audio-toggle" aria-pressed="false">Sound off</button>
   <div id="deck">
@@ -2681,7 +2715,7 @@ body.unlocked .hero > .plain-guide {
   <h2 id="title"></h2>
   <div id="other-copy" class="notice" role="status" hidden></div>
   <section id="testing" hidden>
-    <a id="offline-guide" hidden download="Juniper-Breaks-Beta-3.html">Download the offline guide</a>
+    <a id="offline-guide" hidden download="Juniper-Breaks-Beta-4.html">Download the offline guide</a>
   </section>
   <div id="content"></div>
   <div id="composer" hidden>
@@ -2698,15 +2732,15 @@ body.unlocked .hero > .plain-guide {
     </div>
     <label class="check" id="leader-consent"><input type="checkbox" id="add-leader" autocomplete="off">Share a MySSI buddy QR code</label>
     <div id="leader-fields" hidden>
-      <p>Use a fictional leader for testing. Anyone with the link can read and forward the name, ID and email.</p>
+      <p>The link and saved invitation carry this buddy’s name, member ID and email. Use test details in this beta.</p>
       <div class="grid"><label>First name<input id="first-name" autocomplete="off" maxlength="32"></label>
         <label>Last name<input id="last-name" autocomplete="off" maxlength="32"></label></div>
       <label>Member ID<input id="member" autocomplete="off" maxlength="24"></label>
       <label>Email<input id="mail" autocomplete="off" type="email" maxlength="80"></label>
     </div>
     <label class="check" id="proposal"><input type="checkbox" id="include">Include my objective and proposed values</label>
-    <p>Anyone can forward the link. You can’t recall a copy. Leave out private details. Your notes and checklist stay here.</p>
-    <p class="fine">Preview sets the group briefing. Changes reset the group rehearsal. You send the link yourself.</p>
+    <p>Anyone can forward the link. Notes and checklists stay with you.</p>
+    <p class="fine">Preview selects this copy for the group briefing. Changes reset the group rehearsal. You send the link yourself.</p>
     <button id="preview" class="primary wide">Preview invitation <span data-i="ArrowRight"></span></button>
   </div>
   <div id="edition-view" hidden>
@@ -5183,7 +5217,14 @@ const Outing = (() => {
       (unit(key, 'US') === u || unit(key, 'SI') === u)
     );
   }
-  function issue(profile) {
+  // Private calculations compare integer millionths in a shared scale.
+  // Only the existing jb1/jb2 reader and writer retain their historical
+  // floating-point ordering so a previously issued copy can still open.
+  function ticks([text, u]) {
+    const [whole, fraction = ''] = text.split('.');
+    return BigInt(whole + fraction.padEnd(6, '0')) * pressureRatio[u];
+  }
+  function issue(profile, wire = false) {
     const bad = Object.keys(profile).find((k) => !valid(k, profile[k]));
     if (bad !== undefined)
       return (
@@ -5193,17 +5234,14 @@ const Outing = (() => {
           : ' needs a valid decimal in the stated units.')
       );
     const keys = ['start', 'turn', 'reserve'].filter((k) => profile[k]);
-    if (keys.some((key, i) => i && magnitude(profile[key]) >= magnitude(profile[keys[i - 1]])))
+    const rank = wire ? magnitude : ticks;
+    if (keys.some((key, i) => i && rank(profile[key]) >= rank(profile[keys[i - 1]])))
       return 'Check the pressures. Start must exceed turn, and turn must exceed reserve.';
     return '';
   }
   // Validated decimal pairs only. Preserve up to six source places as
   // integer millionths. Subtract in common units before rounding half up.
   function pressureGap(first, second, target) {
-    function ticks([text, u]) {
-      const [whole, fraction = ''] = text.split('.');
-      return BigInt(whole + fraction.padEnd(6, '0')) * pressureRatio[u];
-    }
     const hundredths = (ticks(first) - ticks(second)) * 100n;
     const divisor = 1000000n * pressureRatio[target];
     if (hundredths < divisor) return '< 0.01';
@@ -5309,7 +5347,7 @@ const Outing = (() => {
       !Object.hasOwn(units, system) ||
       typeof system !== 'string' ||
       !record(profile) ||
-      issue(profile)
+      issue(profile, true)
     )
       throw Error('Check the date, invitation details and proposed values.');
     if (!cancel && input.leader !== undefined) {
@@ -5357,13 +5395,61 @@ const Outing = (() => {
     if (encode(clean) !== hash) throw Error('Invalid edition');
     return clean;
   }
+  // Compare two validated editions at the point of switching. Never
+  // reveal contact values in dialogs, public cue cards or plain exports.
+  function buddyName(e) {
+    return e?.leader ? e.leader.first + ' ' + e.leader.last : '';
+  }
+  function changes(before, next) {
+    const old = before?.leader;
+    const buddy = next.leader;
+    const lines = [];
+    if (before && before.code !== next.code)
+      lines.push('Different outing · ' + before.code + ' → ' + next.code);
+    if (old && !buddy) lines.push('The MySSI buddy code will be removed.');
+    if (buddy) {
+      if (!old) lines.push('Includes a MySSI buddy code for ' + buddyName(next) + '.');
+      else if (old.first !== buddy.first || old.last !== buddy.last)
+        lines.push('MySSI buddy code changed · ' + buddyName(before) + ' → ' + buddyName(next));
+      else lines.push('MySSI buddy code · ' + buddyName(next));
+      if (old && (old.id !== buddy.id || old.email !== buddy.email)) {
+        const fields = [old.id !== buddy.id && 'member ID', old.email !== buddy.email && 'email'].filter(
+          Boolean,
+        );
+        lines.push('Buddy ' + fields.join(' and ') + ' changed.');
+      }
+    }
+    if (before?.code === next.code) {
+      const changed = [];
+      for (const [k, name] of [
+        ['status', 'status'],
+        ['date', 'date'],
+        ['meet', 'meeting place'],
+        ['host', 'sender'],
+        ['message', 'welcome'],
+        ['goal', 'objective'],
+        ['system', 'units'],
+      ]) {
+        if (before[k] !== next[k]) changed.push(name);
+      }
+      for (const [k, [name]] of Object.entries(fields)) {
+        if (JSON.stringify(before.profile[k]) !== JSON.stringify(next.profile[k]))
+          changed.push(name.toLowerCase());
+      }
+      if (changed.length) lines.push('Changed · ' + changed.join(', '));
+    }
+    return lines.join('\n');
+  }
   const cancellation = 'Only this practice outing is canceled. This notice has no effect on real trips.';
   const reminder = 'This copy won’t update. Check for changes in your conversation with your guide.';
   // Arrival already shows the sender and meeting. Only expand the remaining facts.
   function details(e) {
     const lines = ['Outing ' + e.code + ' · Issued ' + e.issued.slice(0, -1).replace('T', ' ') + ' UTC'];
     if (e.status !== 'Canceled' && Object.keys(e.profile).length)
-      lines.push('Proposed values only · no dive limits verified', ...rows(e.profile, e.system));
+      lines.push(
+        issue(e.profile) || 'Proposed values only · no dive limits verified',
+        ...rows(e.profile, e.system),
+      );
     return lines.join('\n');
   }
   function describe(e) {
@@ -5380,6 +5466,8 @@ const Outing = (() => {
   return {
     fields,
     buddyPayload,
+    buddyName,
+    changes,
     goals,
     statuses,
     unit,
@@ -8360,7 +8448,31 @@ globalThis.JuniperGeography = (() => {
     const y = level - site.level.origin;
     return { parking, bluff, wall: { x: -46, z: 15 }, rocks, wreck: site.wreck, inlet: inlet(grid, y) };
   }
-  return { fromPhoto, road, bays, trees, paths, north, landmarks };
+  // Follow the inlet from its moving shoreline to the bend. Find the
+  // first five feet of water on this line, even if the bed rises again.
+  // Coordinates and distances are local feet for the scenic cameras.
+  function approach(grid, surface, head) {
+    const dx = -144 - head.x,
+      dz = -7 - head.z;
+    const length = Math.hypot(dx, dz);
+    const along = (d) => [head.x + (d * dx) / length, head.z + (d * dz) / length];
+    let start = 0;
+    while (start < length && surface - grid.surface(...along(start)) < 5) start += 0.25;
+    const place = (d, y) => {
+      const [x, z] = along(d);
+      return [x, surface + y, z];
+    };
+    const eye = place(start, 1.4);
+    const descent = start + (length - start) * 0.65;
+    return {
+      entry: [eye, place(length, 1.4)],
+      descent: [place(descent, -5), place(descent + 15, -11)],
+      glide: [(1.9 * dx) / length, -0.78, (1.9 * dz) / length],
+      ascent: [place(descent, -3), place(descent - 10, 2)],
+      back: [eye, place(0, 2)],
+    };
+  }
+  return { fromPhoto, road, bays, trees, paths, north, landmarks, approach };
 })();
 
 </script><script>
@@ -10785,11 +10897,28 @@ globalThis.CoveCompass = (() => {
   const step = Math.PI / 8;
   const direction = (i) => names[((i % 16) + 16) % 16];
   const bearing = (x, z) => Math.atan2(x, -z);
+  // Snapshot the local calendar once. Both lenses reuse it through a
+  // midnight rollover. February ends winter, May spring, August summer.
+  const month = new Date().getMonth();
+  const profiles = [
+    [42, 41, 40],
+    [56, 48, 44.5],
+    [76, 62, 54],
+    [60, 52, 47],
+  ];
+  // Midpoints of the original guide's surface, 25 ft and 45+ ft ranges.
+  // Interpolate by displayed depth, then round once to whole degrees F.
+  function waterAt(feet, localMonth = month) {
+    const [top, middle, bottom] = profiles[Math.floor(((localMonth + 1) % 12) / 3)];
+    const depth = Math.max(0, Math.min(45, feet));
+    return Math.round(
+      depth <= 25 ? top + ((middle - top) * depth) / 25 : middle + ((bottom - middle) * (depth - 25)) / 20,
+    );
+  }
   function reading(forward, north, depth) {
     const heading = (bearing(forward.x, forward.z) - north) / step;
-    // Preserve the original preview's illustrative fall water bands.
     const feet = Math.max(0, Math.round(depth));
-    const water = feet > 35 ? 48 : feet > 20 ? 52 : 58;
+    const water = waterAt(feet);
     return { heading, label: direction(Math.round(heading)), feet, water };
   }
 
@@ -10875,7 +11004,7 @@ globalThis.CoveCompass = (() => {
       const summary = [
         'View ' + label,
         'about ' + feet + ' ft deep',
-        'simulated water ' + water + '°F',
+        'water ' + water + '°F',
         ...pins.map((p) => p.name),
       ].join(', ');
       if (root.getAttribute('aria-label') !== summary) {
@@ -10948,7 +11077,7 @@ globalThis.CoveCompass = (() => {
     }
     return { fit, paint, hide };
   }
-  return { create, reading, offset };
+  return { create, reading, offset, waterAt };
 })();
 
 </script><script>
@@ -11013,10 +11142,7 @@ globalThis.createCoveLens = function ({
   const inLot = (id) => shots[id] === parking;
   const rock = [-90, f + 0.26, 34],
     crab = [-92, c + 0.055, 35];
-  const surf = [
-    [-153, surface + 1.4, 10],
-    [-54, surface + 6, -22],
-  ];
+  const approach = JuniperGeography.approach(grid, surface, i);
   const cliff = [
     [-76, surface + 6, 31],
     [-47, (grid.surface(-46, -25) + surface) / 2 + 2, -24],
@@ -11035,11 +11161,8 @@ globalThis.createCoveLens = function ({
       [i.x + 12, surface, i.z + 16],
     ],
     point: cliff,
-    float: surf,
-    sink: [
-      [-144, surface - 5, -7],
-      [-129, surface - 11, -13],
-    ],
+    float: approach.entry,
+    sink: approach.descent,
     check: [
       [-129, Math.min(44, surface - 9), -4],
       [-120, 36, -2],
@@ -11081,15 +11204,9 @@ globalThis.createCoveLens = function ({
       [-122, 36, 7],
       [-129, 38, -2],
     ],
-    sun: [
-      [-151, surface - 3, -6],
-      [-156, surface + 2, -12],
-    ],
-    oct: surf,
-    punch: [
-      [-153, surface + 1, 9],
-      [-185, surface + 2, -36],
-    ],
+    sun: approach.ascent,
+    oct: approach.back,
+    punch: approach.back,
     end: [
       [-156, surface + 147, 68],
       [-176, surface, -27],
@@ -11254,7 +11371,7 @@ globalThis.createCoveLens = function ({
   const farewellHold = 1.25;
   // These are local moves inside a single shot. They never pass through
   // the waterline or pull an earlier foreground into a new conversation.
-  const tracks = { sink: [1.8, -0.78, -0.72], wall: [2.75, -0.31, 0.06], dim: [1.9, -0.88, 0.23] };
+  const tracks = { sink: approach.glide, wall: [2.75, -0.31, 0.06], dim: [1.9, -0.88, 0.23] };
   function go(id, restore) {
     // A second tap during a glide must reach its own shot immediately.
     const old = key,
@@ -12346,6 +12463,11 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       'Local divers helped place the pickup. Its position, direction and trailer shape are estimates. Hide it to see the surveyed slope. The road and parking bays follow USGS aerial photos. Only some trails appear. North is true north. We drew the wildlife, light and water clarity for the tour.',
       dest,
     );
+    el(
+      'p',
+      'The compass points where you look. Depth follows the camera. Water temperatures come from the guide’s seasonal ranges for the month you open it.',
+      dest,
+    );
     el('h3', 'Taking it with you', dest);
     el(
       'p',
@@ -12391,6 +12513,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       el('strong', gap + ' ' + unit, line);
     }
     if (missing.length) el('p', 'Still blank · ' + missing.join(', '), box, 'fine');
+    return missing;
   }
   function compareDraft() {
     const group = session.active?.edition;
@@ -12400,7 +12523,12 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     body.replaceChildren();
     table.caption.textContent = rows.length ? activeHeading(session.active) : '';
     show('side-by-side', !!rows.length);
-    show('copyGroup', !!rows.length);
+    const conflict = group && Outing.issue(group.profile);
+    show('group-issue', !!conflict);
+    $('group-issue').textContent = conflict
+      ? 'Group proposal · ' + conflict + ' Ask for a corrected copy.'
+      : '';
+    show('copyGroup', !!rows.length && !conflict);
     if (!rows.length) $('side-by-side').open = false;
     for (const [name, groupValue, mine] of rows) {
       const row = el('tr', '', body);
@@ -12412,7 +12540,14 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   function validate() {
     const message = Outing.issue(profile);
     $('issue').textContent = message;
-    compare();
+    const blanks = compare();
+    const summary = $('draft-values');
+    summary.replaceChildren();
+    el('strong', 'Personal draft', summary);
+    const values = message ? [message] : Outing.rows(profile, system);
+    el('div', [$('goal').value, ...values].join('\n'), summary, 'paper');
+
+    if (blanks.length) el('p', 'Still open · ' + blanks.join(', '), summary, 'fine');
     compareDraft();
     show('issue', !!message);
     return message;
@@ -12421,7 +12556,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     show('findGoal', $('goal').selectedIndex > 0);
   }
   $('goal').addEventListener('change', goalLink);
-  $('goal').addEventListener('change', compareDraft);
+  $('goal').addEventListener('change', validate);
   click('findGoal', () => explore([0, 4, 5, 3, 1][$('goal').selectedIndex]));
   function drawPlan() {
     goalLink();
@@ -12581,6 +12716,30 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       };
     }
     show('sweep-label', prep);
+    // Derive private questions from the active source each time. Never
+    // compose guide cards or a group copy from a personal checklist.
+    const questions = $('questions');
+    questions.replaceChildren();
+    $('open-items').open = false;
+    show('open-items', prep);
+    if (prep) {
+      const pairs = group ? group.profile : profile;
+      el(
+        'strong',
+        group ? 'Group · ' + group.code + ' · ' + group.date + ' MT' : 'Personal draft',
+        questions,
+      );
+      const items = el('ul', '', questions);
+      const ask = (text) => el('li', text, items);
+      if (group && !group.meet) ask('Where and when will everyone meet?');
+      if (goal === Outing.goals[0]) ask('What would everyone like to see?');
+      if (team === 'To discuss') ask('Who will keep track of the back of the group?');
+      const blanks = Outing.comparePressures(pairs, group ? group.system : system).missing;
+      if (Outing.issue(pairs)) ask(Outing.issue(pairs));
+      if (blanks.length) ask('Which values do we still need? ' + blanks.join(', ') + '.');
+      if (!group) for (const box of all('#kit input')) if (!box.checked) ask(box.parentElement.textContent);
+      ask('What might we change once we see the water?');
+    }
     const say = el('article', '', copy);
     el('small', 'Opening words', say);
     const intro = canceled
@@ -12597,7 +12756,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     if (prep) {
       const suggestion = [
         'Which part of the site would you most like to see?',
-        'See those wheels pointing up? If we miss the truck, what else would you love to see?',
+        'If we miss the truck, what else would you love to see?',
         'See the cliff above the V? Where does the wall continue underwater?',
         'Have a look among the rocks. Which animals would you like to spot?',
         'Can you point out the parking area and the V?',
@@ -12641,7 +12800,12 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       prompts('At the water', [
         'Compare the entry, exit and alternatives with conditions here. Discuss visibility, temperature, boat traffic, lines and other hazards.',
         'Confirm the dive flag arrangement, signals, recalls and lost buddy plan. Include light signals if applicable.',
-        'Review emergency roles, communications, equipment locations, oxygen, first aid, access and backup arrangements.',
+        'Ask someone to point out the exit and an alternative from here.',
+      ]);
+      prompts('Buddy check', [
+        'Ask each pair to show the signals they’ll use. Which ones are hardest to see in this water?',
+        'Who will call the group back? How will everyone recognize that signal?',
+        'Have each pair talk through their plan if they lose sight of one another.',
       ]);
       prompts('Rehearse the swim', [
         'How will you check in on comfort, spacing and gas? What would change or end the plan?',
@@ -12657,6 +12821,12 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
         ][Outing.goals.indexOf(goal)],
       ]);
     }
+    if (prep)
+      prompts('Emergency roles', [
+        'Who will make the call, and where does their phone work?',
+        'Who has the oxygen and first aid kit? Who’s trained to use them?',
+        'Who can describe our location and meet responders? What’s our backup?',
+      ]);
     prompts(
       canceled ? 'Follow up' : 'Back on shore',
       canceled
@@ -12836,6 +13006,53 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     show('transfer', true);
     $('transfer').open = true;
   });
+  // Pro workspace is a launcher, never a new source of outing state.
+  click('guide-desk', () => {
+    const box = modal('Prepare a group dive');
+    const active = session.active;
+    if (active) el('div', activeHeading(active), box, 'paper');
+    function step(title, hint, open) {
+      const row = el('button', '', box, 'guide-step');
+      el('strong', title, row);
+      el('span', hint, row);
+      row.onclick = open;
+    }
+    if (active?.edition.status !== 'Canceled')
+      step('Plan', 'Review your personal draft and gear.', () => {
+        $('modal').close();
+        mode('plan');
+        $('goal').focus();
+      });
+    step(
+      active ? 'Invitation · ' + active.edition.code : 'Invite the group',
+      active
+        ? active.source === 'Your preview'
+          ? 'Check your preview or edit the invitation.'
+          : 'Review the sender’s copy or start a revision.'
+        : 'Choose the date and meeting place, then preview the link.',
+      () => $(active ? 'received' : 'share').click(),
+    );
+    step(
+      active ? 'Group briefing' : 'Briefing',
+      active?.edition.status === 'Canceled'
+        ? 'Rehearse the cancellation.'
+        : 'Review open questions and practice with guide cards.',
+      () => {
+        $('modal').close();
+        if (active && session.personal) session.switchSource();
+        mode('brief');
+        $('brief').querySelector('h1').focus();
+      },
+    );
+    if (active?.edition.status !== 'Canceled')
+      step(
+        'MySSI codes',
+        active?.edition.leader
+          ? 'Site and buddy · ' + Outing.buddyName(active.edition)
+          : 'Show the site code.',
+        () => $('codes').click(),
+      );
+  });
   click('share', () => {
     if (session.active?.source === 'Received' && !revising) viewEdition();
     else compose();
@@ -12944,18 +13161,21 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   function showLeader(dest, e) {
     if (!e?.leader) return;
     const { first, last, email, id } = e.leader;
-    el('p', first + ' ' + last + ' · ' + id + ' · ' + email, dest, 'paper');
     const details = el('details', '', dest);
-    el('summary', 'View buddy code', details);
+    el('summary', 'MySSI logbook · ' + Outing.buddyName(e) + ' · Show ID, email and QR', details);
+    el('p', 'Member ID · ' + id + '\n' + email, details, 'paper');
     codeCard(details, 'Buddy · ' + first + ' ' + last, Outing.buddyPayload(e.leader));
   }
   click('codes', () => {
     const dest = modal('MySSI codes');
-    el(
-      'p',
-      'Preview only. Check the site and buddy in MySSI before saving anything. Scanning a code doesn’t verify a dive.',
-      dest,
-    );
+
+    const owner = session.active;
+    if (owner) el('div', activeHeading(owner), dest, 'paper');
+    if (owner?.edition.status === 'Canceled') {
+      el('p', 'This outing was canceled. No codes to show.', dest);
+      return;
+    }
+    el('p', 'Check the names in MySSI before saving. Scanning a code doesn’t verify a dive.', dest);
     codeCard(dest, 'Juniper Breaks · 916052', 'site;916052');
     showLeader(dest, session.active?.edition);
   });
@@ -12968,7 +13188,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     show('edition-view', true);
     $('edition-text').textContent = Outing.describe(e);
     if (e.leader) {
-      el('strong', 'This link shares the buddy’s contact details', $('qr-preview'));
+      el('strong', 'The link and saved invitation include this buddy’s ID and email.', $('qr-preview'));
       showLeader($('qr-preview'), e);
     }
     $('copyAdvice').textContent =
@@ -13015,7 +13235,8 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
         const message =
           (result === 'copied' ? 'Earlier link copied. Check before pasting.' : 'Earlier copy failed.') +
           '\n' +
-          activeHeading(owner);
+          activeHeading(owner) +
+          (owner.edition.leader ? '\nThat link includes the earlier buddy’s member ID and email.' : '');
         earlierNotice = message + '\nCopy the link you want before sharing.';
         copyNotice();
         if (!$('modal').open) report(message);
@@ -13054,6 +13275,8 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     try {
       if (!$('date').value || !$('date').validity.valid) throw Error('Choose an outing date.');
       if (include && validate()) throw Error($('issue').textContent);
+      if (include && Outing.issue(profile, true))
+        throw Error('These pressure values are too close for an invitation. Review the original entries.');
       if (
         opt &&
         status !== 'Canceled' &&
@@ -13122,7 +13345,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   click('readGroup', viewEdition);
   click('copyGroup', () => {
     const group = session.active?.edition;
-    if (!group || group.status === 'Canceled') return;
+    if (!group || group.status === 'Canceled' || Outing.issue(group.profile)) return;
     if (!confirm('Replace your personal objective and profile with this proposal? Notes will stay.')) return;
     system = group.system;
     profile = structuredClone(group.profile);
@@ -13297,7 +13520,9 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       const next = Outing.decode(raw);
       status.textContent =
         activeHeading({ source: 'Ready to review', edition: next }) +
-        (next.host ? ' · From ' + next.host + ' (sender supplied)' : ' · No sender name');
+        (next.host ? ' · From ' + next.host + ' (sender supplied)' : ' · No sender name') +
+        '\n' +
+        Outing.changes(owner?.edition, next);
       $('review-file').onclick = () => {
         if (current()) reviewLink(raw, false);
       };
@@ -13369,6 +13594,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       );
       if (next.status !== 'Canceled')
         el('div', next.meet ? 'Meet · ' + next.meet : 'Meeting details to come', panel);
+      if (next.leader) el('div', 'MySSI logbook QR · ' + Outing.buddyName(next), panel);
       if (next.goal !== Outing.goals[0]) el('div', 'Objective · ' + next.goal, panel);
       const more = el('details', '', panel);
       el('summary', Object.keys(next.profile).length ? 'View proposal and details' : 'View details', more);
@@ -13383,12 +13609,14 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       show('hello', false);
       $('welcome').scrollTop = 0;
     } else {
+      const differences = Outing.changes(group, next);
       const old = group ? '\n\nAlready open\n' + Outing.describe(group) : '';
       if (
         confirm(
           (group && group.code === next.code && (next.issued <= group.issued || group.status === 'Canceled')
             ? 'This copy may be older or conflict with a cancellation. Check with your guide.\n\n'
             : '') +
+            (differences ? differences + '\n\n' : '') +
             'Use this dated copy for the group briefing? Your personal draft stays unchanged.\n\n' +
             Outing.describe(next) +
             old,

@@ -1754,6 +1754,7 @@ body:not(.interactive) aside {
   display: none;
 }
 #file-status {
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
@@ -2292,4 +2293,31 @@ body.unlocked .hero > .plain-guide {
   #cinema #rails {
     grid-template-columns: auto auto 1fr;
   }
+}
+
+#content .guide-step {
+  display: grid;
+  justify-content: stretch;
+  text-align: left;
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--foam);
+  color: inherit;
+  gap: 0.25rem;
+  margin: 0.65rem 0;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.guide-step strong {
+  color: var(--sea);
+}
+.guide-step span {
+  font-size: 0.94rem;
+  font-weight: 400;
+}
+#questions ul {
+  padding-left: 1.25rem;
+}
+#questions li {
+  margin-bottom: 0.45rem;
 }

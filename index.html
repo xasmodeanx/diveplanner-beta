@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<title>Juniper Breaks · Beta 3 · Lake Pueblo</title>
+<title>Juniper Breaks · Beta 4 · Lake Pueblo</title>
 <link rel="icon" href="assets/flag.svg">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -23,7 +23,7 @@
 <dialog open id="welcome" aria-labelledby="welcome-title">
   <img class="panorama" src="assets/lake.svg" alt="Illustration of a boat flying the diver down flag between the bluffs at Lake Pueblo">
   <div class="pad">
-    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 3</span></small>
+    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 4</span></small>
     <h1 id="welcome-title">Juniper Breaks</h1>
     <div id="hello">
       <p class="plain-guide">Take a look around the cove before you meet your guide.</p>
@@ -49,7 +49,7 @@
   }, 4000);
 </script>
 <header>
-  <button class="brand" data-tab="explore" aria-label="Juniper Breaks home"><img src="assets/flag.svg" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 3</small></span></button>
+  <button class="brand" data-tab="explore" aria-label="Juniper Breaks home"><img src="assets/flag.svg" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 4</small></span></button>
   <nav aria-label="Workspace">
     <button data-tab="explore" aria-pressed="true"><span data-i="Compass"></span>Explore</button>
     <button data-tab="plan" aria-pressed="false"><span data-i="Map"></span>Plan</button>
@@ -60,6 +60,7 @@
       <summary aria-label="Settings"><span aria-hidden="true">⚙</span> Settings</summary>
       <div class="menu">
         <details id="pro"><summary>Pro</summary>
+          <button id="guide-desk" class="text">Prepare a group dive</button>
           <button id="share" class="text">Create an invitation</button>
         </details>
         <button class="text" id="codes">MySSI codes</button>
@@ -218,8 +219,8 @@
     </section>
     <section id="plan" hidden>
       <small>Personal draft</small><h1>Plan a dive</h1>
-      <p>What would you love to see? Pick an objective and bring your questions to the briefing. This beta worksheet is for rehearsal. It doesn’t verify dive limits.</p>
-      <div id="group-tools" hidden><button id="readGroup" class="outline wide">View invitation</button><details id="side-by-side" hidden>
+      <p>Bring your proposal to the briefing. Your dive team still needs to check the limits.</p>
+      <div id="group-tools" hidden><button id="readGroup" class="outline wide">View invitation</button><p id="group-issue" class="notice" hidden></p><details id="side-by-side" hidden>
         <summary>Compare with my draft</summary>
         <table id="proposals">
           <caption></caption>
@@ -238,7 +239,11 @@
         <div id="comparison" aria-live="polite" aria-atomic="true"></div>
         <p class="fine" id="gap-note" hidden>These differences can’t tell you how much gas you’ll need.</p>
       </details>
-      <p class="fine">Review gas needs, oxygen exposure, altitude and decompression with your team.</p>
+      <details id="draft-review">
+        <summary>Review my proposal</summary>
+        <div id="draft-values"></div>
+        <p class="fine">Your team still needs to review gas, oxygen exposure, altitude and decompression.</p>
+      </details>
       <details><summary>Getting ready</summary><div id="kit"></div></details>
       <button class="primary wide" data-tab="brief">Open briefing <span data-i="ArrowRight"></span></button>
       <details id="backups"><summary>Save or reopen a draft</summary>
@@ -250,11 +255,12 @@
       <button class="text" id="reset">Clear personal plan</button>
     </section>
     <section id="brief" hidden>
-      <small id="brief-source">Personal rehearsal</small><h1>Team briefing</h1>
+      <small id="brief-source">Personal rehearsal</small><h1 tabindex="-1">Team briefing</h1>
       <p id="brief-intro"></p>
       <div id="brief-context"></div>
       <label>Rehearsal scenario<select id="outcome"><option>Preparing</option><option>Changed</option><option>Returned</option><option>Ended early</option><option>Canceled</option></select></label>
       <label id="sweep-label">Team setup for rehearsal<select id="sweep"><option>To discuss</option><option>With a sweep</option><option>No sweep</option></select></label>
+      <details id="open-items"><summary>What needs a decision?</summary><div id="questions"></div></details>
       <button id="present" class="outline wide"><span data-i="ClipboardList"></span>Show guide cards</button>
       <div id="spoken" aria-live="polite"></div>
       <div id="notes">
@@ -362,7 +368,7 @@
   <canvas id="foreground" aria-hidden="true"></canvas>
   <div id="instruments" hidden role="img">
     <canvas id="bearings" aria-hidden="true"></canvas>
-    <div aria-hidden="true"><strong id="view-depth"></strong><span>Sim <b id="water-temp"></b></span></div>
+    <div aria-hidden="true"><strong id="view-depth"></strong><b id="water-temp"></b></div>
   </div>
   <button class="glass" id="audio-toggle" aria-pressed="false">Sound off</button>
   <div id="deck">
@@ -386,7 +392,7 @@
   <h2 id="title"></h2>
   <div id="other-copy" class="notice" role="status" hidden></div>
   <section id="testing" hidden>
-    <a id="offline-guide" hidden download="Juniper-Breaks-Beta-3.html">Download the offline guide</a>
+    <a id="offline-guide" hidden download="Juniper-Breaks-Beta-4.html">Download the offline guide</a>
   </section>
   <div id="content"></div>
   <div id="composer" hidden>
@@ -403,15 +409,15 @@
     </div>
     <label class="check" id="leader-consent"><input type="checkbox" id="add-leader" autocomplete="off">Share a MySSI buddy QR code</label>
     <div id="leader-fields" hidden>
-      <p>Use a fictional leader for testing. Anyone with the link can read and forward the name, ID and email.</p>
+      <p>The link and saved invitation carry this buddy’s name, member ID and email. Use test details in this beta.</p>
       <div class="grid"><label>First name<input id="first-name" autocomplete="off" maxlength="32"></label>
         <label>Last name<input id="last-name" autocomplete="off" maxlength="32"></label></div>
       <label>Member ID<input id="member" autocomplete="off" maxlength="24"></label>
       <label>Email<input id="mail" autocomplete="off" type="email" maxlength="80"></label>
     </div>
     <label class="check" id="proposal"><input type="checkbox" id="include">Include my objective and proposed values</label>
-    <p>Anyone can forward the link. You can’t recall a copy. Leave out private details. Your notes and checklist stay here.</p>
-    <p class="fine">Preview sets the group briefing. Changes reset the group rehearsal. You send the link yourself.</p>
+    <p>Anyone can forward the link. Notes and checklists stay with you.</p>
+    <p class="fine">Preview selects this copy for the group briefing. Changes reset the group rehearsal. You send the link yourself.</p>
     <button id="preview" class="primary wide">Preview invitation <span data-i="ArrowRight"></span></button>
   </div>
   <div id="edition-view" hidden>

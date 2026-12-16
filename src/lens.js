@@ -59,10 +59,7 @@ globalThis.createCoveLens = function ({
   const inLot = (id) => shots[id] === parking;
   const rock = [-90, f + 0.26, 34],
     crab = [-92, c + 0.055, 35];
-  const surf = [
-    [-153, surface + 1.4, 10],
-    [-54, surface + 6, -22],
-  ];
+  const approach = JuniperGeography.approach(grid, surface, i);
   const cliff = [
     [-76, surface + 6, 31],
     [-47, (grid.surface(-46, -25) + surface) / 2 + 2, -24],
@@ -81,11 +78,8 @@ globalThis.createCoveLens = function ({
       [i.x + 12, surface, i.z + 16],
     ],
     point: cliff,
-    float: surf,
-    sink: [
-      [-144, surface - 5, -7],
-      [-129, surface - 11, -13],
-    ],
+    float: approach.entry,
+    sink: approach.descent,
     check: [
       [-129, Math.min(44, surface - 9), -4],
       [-120, 36, -2],
@@ -127,15 +121,9 @@ globalThis.createCoveLens = function ({
       [-122, 36, 7],
       [-129, 38, -2],
     ],
-    sun: [
-      [-151, surface - 3, -6],
-      [-156, surface + 2, -12],
-    ],
-    oct: surf,
-    punch: [
-      [-153, surface + 1, 9],
-      [-185, surface + 2, -36],
-    ],
+    sun: approach.ascent,
+    oct: approach.back,
+    punch: approach.back,
     end: [
       [-156, surface + 147, 68],
       [-176, surface, -27],
@@ -300,7 +288,7 @@ globalThis.createCoveLens = function ({
   const farewellHold = 1.25;
   // These are local moves inside a single shot. They never pass through
   // the waterline or pull an earlier foreground into a new conversation.
-  const tracks = { sink: [1.8, -0.78, -0.72], wall: [2.75, -0.31, 0.06], dim: [1.9, -0.88, 0.23] };
+  const tracks = { sink: approach.glide, wall: [2.75, -0.31, 0.06], dim: [1.9, -0.88, 0.23] };
   function go(id, restore) {
     // A second tap during a glide must reach its own shot immediately.
     const old = key,
