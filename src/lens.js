@@ -67,6 +67,7 @@ globalThis.createCoveLens = function ({
     [-76, surface + 6, 31],
     [-47, (grid.surface(-46, -25) + surface) / 2 + 2, -24],
   ];
+  const compass = globalThis.CoveCompass?.create($, marks, grid, v(...point(0, 3.2, 0)));
   const wheel = point(-3, 4.1, 5.56);
   const shots = {
     meet: parking,
@@ -183,7 +184,7 @@ globalThis.createCoveLens = function ({
     );
     lens.updateProjectionMatrix();
     renderer.setSize(w, h);
-    art.fit(w, h, deck);
+    art.fit(w, h, deck, compass?.fit(w, h));
     dirty = true;
   }
   const resize = new ResizeObserver(() => {
@@ -435,9 +436,14 @@ globalThis.createCoveLens = function ({
     lake.update(worldTime, eye.y);
     renderer.render(scene, lens);
     const hold = key === 'end' && duration && !reduced.matches && time < farewellHold;
+    // The eye is just above the water during the surface conversations.
+    if (free || hold || (!inLot(key) && !['inlet', 'point', 'end'].includes(key))) {
+      compass?.paint(lens, depth, wreck.visible && key !== 'beam' && key !== 'tire');
+    } else compass?.hide();
     art.paint(hold ? 'thanks' : key, time, elapsed, wet, lit, reduced.matches, lamp);
   }
   function end() {
+    compass?.hide();
     abort.abort();
     resize.disconnect();
     const state = {

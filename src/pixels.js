@@ -47,8 +47,9 @@ globalThis.CoveCels = (() => {
 
 function createPixels(canvas, plain) {
   const ctx = canvas.getContext('2d');
-  let w, h, room;
-  function fit(width, height, deck) {
+  let w, h, room, clearance;
+  function fit(width, height, deck, strip = 0) {
+    clearance = strip;
     const factor = Math.min(2, devicePixelRatio);
     // Reassigning an unchanged canvas dimension erases the first painted cel.
     if (canvas.width !== Math.floor(width * factor)) canvas.width = width * factor;
@@ -118,7 +119,9 @@ function createPixels(canvas, plain) {
     const { frame, land, surface, signal, ascent, guest, swim } = CoveCels;
     const size = Math.min(w, room),
       mid = w / 2;
-    const top = Math.min(64, room * 0.22);
+    // Reserve a clear strip for the compass without moving the lamp or hand.
+    const insetTop = Math.min(clearance, room * 0.32);
+    const top = Math.max(acting[key] ? 0 : insetTop, Math.min(64, room * 0.22));
     const span = room - top;
     if (acting[key]) {
       const height = Math.min(w * 0.53, span * 0.88, 360);
@@ -183,10 +186,13 @@ function createPixels(canvas, plain) {
     }
     if (['sink', 'wall', 'dim'].includes(key)) {
       for (const i of [0, 1]) {
-        const height = size * (i ? 0.62 : 0.44),
+        const height = Math.min(size * (i ? 0.62 : 0.44), (room * 0.72 - insetTop) / 0.9),
           x = mid + size * (i ? 0.16 : -0.26) + (key === 'wall' ? size * 0.068 : 0),
           // Leave a strip of open water above the torch through every fin kick.
-          y = Math.min(top + span * (i ? 0.44 : 0.56) - height * 0.5, room * 0.7 - height * 0.95);
+          y = Math.max(
+            insetTop,
+            Math.min(top + span * (i ? 0.44 : 0.56) - height * 0.5, room * 0.7 - height * 0.95),
+          );
         ctx.globalAlpha = (key === 'dim' ? 0.55 : 1) * (i ? 0.94 : 0.72);
         frame(ctx, swim(i, Math.floor(t * 8 + i * 3) % 8), x, y, height);
         for (let j = 0; j < 6; j++) {
@@ -210,8 +216,8 @@ function createPixels(canvas, plain) {
       const space = room - glove;
       const ideal = Math.min(w * 0.3, space * 0.82, 220);
       // Let the left fin clear the sound control on narrow landscape screens.
-      const inset = mid - ideal * 1.6 < 110 ? Math.min(60, space * 0.42) : 0;
-      const height = Math.min(ideal, space - inset);
+      const inset = Math.max(insetTop, mid - ideal * 1.6 < 110 ? Math.min(60, space * 0.42) : 0);
+      const height = Math.min(ideal, (space - inset) * 0.9);
       const settled = Math.max(inset, (space - height) * 0.61);
       const travel = Math.min(height * 0.22, space - height - settled);
       const y = settled + (still ? 0 : travel * Math.max(0, 1 - t / 2.1) ** 2);
@@ -228,11 +234,16 @@ function createPixels(canvas, plain) {
         ? Math.min(w * 0.37, room * 0.39)
         : Math.min(
             w * 0.56,
-            wide ? room * (key === 'okay' ? 0.59 : 0.8) : span * (key === 'okay' ? 0.52 : 0.7),
+            wide
+              ? Math.min(room * 0.8, span - (key === 'okay' ? glove : 0))
+              : span * (key === 'okay' ? 0.52 : 0.7),
             320,
           );
       const x = stop ? mid + w * 0.175 : mid - (key === 'okay' ? height * 0.08 : 0);
-      const y = stop || wide ? room * 0.045 : top + (span - height - (key === 'okay' ? glove : 0)) * 0.4;
+      const y =
+        stop || wide
+          ? Math.max(insetTop, room * 0.045)
+          : top + (span - height - (key === 'okay' ? glove : 0)) * 0.4;
       if (stop) ctx.globalAlpha = 0.91;
       frame(ctx, signal(stop), x, y, height);
       ctx.globalAlpha = 1;

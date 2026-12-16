@@ -1702,7 +1702,7 @@
                 ? script('src/' + name + '.js')
                 : import('./' + name + '.js'));
             } catch (error) {
-              if (!['crew', 'journey', 'lens'].includes(name)) throw error;
+              if (!['crew', 'journey', 'compass', 'lens'].includes(name)) throw error;
               // The original plain swimmers still work without the character art.
             }
           }),

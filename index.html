@@ -360,6 +360,10 @@
 <dialog id="cinema" aria-label="Explore Juniper Breaks">
   <div id="vista"></div>
   <canvas id="foreground" aria-hidden="true"></canvas>
+  <div id="instruments" hidden role="img">
+    <canvas id="bearings" aria-hidden="true"></canvas>
+    <div aria-hidden="true"><strong id="view-depth"></strong><span>Sim <b id="water-temp"></b></span></div>
+  </div>
   <button class="glass" id="audio-toggle" aria-pressed="false">Sound off</button>
   <div id="deck">
     <article aria-live="polite" aria-atomic="true" id="lines">
@@ -437,7 +441,7 @@
   </details>
   <div id="modal-status" role="status"></div>
 </div></dialog>
-<script id="scene-modules" type="application/json">["grid","terrain","geography","shore","lake","wreck","habitat","scenery","crew","journey","lens","scene"]</script>
+<script id="scene-modules" type="application/json">["grid","terrain","geography","shore","lake","wreck","habitat","scenery","crew","journey","compass","lens","scene"]</script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/icons.js"></script>
 <script src="src/outing.js"></script>
