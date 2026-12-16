@@ -1,34 +1,31 @@
-// One lossless sheet for the story and its dialogue portraits. Each cell is
-// 160 × 172. Rows 0/1 face the guest, 2 holds underwater close-ups, 3/4 swim away.
+// Crop in source pixels. Each pose has its own aspect ratio, including portraits.
 globalThis.CoveCels = (() => {
   const image = document.getElementById('diver-cels');
-  const frame = (ctx, row, col, x, y, height, crop = 172) => {
-    const scale = height / 172;
-    ctx.drawImage(
-      image,
-      col * 160,
-      row * 172,
-      160,
-      crop,
-      Math.round(x - 80 * scale),
-      Math.round(y),
-      Math.round(160 * scale),
-      Math.round(crop * scale),
-    );
-  };
-  const ready = () => image.complete && image.naturalWidth === 1280 && image.naturalHeight === 860;
+  const ready = () => image.complete && image.naturalWidth === 1536 && image.naturalHeight === 1120;
+  const land = (wink, col) => [128 * col, wink ? 172 : 0, 128, 172];
+  const surface = (wink) => [wink ? 768 : 512, 0, 256, 256];
+  const signal = (stop) => [stop ? 384 : 0, 352, 384, 256];
+  const guest = (key) => [768 + 256 * (key === 'tire' ? 1 : key === 'beam' ? 2 : 0), 352, 256, 256];
+  const swim = (wink, col) => [192 * col, wink ? 864 : 608, 192, 256];
+
+  function frame(ctx, [sx, sy, sw, sh], x, y, height) {
+    const width = Math.round((height * sw) / sh);
+    ctx.drawImage(image, sx, sy, sw, sh, Math.round(x - width / 2), Math.round(y), width, Math.round(height));
+  }
+
   function portrait(canvas, wink, key) {
     if (!ready()) return false;
     const ctx = canvas.getContext('2d');
     if (!ctx) return false;
-    canvas.width = 120;
-    canvas.height = key === 'float' ? 102 : 86;
-    ctx.imageSmoothingEnabled = false;
-    const pose = wink
-      ? ({ meet: 2, laugh: 3, punch: 3, check: 5, rise: 5, shadow: 6 }[key] ?? 0)
-      : ({ pair: 2, okay: 5, float: 4 }[key] ?? 0);
-    const x = key === 'float' ? 28 : wink ? 20 : 22;
-    ctx.drawImage(image, pose * 160 + x, wink ? 172 : 0, 120, canvas.height, 0, 0, 120, canvas.height);
+    const pose = wink ? ({ meet: 2, laugh: 3, punch: 3 }[key] ?? 0) : ['pair', 'okay'].includes(key) ? 2 : 0;
+    const [x, y] = land(wink, pose);
+    let crop = [x + 4, y, 120, 86];
+    if (key === 'float') crop = [surface(wink)[0] + (wink ? 6 : 22), 0, 228, 186];
+    if (wink && ['check', 'rise', 'shadow'].includes(key))
+      crop = [signal(key === 'shadow')[0], 352, 210, 166];
+    canvas.width = crop[2];
+    canvas.height = crop[3];
+    ctx.drawImage(image, ...crop, 0, 0, canvas.width, canvas.height);
     return true;
   }
   return {
@@ -36,6 +33,11 @@ globalThis.CoveCels = (() => {
       return ready();
     },
     frame,
+    land,
+    surface,
+    signal,
+    guest,
+    swim,
     portrait,
   };
 })();
@@ -79,7 +81,7 @@ function createPixels(canvas, plain) {
   ];
   function cast(key, t, u, still) {
     if (!CoveCels.ready || !room || (plain && key !== 'beam' && key !== 'tire')) return;
-    const { frame } = CoveCels;
+    const { frame, land, surface, signal, guest, swim } = CoveCels;
     const size = Math.min(w, room),
       mid = w / 2;
     const top = Math.min(64, room * 0.22);
@@ -88,43 +90,50 @@ function createPixels(canvas, plain) {
       const height = Math.min(w * 0.59, span * 0.9, 360);
       const [, b, v] = still ? [0, 2, key === 'laugh' ? 3 : 2] : greeting.find(([end]) => t % 4.14 < end);
       const y = top + (span - height) * 0.59;
-      frame(ctx, 0, b, mid - height * 0.36, y, height);
-      frame(ctx, 1, v, mid + height * 0.36, y - height * 0.046, height);
+      frame(ctx, land(false, b), mid - height * 0.36, y, height);
+      frame(ctx, land(true, v), mid + height * 0.36, y - height * 0.046, height);
     }
     if (['float', 'oct', 'punch'].includes(key)) {
-      const height = Math.min(w * 0.6, span * 1.22, 370);
-      const y = top + (span - height * 0.53) * 0.48;
+      const down = key === 'float';
+      const height = down ? Math.min(w * 0.49, span * 0.97, 300) : Math.min(w * 0.6, span * 1.2, 370);
+      const water = down ? 0.72 : 0.46;
+      const y = top + (span - height * water) * 0.48;
       for (const side of [-1, 1]) {
-        const left = side < 0,
-          x = mid + side * height * 0.37;
-        const pose = left ? (key === 'float' ? 4 : 0) : key === 'punch' ? 3 : 0;
-        const level = y + height * (left && pose === 4 ? 0.6 : 0.46);
-        // Keep the thumb above the surface. Let the lake show through the submerged vest.
-        ctx.globalAlpha = 0.22;
-        frame(ctx, +!left, pose, x, y, height, 118);
-        ctx.globalAlpha = 1;
+        const wink = side > 0;
+        const x = mid + side * height * (down ? 0.49 : 0.37);
+        const scale = !down && wink ? height * 1.09 : height;
+        const head = y - (scale - height) * water;
+        const cell = down ? surface(wink) : land(wink, wink && key === 'punch' ? 3 : 0);
+        const level = y + height * water;
+        // Fade the vest below the moving waterline. Keep the hand in full view.
         ctx.save();
         ctx.beginPath();
-        ctx.moveTo(x - height * 0.5, y);
+        ctx.rect(x - height * 0.5, head, height, scale * (water + 0.19));
+        ctx.clip();
+        ctx.globalAlpha = 0.22;
+        frame(ctx, cell, x, head, scale);
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.moveTo(x - height * 0.5, head);
         for (let i = 0; i <= 40; i++) {
           const px = x + height * (i / 40 - 0.5);
           const py = level + Math.sin(t * 2 + i * 0.64) * 2;
           ctx.lineTo(px, py);
           if (i > 7 && i < 33 && i % 6 < 3) box(px, py + 3, height * 0.034, 2, '#a4e4deaa');
         }
-        ctx.lineTo(x + height * 0.5, y);
+        ctx.lineTo(x + height * 0.5, head);
         ctx.clip();
-        frame(ctx, +!left, pose, x, y, height, 106);
+        frame(ctx, cell, x, head, scale);
         ctx.restore();
       }
     }
     if (['sink', 'wall', 'dim'].includes(key)) {
       for (const i of [0, 1]) {
-        const height = size * (i ? 0.64 : 0.46),
-          x = mid + size * (i ? 0.135 : -0.265),
+        const height = size * (i ? 0.62 : 0.44),
+          x = mid + size * (i ? 0.16 : -0.26),
           y = top + span * (i ? 0.44 : 0.56) - height * 0.5;
         ctx.globalAlpha = (key === 'dim' ? 0.55 : 1) * (i ? 0.94 : 0.72);
-        frame(ctx, 3 + i, Math.floor(t * 8 + i * 3) % 8, x, y, height);
+        frame(ctx, swim(i, Math.floor(t * 8 + i * 3) % 8), x, y, height);
         for (let j = 0; j < 6; j++) {
           const a = (t * 0.65 + j / 6) % 1;
           ctx.globalAlpha = (1 - a) * 0.56;
@@ -139,30 +148,20 @@ function createPixels(canvas, plain) {
       }
       ctx.globalAlpha = 1;
     }
+    // Leave open water between the two OK signals, even with a tall dialogue panel.
+    const glove = Math.min(w * 0.49, span * 0.44, 300);
     if (['check', 'okay', 'rise', 'shadow'].includes(key)) {
       const stop = key === 'shadow';
       const height = stop
-        ? Math.min(size * 0.56, room * (w > room ? 0.56 : 0.405))
-        : Math.min(size * 0.83, span * 0.96);
-      const x = stop ? mid + w * 0.26 : mid - (key === 'okay' ? size * 0.14 : 0);
-      frame(
-        ctx,
-        2,
-        stop ? 5 : 4,
-        x,
-        stop ? Math.min(top, room * 0.045) : top + (span - height) * 0.4,
-        height,
-      );
+        ? Math.min(w * 0.405, room * 0.39)
+        : Math.min(w * 0.58, span * (key === 'okay' ? 0.52 : 0.7), 350);
+      const x = stop ? mid + w * 0.175 : mid - (key === 'okay' ? height * 0.08 : 0);
+      const y = stop ? room * 0.045 : top + (span - height - (key === 'okay' ? glove : 0)) * 0.4;
+      frame(ctx, signal(stop), x, y, height);
     }
     if (['okay', 'sun', 'tire', 'beam'].includes(key)) {
-      // Anchor the sleeve under the dialogue, even on a short landscape screen.
-      const height = Math.min(size * 0.75, span * 0.84);
-      const x = mid + size * 0.23;
-      ctx.save();
-      ctx.translate(x, room + (1 - u) * height * 0.8);
-      if (key === 'tire') ctx.rotate(-0.27);
-      frame(ctx, 2, key === 'tire' ? 1 : key === 'beam' ? 6 : 0, 0, -height * 0.93, height);
-      ctx.restore();
+      // The wrist enters from below the dialogue. The fingers point into the scene.
+      frame(ctx, guest(key), mid + glove * 0.47, room + 9 - u * glove, glove);
     }
   }
   function paint(key, t, elapsed, wet, lit, still) {
