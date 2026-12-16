@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<title>Juniper Breaks · Beta 2 · Lake Pueblo</title>
+<title>Juniper Breaks · Beta 3 · Lake Pueblo</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTQiIGZpbGw9IiMwYjRjNDkiLz48cGF0aCBmaWxsPSIjZmM2NTNiIiBkPSJNMTAgOWgyOHYxOUgxMHoiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMTAgOWg3bDIxIDE1djRoLTZMMTAgMTNaIi8+PHBhdGggZD0iTTkgMzVxNC00IDEwIDB0MTAgMCAxMCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNhNWUxZDAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+Cg==">
 <style>* {
   box-sizing: border-box;
@@ -2012,6 +2012,237 @@ body:has(#story:not([hidden])):has(#player:not([hidden])) .top-left #overview {
     top: 1.55rem;
   }
 }
+
+/* The first visit offers two paths. Tools belong to the opened map. */
+body:not(.unlocked)[data-mode='explore']
+  :is(
+    #extras,
+    #field,
+    #places,
+    #resources,
+    #swim,
+    #pins button:nth-child(5),
+    #layers,
+    #water,
+    #night,
+    #expand,
+    #closer,
+    #farther,
+    #overview,
+    #north
+  ),
+body:not(.interactive) #own,
+body.unlocked .hero > .teller,
+body.unlocked .hero > .plain-guide {
+  display: none !important;
+}
+#enter:disabled {
+  opacity: 0.88;
+  cursor: wait;
+}
+#own,
+#swim {
+  margin-top: 0.52rem;
+}
+#mix label {
+  display: block;
+  margin: 0.55rem 0;
+}
+#mix input[type='range'] {
+  width: 100%;
+}
+#settings .menu {
+  max-height: 75dvh;
+  overflow: auto;
+}
+#cinema[open] {
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+  max-height: none;
+  max-width: none;
+  width: 100%;
+  height: 100dvh;
+  background: #082632;
+  color: #f7fffd;
+  overflow: hidden;
+}
+#vista,
+#foreground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#foreground {
+  pointer-events: none;
+}
+#vista canvas {
+  display: block;
+}
+#cinema .glass,
+#lines {
+  color: #f8fffe;
+  background: rgba(3, 24, 37, 0.93);
+  border: 1px solid #8ecbc759;
+  box-shadow: 0 4px 18px #06192438;
+}
+#cinema button {
+  font-size: clamp(0.86rem, 3.5vw, 1rem);
+  min-height: 46px;
+  padding: 0.47rem 0.72rem;
+  touch-action: manipulation;
+}
+#cinema button:disabled {
+  opacity: 0.58;
+}
+#cinema .primary {
+  background: #58e6dc;
+  color: #042133;
+}
+#cinema button:focus-visible {
+  outline: 3px solid #ffd770;
+  outline-offset: 1px;
+}
+#cinema .glass:hover {
+  background: #163949;
+}
+#deck {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100%, 640px);
+  padding: 12px max(12px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #01131aa8);
+}
+#lines {
+  border-radius: 17px;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.9rem;
+  min-height: 119px;
+}
+#talker {
+  display: block;
+  color: #55e7da;
+  margin-bottom: 0.18rem;
+}
+#speech {
+  font-size: clamp(1rem, 3.9vw, 1.13rem);
+  line-height: 1.35;
+  margin: 0;
+  text-wrap: pretty;
+}
+#face {
+  width: clamp(54px, 16vw, 84px);
+  height: auto;
+  image-rendering: pixelated;
+}
+#rails {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 7px;
+  margin-top: 9px;
+}
+#audio-toggle {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  top: max(10px, env(safe-area-inset-top));
+}
+#fins button {
+  user-select: none;
+  flex: 1;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+#fins .row {
+  margin-top: 8px;
+  flex-wrap: nowrap;
+}
+#swim-help {
+  background: #031c27d9;
+  border-radius: 12px;
+  padding: 0.38rem 0.8rem;
+  width: fit-content;
+  margin: auto;
+  font-size: 0.87rem;
+}
+#cinema.reading #vista {
+  background:
+    linear-gradient(180deg, #0f757b, transparent 90%),
+    repeating-radial-gradient(ellipse at 23% 14%, #053652 0 28px, #14485d 29px 30px);
+}
+#cinema.reading #deck {
+  bottom: 18%;
+}
+@media (max-height: 480px) {
+  #lines {
+    min-height: 0;
+    padding: 0.45rem 0.75rem;
+  }
+  #face {
+    width: 46px;
+  }
+  #deck {
+    padding-bottom: 6px;
+  }
+  #rails {
+    margin-top: 5px;
+  }
+  #cinema.reading #deck {
+    bottom: 0;
+  }
+}
+@media (max-width: 375px) {
+  #cinema button {
+    padding: 0.42rem 0.52rem;
+  }
+  #lines {
+    padding: 0.65rem;
+    gap: 0.43rem;
+  }
+}
+#lines.quiet,
+#visual-cue {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#cinema #speech {
+  color: #ebf6fa;
+}
+#cinema .glass[aria-pressed='true'] {
+  background: #114a50;
+}
+#cinema :is(#prev-beat, #exit-beat) {
+  min-width: 60px;
+}
+@media (max-width: 800px) {
+  body:not(.unlocked)[data-mode='explore'].ready:not(.full):has(#player[hidden]):has(#journal[hidden])
+    #viewer {
+    height: clamp(148px, min(51dvh, calc(100dvh - 397px)), 540px);
+  }
+  body:not(.unlocked) #explore .hero {
+    gap: 0.34rem;
+  }
+}
+@media (max-height: 400px) and (orientation: landscape) {
+  #lines {
+    min-height: 0;
+  }
+  #speech {
+    font-size: 0.94rem;
+    line-height: 1.2;
+  }
+  #cinema #rails {
+    grid-template-columns: auto auto 1fr;
+  }
+}
 </style>
 </head>
 <body>
@@ -2028,25 +2259,33 @@ body:has(#story:not([hidden])):has(#player:not([hidden])) .top-left #overview {
 <dialog open id="welcome" aria-labelledby="welcome-title">
   <img class="panorama" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4ODAgMzQ0IiBmaWxsPSJub25lIj4KPHRpdGxlPkp1bmlwZXIgQnJlYWtzLCBhIGxha2VzaWRlIGlsbHVzdHJhdGlvbjwvdGl0bGU+CjxkZWZzPgo8bGluZWFyR3JhZGllbnQgaWQ9InNreSIgeDI9IjAiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjODNjMWM4Ii8+PHN0b3Agb2Zmc2V0PSIuNjQiIHN0b3AtY29sb3I9IiNmZmRmYWEiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmVhYjQiLz48L2xpbmVhckdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9Imxha2UiIHgyPSIuMTIiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjYTFkNWM5Ii8+PHN0b3Agb2Zmc2V0PSIuMzIiIHN0b3AtY29sb3I9IiM1MmIxYjQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMzY2NzUiLz48L2xpbmVhckdyYWRpZW50Pgo8cGF0aCBpZD0icGluZSIgZD0iTTAgMEwtNCAyMSAtMiAyMCAtOSAzMiAtNiAzMSAtMTMgNDUgLTggNDIgLTE2IDU2IC0xMCA1NCAtMTggNjggLTExIDY2IC0yMSA4MyAtMyA4MCAtMiA5NiAyIDk2IDMgODAgMjAgODIgMTEgNjggMTYgNjkgMTAgNTUgMTUgNTcgNyA0MSAxMiA0NCA1IDI5IDkgMzIgMyAxOCA1IDIwWiIvPgo8ZyBpZD0idHJlZSI+PHBhdGggZD0iTTAgNjVxOC0yNC0xMS00N0wyIDMzIDE2IDkgNyAzOCAyNCAzMCA3IDQ1IDUgNjdaIi8+PHBhdGggZD0iTS0zNSAzOXEtMTAtMTYgNC0yMS0zLTEzIDktMTEgNS0xMSAxNi00IDctOSAxNiAyIDE4LTYgMTggOCAxNC0xIDExIDE1IDggMTItNyAxMy03IDEwLTIwIDFsLTE2IDQtMTctNnoiLz48L2c+CjwvZGVmcz4KPHBhdGggZmlsbD0idXJsKCNza3kpIiBkPSJNMCAwaDg4MHYzNDRIMHoiLz4KPGNpcmNsZSBjeD0iNTY1IiBjeT0iMTA0IiByPSI1NiIgZmlsbD0iI2ZmZjRjNyIvPgo8ZyBmaWxsPSIjZmZmN2RkIiBvcGFjaXR5PSIuNzUiPjxwYXRoIGQ9Ik0tMTAgNzVxNzAtNCA5My0xNnQ0MC05cTM0IDMgNzAgMTNsOTYgOC05NCA0em0zMTAgMTkgNjUtNiAyMy01IDU4IDYgNTUgNHptMzQ4LTQwIDM2LTNxMjAtMTIgNTAtOWw2OSA4IDcwIDR6Ii8+PC9nPgo8cGF0aCBmaWxsPSIjODE5OWEwIiBkPSJNMCAxMTRsMTE2IDI4IDcwLTM1IDIxIDIgNDUtMjEgMTUgNCAzNS0yOCAxOSA5IDE1IDE1IDEwLTIgNjIgMzcgMzgtOCAyMyA0IDQ2LTE5IDUzIDMwIDc5LTMwIDY5IDkgMTY0LTI2djEzNUgwWiIvPgo8cGF0aCBmaWxsPSIjZjVlOGNlIiBkPSJNMjM3IDEwMGwxNS0xMiAxNSA0IDM1LTI4IDE5IDkgMTUgMTUgMTAtMiAzOCAyNC0zNC0xMi0xNCA3LTYtMTAtOSAyLTE1LTE3LTUgMTEtMTAtNi0yNCAxOC03LTdaIi8+CjxwYXRoIGZpbGw9IiM1NzdlODgiIGQ9Ik0wIDExMmw5OCA3IDYwIDEzIDkyLTExIDUyIDE4IDIzLTQgMTggNiA0Ny0xIDI2IDkgNDMtMTcgMjUgMiAzMyAxNiA1OC04IDUyLTE1IDQ3IDExIDY3LTggMTM5LTI4djExMEgwWiIvPgo8cGF0aCBmaWxsPSIjMzk1ZjY2IiBkPSJNMCAxNTRsMTEwLTIwIDk4IDE5IDgwIDMgMTA0IDE0IDYwLTcgNDcgNCA2OS0xMCAxMDAgMTAgNzYtMTUgMTM2LTR2NjZIMFoiLz4KPHBhdGggZmlsbD0idXJsKCNsYWtlKSIgZD0iTTAgMTg0aDg4MHYxNjBIMHoiLz4KPHBhdGggZmlsbD0iI2Y2ZTdiNCIgb3BhY2l0eT0iLjciIGQ9Ik00ODQgMTg1aDE0NmwtNzEgNCAzOCAyLTc3IDEgMjEgM2g1MmwtMzkgMyA4IDQtMTcgMWg3N2wtMzkgMy02Ni0yIDE1LTQtMTgtMiAyNC00LTQzLTIgMzQtNHptMzkgMzBoNjNsLTIyIDJoLTIzem0tNjQgMTJoODF2MmgtODF6bS0yOTMtMjJoMjI4bC03NiAzem0xNzMgMzdoNzVsLTI0IDJ6bTExNyAzMmg0NWwtNDQgMnptNC04aDgxbDUgMnptOTgtMzNoMzdsLTQgMnptNTkgMTNoMTEybC01NSAzeiIvPgo8cGF0aCBmaWxsPSIjYzg4MTRmIiBkPSJNODgwIDE0NGwtODUtMy00MiA4LTcxIDMtMzcgOS0xOCAxNy01MCA4LTcgMTIgNDggMiA3IDggNTItMSA2MiAxMSA2IDE5IDEzNS0zWiIvPgo8cGF0aCBmaWxsPSIjZjJiZDdiIiBkPSJNODgwIDE0NmwtODMtMy01MCA4LTcwIDMtMzIgMTAtOSAxNi01OCA4LTcgOCAzMC02IDY0LTMtMzIgMTAgOTItNS0xNSAxMSA2MiA5IDE0LTEzIDk0LTdaIi8+CjxwYXRoIGZpbGw9IiM5NjYwNDIiIGQ9Ik04NzkgMTY5bC0xNzYgNCAxMSA2IDM3IDIgMTIyLTZ6bS0yNDUgMjAgMTktMTMgMjQtMSAzLTctMjcgM3ptMTI3LTIyIDEwOC00IDMtMTAtODMgN3ptMyAyMCA1MS02LTQxIDExeiIvPgo8cGF0aCBmaWxsPSIjMzU1YzRlIiBkPSJNODgwIDE0N2wtNzMtMS0zNSA1LTYwIDQtNDggNCAyMy05IDI0LTIgNDItMyA0NC0xMSA4My01eiIvPgo8ZyBmaWxsPSIjMzQ1NzQ2Ij48dXNlIGhyZWY9IiN0cmVlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3MzMgMTM3KSBzY2FsZSguMikiLz48dXNlIGhyZWY9IiN0cmVlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3NzcgMTI0KSBzY2FsZSguMzMpIi8+PHVzZSBocmVmPSIjdHJlZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODEwIDExNykgc2NhbGUoLjM5KSIvPjx1c2UgaHJlZj0iI3RyZWUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDgzNiAxMDYpIHNjYWxlKC41NSkiLz48L2c+CjxwYXRoIGZpbGw9IiMyNDRlNGMiIGQ9Ik0wIDkxbDY4IDQzIDQyIDQgNDMgMTYgNTQgMiAyMyAxNCA2MiA0IDEzIDkgNTkgMTAgMTYgNy0zODAgNFoiLz4KPHBhdGggZmlsbD0iI2U3YWQ3MCIgZD0iTTAgMTY5bDIxMiA2IDI5IDkgNTUgMSA1MiA2IDQwIDEwLTQ1IDEtNzItNi03IDktODMtNC0xMyAxMEwwIDIyOVoiLz4KPHBhdGggZmlsbD0iIzliNWQzZSIgZD0iTTExOSAxOTFsMTM4LTMgNTcgNC00OSAyLTEwIDktODQtMy0xNiAxMC0zOCA0eiIvPgo8ZyBzdHJva2U9IiNlNGY0ZGIiIHN0cm9rZS13aWR0aD0iMiIgb3BhY2l0eT0iLjY3Ij48cGF0aCBkPSJNMTQwIDIxN2gxMzBtLTM3IDVoMTAybTc2LTZoNDltMTk0IDEyaDExMU05NSAyNDZoOTFtMTUgMTdoOTZtMjcwIDM2aDg5bS00MTUgMTZoMTI0bTI3OS00NWgxMDBtLTU1IDE0aDU2bS01NDAgOWg4NG0xNS0xNWgxNDMiLz48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM4NSAxODIpIj48cGF0aCBmaWxsPSIjMTUzZTQ4IiBkPSJNLTIgNjRoNzBsLTEzIDlIOFoiLz48cGF0aCBmaWxsPSIjZmZmMWNiIiBkPSJNMiA2NGg2MWwtNiA0SDZaIi8+PHBhdGggc3Ryb2tlPSIjMTYzYjQ3IiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik0yMiA2NVYyNCIvPjxwYXRoIGZpbGw9IiNlZjU2MzQiIGQ9Ik0yMyAyNGwzMCAzdjE5bC0zMC0zeiIvPjxwYXRoIGZpbGw9IndoaXRlIiBkPSJNMjMgMjRsNyAxIDIzIDE2djVsLTctMS0yMy0xNloiLz48cGF0aCBmaWxsPSIjMTUzZTQ4IiBkPSJNMTkgODBoMzhsLTE2IDMtMjgtMXoiIG9wYWNpdHk9Ii40OCIvPjwvZz4KPHBhdGggc3Ryb2tlPSIjMTk0ODRhIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZD0iTTQyMiA1OXE3LTEgMTIgNSA0LTcgMTItOG0xMy0xM3E2IDAgOSAzIDMtNSA4LTZtLTc2IDQycTQgMCA4IDMgMy01IDgtNiIvPgo8ZyBmaWxsPSIjMTYzZTNjIj48dXNlIGhyZWY9IiNwaW5lIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNCAyNSkgc2NhbGUoMi45KSIvPjx1c2UgaHJlZj0iI3BpbmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDc1IDkwKSBzY2FsZSgxLjkpIi8+PHVzZSBocmVmPSIjcGluZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTE1IDE0OCkgc2NhbGUoMS40NSkiLz48dXNlIGhyZWY9IiN0cmVlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3MCAyMjIpIHNjYWxlKDEuNCkiLz48dXNlIGhyZWY9IiN0cmVlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNzggMjU5KSBzY2FsZSguOCkiLz4KPHBhdGggZD0iTTAgMjU2bDcxIDQgMTM5IDM4IDM3LTUgNzEgMzggOTAgMTNIMFpNODgwIDIyNWwtNzAgMjMtMTIgMzYtNTEtNC0yNiAyMS04NiAxMC00MCAzM2gyODVaIi8+PC9nPgo8cGF0aCBmaWxsPSIjZTJhMDViIiBkPSJNMCAyOTdsODktMjMgNzQgMjQgNDMtNCA0NiAyNiA0NCAzIDQ5IDIxSDB6bTg4MC0yOS03MyAxOC0yNyAxNC0zNCA0LTY3IDQwaDIwMXoiLz4KPHBhdGggZmlsbD0iIzg4NTEzOSIgZD0iTTAgMzIwbDYwLTE5IDYzIDggMzIgMjcgNDYtMTYgODMgMjRIMHptODgwIDI0SDcxMWw0My0yOSA0My02IDQ2LTIwIDM3IDZ6Ii8+CjxnIGZpbGw9IiMwZTM0MzUiPjx1c2UgaHJlZj0iI3RyZWUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDg1NyAxODQpIHNjYWxlKDEuNjUpIi8+PHVzZSBocmVmPSIjdHJlZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzcwIDI1MSkgc2NhbGUoLjc5KSIvPjx1c2UgaHJlZj0iI3RyZWUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDY4MSAyODYpIHNjYWxlKC44MykiLz48dXNlIGhyZWY9IiN0cmVlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2MjUgMzE4KSBzY2FsZSguNDgpIi8+PHVzZSBocmVmPSIjdHJlZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzUgMjY3KSBzY2FsZSgxLjUpIi8+PHVzZSBocmVmPSIjdHJlZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTEwIDMxMCkgc2NhbGUoLjkpIi8+PHVzZSBocmVmPSIjdHJlZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjA1IDMxMykgc2NhbGUoLjc1KSIvPjwvZz4KPC9zdmc+Cg==" alt="Illustration of a boat flying the diver down flag between the bluffs at Lake Pueblo">
   <div class="pad">
-    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 2</span></small>
+    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 3</span></small>
     <h1 id="welcome-title">Juniper Breaks</h1>
-    <p id="trial-note">Practice only. Use fictional details. Don’t use this guide to plan or navigate a real dive.</p>
     <div id="hello">
-      <p class="plain-guide">Before you meet your guide, follow the bluff underwater and see if you can spot the upside-down pickup.</p>
+      <p class="plain-guide">Take a look around the cove before you meet your guide.</p>
       <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Hey, I’m Bubbles!</strong>Coming diving with us? I’ve got a favorite spot to show you before we meet at the lake.</span></p>
     </div>
     <div id="arrival" hidden></div>
     <div id="pending">Waiting for the guide to load. No invitation has opened yet.</div>
     <div class="notice" id="link-error" hidden role="alert"></div>
-    <details id="limits" open>
-      <summary>Before you explore</summary>
-      <p>The sunken truck’s location is approximate. The swim and visibility are examples. Feedback is under Settings.</p>
-    </details>
-    <form method="dialog"><button class="primary wide" id="enter" autofocus><i id="loading" aria-hidden="true"></i>Explore the site <span data-i="ArrowRight"></span></button></form>
-  </div>
+    <p id="limits" class="fine">This is a site preview. Landmarks are approximate and conditions change. Your guide will brief you at the lake.</p>
+    <form method="dialog"><button class="primary wide" id="enter" autofocus><i id="loading" aria-hidden="true"></i><span id="load-label" role="status">Explore the site</span></button></form>
+    </div>
 </dialog>
+<script>
+  // Preserve the native form offline even when a core script never arrives.
+  const gate = document.getElementById('enter');
+  gate.disabled = true;
+  document.getElementById('load-label').textContent = 'Opening the guide…';
+  setTimeout(() => {
+    if (!document.body.classList.contains('interactive')) {
+      gate.disabled = false;
+      document.getElementById('load-label').textContent = 'Open notes';
+    }
+  }, 4000);
+</script>
 <header>
-  <button class="brand" data-tab="explore" aria-label="Juniper Breaks home"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTQiIGZpbGw9IiMwYjRjNDkiLz48cGF0aCBmaWxsPSIjZmM2NTNiIiBkPSJNMTAgOWgyOHYxOUgxMHoiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMTAgOWg3bDIxIDE1djRoLTZMMTAgMTNaIi8+PHBhdGggZD0iTTkgMzVxNC00IDEwIDB0MTAgMCAxMCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNhNWUxZDAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+Cg==" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 2</small></span></button>
+  <button class="brand" data-tab="explore" aria-label="Juniper Breaks home"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTQiIGZpbGw9IiMwYjRjNDkiLz48cGF0aCBmaWxsPSIjZmM2NTNiIiBkPSJNMTAgOWgyOHYxOUgxMHoiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMTAgOWg3bDIxIDE1djRoLTZMMTAgMTNaIi8+PHBhdGggZD0iTTkgMzVxNC00IDEwIDB0MTAgMCAxMCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNhNWUxZDAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+Cg==" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 3</small></span></button>
   <nav aria-label="Workspace">
     <button data-tab="explore" aria-pressed="true"><span data-i="Compass"></span>Explore</button>
     <button data-tab="plan" aria-pressed="false"><span data-i="Map"></span>Plan</button>
@@ -2061,7 +2300,13 @@ body:has(#story:not([hidden])):has(#player:not([hidden])) .top-left #overview {
         </details>
         <button class="text" id="codes">MySSI codes</button>
         <button class="text" id="offline-link">Open saved invitation</button>
-        <button id="help" class="text">Site info &amp; feedback</button>
+        <button id="help" class="text">Site info</button>
+        <button class="text" id="send-view">Share a view</button>
+        <details id="mix"><summary>Adventure sound</summary>
+          <label><input type="checkbox" id="listen"> Sound on</label>
+          <label>Music <input id="music-volume" type="range" min="0" max="100" value="15"></label>
+          <label>Effects <input id="fx-volume" type="range" min="0" max="100" value="20"></label>
+        </details>
         <button id="theme" class="text" aria-label="Use light theme">Use light theme</button>
         <button class="text storyteller-switch" hidden>Hide Bubbles</button>
       </div>
@@ -2074,10 +2319,11 @@ body:has(#story:not([hidden])):has(#player:not([hidden])) .top-left #overview {
   <aside aria-label="Dive guide">
     <section id="explore">
       <div class="hero">
-        <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Bubbles</strong><span id="intro">See that little V in the shore? That’s where our adventure starts. First, meet my buddy!</span></span></p>
-        <button id="finish" class="primary wide" data-tab="brief" hidden>Open briefing</button>
-        <p class="plain-guide">Tap a pin to look around or take the guided tour.</p>
+        <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Bubbles</strong><span id="intro">See that little V in the shore? That’s where our adventure starts. Want to meet my buddy?</span></span></p>
+        <p class="plain-guide">Choose a guided adventure or explore the cove.</p>
         <button class="primary wide" id="walk"><span data-i="Footprints"></span><span id="tour-label">Take the guided tour</span> <span data-i="ArrowRight"></span></button>
+        <button id="own" class="outline wide">Explore on my own</button>
+        <button id="swim" class="primary wide" hidden>Free swim</button>
         <details id="extras"><summary>More to discover</summary>
         <div id="books" class="row" hidden>
           <button id="spot" class="outline"><span data-i="Fish"></span>Spotter’s guide</button>
@@ -2200,14 +2446,15 @@ body:has(#story:not([hidden])):has(#player:not([hidden])) .top-left #overview {
         <p>Pueblo Reservoir stores water on the Arkansas River. Some of it crossed the Continental Divide to get here.</p>
         <a href="https://www.usbr.gov/gp/ecao/pueblo/pueblo.html" target="_blank" rel="noopener">Reservoir history ↗</a>
         <h3>Read the shoreline</h3><p>Pick a stripe in the bluff. Where does it meet the water today?</p>
-        <h3>Three to look for</h3><p>Catfish whiskers. Two fins along a walleye’s back. A pair of crayfish claws poking out between the rocks.</p>
+        <h3>Three to look for</h3><p>Catfish whiskers. Clam shells in the sand. A pair of crayfish claws poking out between the rocks.</p>
+        <h3>How I first found it</h3><p>Wink found the pickup and sent up a marker buoy. I lined it up with the point and followed the line down. I still miss that truck sometimes. <em>— Bubbles</em></p>
         <h3>Talk like a local</h3><p>A pullout is the parking area beside the road. The inlet is the V in the shore. A ledge is a shelf in the wall. A sweep is the person assigned to the back of a guided group.</p>
       </details>
       <button class="text" hidden id="resources"><span data-i="Info"></span>Access, conditions &amp; sources</button>
     </section>
     <section id="plan" hidden>
       <small>Personal draft</small><h1>Plan a dive</h1>
-      <p>What would you love to see? Pick an objective and bring your questions to the briefing. Your draft stays separate from the virtual swim.</p>
+      <p>What would you love to see? Pick an objective and bring your questions to the briefing. This beta worksheet is for rehearsal. It doesn’t verify dive limits.</p>
       <div id="group-tools" hidden><button id="readGroup" class="outline wide">View invitation</button><details id="side-by-side" hidden>
         <summary>Compare with my draft</summary>
         <table id="proposals">
@@ -2345,21 +2592,29 @@ body:has(#story:not([hidden])):has(#player:not([hidden])) .top-left #overview {
   </article>
   <div class="row"><button id="cue-back" class="outline">Back</button><button id="cue-next" class="primary">Next card</button><button class="outline" hidden id="return-private">Return to private briefing</button></div>
 </dialog>
+<dialog id="cinema" aria-label="Explore Juniper Breaks">
+  <div id="vista"></div>
+  <canvas id="foreground" aria-hidden="true"></canvas>
+  <button class="glass" id="audio-toggle" aria-pressed="false">Sound off</button>
+  <div id="deck">
+    <article aria-live="polite" aria-atomic="true" id="lines">
+      <canvas id="face" width="156" height="184" aria-hidden="true"></canvas>
+      <div><strong id="talker"></strong><p id="speech"></p><span class="sr" id="visual-cue"></span></div>
+    </article>
+    <div id="rails"><button class="glass" id="prev-beat">‹ Back</button><button class="glass" id="exit-beat">Exit</button><button class="primary" id="advance">Next ›</button></div>
+    <div id="fins" hidden>
+      <p id="swim-help">Drag to look around. Hold to swim.</p>
+      <div class="row"><button class="glass" id="leave-swim">Map</button><button class="glass" id="wet">Clear water</button><button class="glass" id="lamp">Light off</button></div>
+      <div class="row"><button class="glass" data-fin="down">Down</button><button class="primary" data-fin="ahead">Swim</button><button class="glass" data-fin="up">Up</button></div>
+    </div>
+  </div>
+</dialog>
 <dialog id="modal" aria-labelledby="title"><div class="pad">
   <div class="row spaced"><small>Juniper Breaks</small><button class="icon" id="close" aria-label="Close" data-i="X"></button></div>
   <h2 id="title"></h2>
   <div id="other-copy" class="notice" role="status" hidden></div>
   <section id="testing" hidden>
-    <details id="feedback">
-      <summary>Leave feedback</summary>
-      <label>What caught your eye? Where did you get stuck?
-        <textarea id="thoughts" rows="4" maxlength="4000" autocomplete="off" placeholder="I tried to…"></textarea>
-      </label>
-      <p class="fine">Leave out names, invitation links and personal details. Save your note and send it to the person who invited you to test.</p>
-      <button class="primary wide" id="save-feedback" disabled>Save feedback as text</button>
-      <p class="fine" id="saved-feedback" role="status"></p>
-    </details>
-    <a id="offline-guide" hidden download="Juniper-Breaks-Beta-2.html">Download the offline guide</a>
+    <a id="offline-guide" hidden download="Juniper-Breaks-Beta-3.html">Download the offline guide</a>
   </section>
   <div id="content"></div>
   <div id="composer" hidden>
@@ -2414,7 +2669,7 @@ body:has(#story:not([hidden])):has(#player:not([hidden])) .top-left #overview {
   </details>
   <div id="modal-status" role="status"></div>
 </div></dialog>
-<script id="scene-modules" type="application/json">["grid","terrain","geography","shore","lake","wreck","scenery","crew","journey","scene"]</script>
+<script id="scene-modules" type="application/json">["grid","terrain","geography","shore","lake","wreck","scenery","crew","journey","lens","scene"]</script>
 <script>
 //---------------------------------------------------------------------
 //
@@ -5299,7 +5554,7 @@ const Site = (() => {
       'The rocky point east of the V rises above the water.',
       'bluff',
       'Mountain',
-      'See the cliff jumpers on the point? That’s the landmark I remember from the water.',
+      'See the folks waving on the point? That’s the landmark I remember from the water.',
     ],
     [
       'Rock garden',
@@ -5326,50 +5581,6 @@ const Site = (() => {
       'See the ledges? We’re looking at the underwater side of the point.',
     ],
   ];
-  // A spoken beat, a map stop and (only underwater) a span of the shared swim.
-  // Readers set the pace. Free inspection never advances this bookmark.
-  const adventure = [
-    [-1, 'Wink', 'Hey, I’m Wink! Did he tell you about the truck yet?', 'Meet at the bend'],
-    [0, 'Bubbles', 'I was getting to that! See the cars on the bend?', 'Find the V'],
-    [1, 'Wink', 'There’s the V. Now look at the point sticking out on the right.', 'See the cliff'],
-    [
-      2,
-      'Bubbles',
-      'That’s where the cliff jumpers hang out. Want to see what’s under those ripples?',
-      'Dive in',
-    ],
-    [
-      5,
-      'Wink',
-      'We’re underwater! Try Lake water for a taste of Pueblo on a murky day.',
-      'Swim to the rocks',
-      0,
-      0.165,
-    ],
-    [3, 'Wink', 'Slow down a second. That shadow has whiskers!', 'Find the catfish', 0.165, 0.2],
-    [3, 'Bubbles', 'I thought that was a rock.', 'Keep swimming', 0.2, 0.2],
-    [
-      5,
-      'Wink',
-      'That’s why I love Pueblo. Slow down and you see more. Look up at the East wall!',
-      'Look for the truck',
-      0.2,
-      0.282,
-    ],
-    [4, 'Bubbles', 'Look ahead. See those wheels?', 'Take a closer look', 0.282, 0.36],
-    [
-      4,
-      'Wink',
-      'There she is! The pickup’s upside down with the trailer folded over the top.',
-      'Circle the truck',
-      0.36,
-      0.36,
-    ],
-    [4, 'Bubbles', 'My favorite part is seeing it from the other side.', 'Head back', 0.36, 0.64],
-    [5, 'Bubbles', 'There’s our wall again. Recognize those ledges?', 'Back to the V', 0.64, 0.718],
-    [1, 'Wink', 'Look up. The water’s getting lighter.', 'Surface', 0.718, 1],
-    [1, 'Bubbles', 'Right back at the V. See you at the lake!', 'Explore on my own'],
-  ];
   const chapters = [
     [0, 'The V'],
     [0.085, 'Below the surface'],
@@ -5388,9 +5599,1072 @@ const Site = (() => {
     if (!Number.isFinite(feet)) return 1;
     return Math.pow(1 - Math.min(60, Math.max(0, feet)) / 60, 1.25);
   }
-  return { level, wreck, position, facing, adventure, stops, chapter, knots, daylight };
+  return { level, wreck, position, facing, stops, chapter, knots, daylight };
 })();
 if (typeof module !== 'undefined') module.exports = Site;
+
+</script>
+<script>
+// Original synthesized samples, mono at 24 kHz. No network or microphone.
+// Allocate only after opt-in. Each scene cancels the previous effects.
+function createCoveSound($) {
+  const sr = 24000,
+    tau = 2 * Math.PI,
+    sin = Math.sin,
+    exp = Math.exp,
+    hz = (m) => 440 * 2 ** ((m - 69) / 12);
+  function score(id) {
+    let seed = 87203,
+      noise = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2147483648 - 1;
+    const seconds = {
+      chuckle: 1,
+      cheer: 0.95,
+      hm: 0.8,
+      oh: 0.8,
+      bub: 8.8,
+      wink: 8.8,
+      duo: 8.8,
+      shore: 4.5,
+      dive: 2.2,
+      air: 4.5,
+      ok: 0.75,
+      fin: 1,
+      lamp: 0.6,
+      fanfare: 2.7,
+    }[id];
+    const out = new Float32Array(sr * seconds);
+
+    function lay(s, d, vol, fn, a = 0.004, r = 0.018, crush = 512, hold = 1) {
+      let y = 0,
+        off = Math.round(s * sr),
+        n = Math.min(Math.round(d * sr), out.length - off);
+      for (let i = 0; i < n; i++) {
+        if (i % hold === 0) y = Math.round(fn(i / sr, i / n) * crush) / crush;
+        out[off + i] += vol * y * Math.min(1, i / (a * sr), (n - 1 - i) / (r * sr));
+      }
+    }
+    function reson(f, b) {
+      let k = exp((-Math.PI * b) / sr),
+        w = 2 * k * Math.cos((tau * f) / sr),
+        a = 0,
+        c = 0;
+      return (x) => {
+        let v = w * a - k * k * c + (1 - k) * x;
+        c = a;
+        a = v;
+        return v;
+      };
+    }
+    function syll(s, d, start, top, end, vowel, vol) {
+      let ph = 0;
+      let [f, g] = vowel,
+        form = reson(f, 155),
+        upper = reson(g, 210),
+        breath = reson(1200, 540);
+      lay(
+        s,
+        d,
+        vol,
+        (t, u) => {
+          let q = Math.min(1, u / 0.31),
+            p = start + (top - start) * q * (2 - q) + ((end - top) * Math.max(0, u - 0.31)) / 0.69;
+          ph += (tau / sr) * p * (1 + 0.019 * sin(69 * t) + 0.01 * noise());
+          let air = noise(),
+            h = Math.min(1, Math.max(0, (u - 0.12) * 8));
+          let reed =
+            sin(ph) +
+            0.51 * sin(ph * 2) +
+            0.33 * sin(ph * 3) +
+            0.2 * sin(ph * 4) +
+            0.14 * sin(ph * 5) +
+            0.11 * sin(ph * 6) +
+            0.08 * sin(ph * 7) +
+            0.07 * sin(ph * 8);
+          let input = reed * h + air * (0.8 - 0.68 * h);
+          let x = 0.26 * reed * h + 0.42 * form(input) + 0.61 * upper(input) + breath(air) * (0.4 - 0.34 * h);
+          return Math.tanh(x * 1.25) * Math.pow(sin(Math.PI * u), 0.67);
+        },
+        0.006,
+        0.022,
+        45,
+      );
+    }
+    function voice(s, key, v = 1) {
+      let say = (dt, d, x, y, z, vow, k) => syll(s + dt, d, x, y, z, vow, k * v * 0.66);
+      if (key === 'chuckle') {
+        say(0, 0.19, 126, 194, 136, [525, 1750], 0.46);
+        say(0.197, 0.165, 148, 182, 122, [575, 1590], 0.41);
+        say(0.393, 0.267, 114, 158, 91, [465, 1210], 0.37);
+      } else if (key === 'cheer') {
+        say(0, 0.178, 137, 223, 169, [400, 1130], 0.44);
+        say(0.165, 0.42, 170, 298, 225, [700, 1560], 0.42);
+      } else if (key === 'hm') {
+        say(0, 0.157, 208, 257, 219, [330, 1330], 0.33);
+        say(0.14, 0.326, 211, 236, 349, [385, 1450], 0.37);
+      } else {
+        say(0, 0.145, 245, 375, 294, [620, 1640], 0.32);
+        say(0.155, 0.36, 325, 441, 213, [413, 1050], 0.32);
+      }
+    }
+    const tri = (x) => 1 - 4 * Math.abs(x - Math.floor(x) - 0.5);
+    function note(s, m, d, v, type) {
+      let f = hz(m);
+      lay(
+        s,
+        d,
+        v,
+        (t, u) => {
+          let p = t * f + 0.028 * sin(32 * t) * u,
+            w = tau * p;
+          if (type === 0)
+            return (tri(p) * 0.65 + 0.35 * sin(w) + 0.25 * sin(3 * w) * exp(-22 * t)) * exp(-3.9 * t);
+          if (type === 1)
+            return (
+              (0.48 * Math.tanh(2.5 * (sin(w) + 0.32)) - 0.106 + 0.41 * sin(w) + 0.18 * sin(2 * w)) *
+              exp(-1.75 * t)
+            );
+          if (type === 2) return (0.56 * tri(p + 0.25) + 0.57 * sin(w) + 0.24 * sin(2 * w)) * exp(-1.6 * t);
+          return (sin(w) + 0.22 * sin(2 * w)) * exp(-5 * t);
+        },
+        0.005,
+        Math.min(0.08, d * 0.36),
+        type === 1 ? 24 : 48,
+        2,
+      );
+    }
+    function band(s, d, v, f, b, decay = 0, attack = 0.005) {
+      let filter = reson(f, b);
+      lay(
+        s,
+        d,
+        v,
+        (t, u) => filter(noise()) * exp(-decay * t) * (0.93 + 0.07 * sin(t * 22)),
+        attack,
+        Math.min(0.2, d * 0.31),
+        100,
+      );
+    }
+    function music(s, B, W, v, resolve = true) {
+      const melody = [
+        [0, 74, 1.5],
+        [1.5, 78, 0.5],
+        [2, 81, 1.5],
+        [3.5, 78, 0.5],
+        [4, 76, 0.75],
+        [5, 74, 0.75],
+        [6, 71, 1.4],
+        [7.5, 69, 0.5],
+        [8, 71, 1],
+        [9, 74, 0.5],
+        [9.5, 78, 1.5],
+        [11, 76, 0.75],
+        [12, 73, 1.5],
+        [13.5, 71, 0.5],
+        [14, 69, 1],
+        [15.5, 73, 0.5],
+      ];
+      const reply = [
+        [0.5, 66, 0.6],
+        [1.25, 69, 0.35],
+        [2, 66, 0.5],
+        [2.75, 64, 0.4],
+        [3, 62, 0.74],
+        [4, 61, 0.7],
+        [4.75, 64, 0.3],
+        [5.5, 66, 0.45],
+        [6, 69, 1.12],
+        [7.25, 66, 0.5],
+        [8.5, 67, 0.68],
+        [9.5, 71, 0.35],
+        [10, 69, 0.58],
+        [10.75, 67, 0.55],
+        [11.5, 64, 0.44],
+        [12, 64, 0.43],
+        [12.75, 61, 0.35],
+        [13, 64, 0.4],
+        [14, 66, 0.4],
+        [14.5, 64, 0.4],
+        [15, 61, 0.86],
+      ];
+      for (let [at, m, n] of melody)
+        if (B) {
+          note(s + at * 0.5, m, n * 0.5 + 0.11, 0.19 * v, 0);
+          note(s + at * 0.5 + 0.368, m, 0.33, 0.038 * v, 0);
+        }
+      for (let [at, m, n] of reply) if (W) note(s + at * 0.5, m, n * 0.48, 0.127 * v, 1);
+      for (let i = 0; i < 4; i++) {
+        let t = s + i * 2,
+          b = [38, 35, 31, 33][i],
+          ch = [
+            [62, 66, 69],
+            [59, 62, 66],
+            [59, 62, 67],
+            [57, 61, 64],
+          ][i];
+        for (let [a, f] of [
+          [0, 0],
+          [0.74, 12],
+          [1, 7],
+          [1.52, 12],
+        ])
+          note(t + a, b + f, 0.345, v * 0.16, 2);
+        for (let j = 0; j < 8; j++) {
+          note(t + j * 0.25, ch[[0, 1, 2, 1][j % 4]], 0.215, v * 0.048, 3);
+          band(t + j * 0.25, 0.079, (j % 2 ? 0.092 : 0.04) * v, 4870, 2400, 35);
+        }
+        for (let dt of [0, 1, 1.75])
+          lay(t + dt, 0.17, 0.17 * v, (x) => sin(tau * (58 * x + 1.7 * (1 - exp(-65 * x)))) * exp(-19 * x));
+        for (let dt of [0.5, 1.5]) {
+          band(t + dt, 0.15, 0.2 * v, 1800, 2050, 18);
+          note(t + dt, 54, 0.082, 0.07 * v, 0);
+        }
+      }
+      if (resolve) {
+        note(s + 8, 38, 0.65, 0.14 * v, 2);
+        if (B) note(s + 8, 74, 0.7, 0.21 * v, 0);
+        if (W) note(s + 8, 66, 0.53, 0.14 * v, 1);
+        note(s + 8, 57, 0.67, 0.064 * v, 3);
+      }
+    }
+    function bubbles(s, d, n, v) {
+      for (let j = 0; j < n; j++) {
+        const dt = d * (noise() + 1) * 0.5,
+          f = (190 + 210 * (1 + noise())) * (0.8 + (0.4 * dt) / d);
+        lay(
+          s + dt,
+          0.06 + 0.046 * (noise() + 1),
+          v * (0.65 + 0.31 * noise()),
+          (t) => sin(tau * f * (t + 2.45 * t * t)) * exp(-27 * t),
+          0.004,
+          0.018,
+          42,
+          2,
+        );
+      }
+    }
+    function shore(t, v) {
+      band(t, 4.36, 0.047 * v, 630, 520, 0, 0.23);
+      for (let dt of [0, 1.52, 2.92]) {
+        band(t + dt, 1.25, 0.085 * v, 310, 210, 0.75, 0.24);
+        band(t + dt, 0.96, 0.091 * v, 1880, 1260, 1.8, 0.12);
+        bubbles(t + dt + 0.18, 0.76, 15, 0.06 * v);
+      }
+      lay(
+        t,
+        3.9,
+        0.023 * v,
+        (x, u) => tri(81 * x + 12 * x * x - 2.7 * x * x * x) * sin(Math.PI * u),
+        0.1,
+        0.3,
+      );
+    }
+    function dive(t) {
+      band(t, 1.46, 0.32, 360, 325, 1.45, 0.085);
+      band(t, 0.72, 0.46, 1640, 1500, 4, 0.06);
+      band(t + 0.35, 1.63, 0.095, 184, 110, 0.8, 0.22);
+      bubbles(t + 0.07, 1.55, 106, 0.104);
+    }
+    function air(t, v) {
+      band(t, 1.66, 0.17 * v, 970, 1210, 0.19, 0.18);
+      band(t, 1.61, 0.16 * v, 2910, 1100, 0.21, 0.21);
+      band(t, 1.67, 0.066 * v, 407, 220, 0, 0.18);
+      band(t + 1.95, 2.18, 0.135 * v, 292, 270, 0.51, 0.17);
+      bubbles(t + 1.95, 1.9, 96, 0.1 * v);
+      bubbles(t + 2, 1.88, 44, 0.073 * v);
+    }
+    function lamp(t) {
+      for (let k of [0, 0.085]) {
+        band(t + k, 0.085, 0.74, 2370, 2490, 50, 0.001);
+        lay(t + k, 0.08, 0.22, (u) => sin(tau * (k ? 721 : 483) * u) * exp(-51 * u), 0.001, 0.012, 20, 2);
+      }
+    }
+    function fin(t) {
+      band(t, 0.61, 0.21, 347, 241, 2.3, 0.083);
+      band(t + 0.04, 0.32, 0.17, 1116, 723, 4, 0.061);
+      bubbles(t + 0.17, 0.35, 9, 0.069);
+    }
+    function ok(t) {
+      note(t, 74, 0.22, 0.18, 0);
+      note(t + 0.112, 81, 0.43, 0.169, 0);
+    }
+    function fanfare(t) {
+      for (let [j, m] of [62, 66, 69, 74, 78, 81].entries()) {
+        note(t + j * 0.101, m, 0.51, 0.158, 0);
+        note(t + j * 0.101 + 0.207, m, 0.45, 0.041, 3);
+      }
+      for (let [i, m] of [79, 78, 76, 81].entries())
+        note(t + 0.83 + i * 0.18, m, i === 3 ? 0.94 : 0.19, 0.145, 0);
+      [38, 57, 66, 74].forEach((m, i) =>
+        note(t + 1.37, m, 1, [0.21, 0.091, 0.084, 0.09][i], i === 0 ? 2 : 0),
+      );
+    }
+    if (['hm', 'oh', 'chuckle', 'cheer'].includes(id)) voice(0.04, id);
+    else if (['duo', 'bub', 'wink'].includes(id)) music(0.04, id !== 'wink', id !== 'bub', 1);
+    else ({ shore, dive, air, ok, fin, lamp, fanfare })[id](0.04, 1);
+    let lp = 0,
+      dc = 0;
+    for (let i = 0; i < out.length; i++) {
+      dc += 0.009 * (out[i] - dc);
+      lp += 0.7 * (out[i] - dc - lp);
+      out[i] = 0.83 * Math.tanh(1.48 * lp) * Math.min(1, (out.length - i - 1) / 600);
+    }
+    return out;
+  }
+  const listen = $('listen'),
+    toggle = $('audio-toggle'),
+    musicLevel = $('music-volume'),
+    fxLevel = $('fx-volume');
+  let audio,
+    master,
+    bed,
+    effects,
+    current = -1,
+    zone = '',
+    generation = 0;
+  const cache = new Map();
+  function restore() {
+    try {
+      const [enabled, m, f] = JSON.parse(localStorage.getItem('juniper-sound-1'));
+      listen.checked = enabled === true;
+      if ([m, f].every((n) => Number.isFinite(n) && n >= 0 && n <= 100)) {
+        musicLevel.value = m;
+        fxLevel.value = f;
+      }
+    } catch {}
+    sync();
+  }
+  function sync() {
+    toggle.textContent = listen.checked ? 'Sound on' : 'Sound off';
+    toggle.setAttribute('aria-pressed', listen.checked);
+  }
+  function remember() {
+    sync();
+    try {
+      localStorage.setItem(
+        'juniper-sound-1',
+        JSON.stringify([listen.checked, +musicLevel.value, +fxLevel.value]),
+      );
+    } catch {}
+  }
+  function retire(node) {
+    if (!node) return;
+    const t = audio.currentTime;
+    node.gain.gain.cancelScheduledValues(t);
+    node.gain.gain.setTargetAtTime(0, t, 0.035);
+    node.sources.forEach((s) => s.stop(t + 0.18));
+  }
+  function silence() {
+    generation++;
+    retire(bed);
+    retire(effects);
+    bed = effects = null;
+    zone = '';
+  }
+  function bus(value) {
+    const gain = audio.createGain();
+    gain.gain.value = value;
+    gain.connect(master);
+    return { gain, sources: [] };
+  }
+  function sample(bus, key, mult = 1, loop = false, delay = 0) {
+    let buf = cache.get(key);
+    if (!buf) {
+      const data = score(key);
+      buf = audio.createBuffer(1, data.length, sr);
+      buf.getChannelData(0).set(data);
+      cache.set(key, buf);
+    }
+    const source = audio.createBufferSource(),
+      volume = audio.createGain();
+    source.buffer = buf;
+    source.loop = loop;
+    volume.gain.value = mult;
+    source.connect(volume);
+    volume.connect(bus.gain);
+    bus.sources.push(source);
+    source.start(audio.currentTime + delay);
+  }
+  function cue(index, sfx) {
+    current = index;
+    if (!listen.checked || document.hidden) return;
+    try {
+      if (!audio) {
+        audio = new AudioContext();
+        master = audio.createDynamicsCompressor();
+        master.threshold.value = -16;
+        master.ratio.value = 14;
+        master.attack.value = 0.003;
+        master.connect(audio.destination);
+      }
+      const token = ++generation;
+      audio
+        .resume()
+        .then(() => {
+          if (token !== generation || document.hidden || !listen.checked) return;
+          const next = index < 2 ? 'bub' : index < 9 || index >= 29 ? 'duo' : 'air';
+          if (zone !== next) {
+            retire(bed);
+            zone = next;
+            bed = bus(0);
+            sample(bed, zone, 1, true);
+            if (zone !== 'air') sample(bed, 'shore', 0.76, true);
+          }
+          const t = audio.currentTime,
+            level = (zone === 'air' ? fxLevel.value * 0.84 : musicLevel.value) / 100;
+          const param = bed.gain.gain;
+          param.cancelScheduledValues(t);
+          param.setTargetAtTime(sfx ? level * 0.47 : level, t, 0.18);
+          if (sfx) param.setTargetAtTime(level, t + 1.1, 0.27);
+          retire(effects);
+          effects = bus(fxLevel.value / 100);
+          if (sfx && sfx !== 'shore') sample(effects, sfx, sfx === 'fanfare' ? 1.15 : 0.83);
+        })
+        .catch(() => {
+          if (token === generation) denied();
+        });
+    } catch {
+      denied();
+    }
+  }
+  function denied() {
+    silence();
+    listen.checked = false;
+    sync();
+    toggle.textContent = 'Retry sound';
+  }
+  function stop() {
+    current = -1;
+    silence();
+  }
+  listen.onchange = () => {
+    remember();
+    if (!listen.checked) silence();
+    else if (current >= 0) cue(current);
+  };
+  toggle.onclick = () => {
+    listen.checked = !listen.checked;
+    listen.onchange();
+  };
+  musicLevel.oninput = fxLevel.oninput = remember;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) silence();
+    else if (current >= 0) cue(current);
+  });
+  window.addEventListener('pagehide', stop);
+  restore();
+  return { cue, stop };
+}
+
+</script>
+<script>
+// Original portraits and hand-pixelled first-person gestures. Coordinates in
+// logical pixels. No face resampling based on the lens or the light setting.
+function createPixels(canvas, crew, plain) {
+  const ctx = canvas.getContext('2d');
+  let w, h;
+  const portraits = [false, true].map((wink) => {
+    const sprite = document.createElement('canvas');
+    sprite.width = wink ? 168 : 142;
+    sprite.height = 184;
+    crew?.portrait(sprite, wink);
+    return sprite;
+  });
+  function fit(width, height) {
+    const factor = Math.min(2, devicePixelRatio);
+    canvas.width = width * factor;
+    canvas.height = height * factor;
+    w = width;
+    h = height;
+    ctx.setTransform(factor, 0, 0, factor, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+  }
+  const ink = '#09131e',
+    rubber = '#182632',
+    slate = '#364552',
+    light = '#6c8492',
+    red = '#e53536',
+    white = '#fff9df';
+  function box(x, y, width, height, c) {
+    ctx.fillStyle = c;
+    ctx.fillRect(Math.round(x), Math.round(y), width, height);
+  }
+  function diver(x, y, scale, wink, time) {
+    ctx.save();
+    ctx.translate(x, y + Math.sin(time * 2.9) * scale);
+    ctx.scale(scale, scale);
+    for (const sign of [-1, 1]) {
+      ctx.save();
+      ctx.translate(sign * 2, 4);
+      ctx.rotate(-sign * 0.19 + Math.sin(time * 4) * 0.15);
+      box(-2, 0, 4, 10, ink);
+      box(-1, 1, 2, 6, rubber);
+      box(-3, 9, 6, 8, ink);
+      box(-4, 16, 8, 5, ink);
+      box(-3, 16, 6, 4, wink ? red : white);
+      box(-2, 10, 4, 8, wink ? red : white);
+      box(-1, 11, 2, 8, wink ? white : '#9ecbd3');
+      box(-2, 13, 4, 1, white);
+      ctx.restore();
+    }
+    box(-4, -14, 8, 8, ink);
+    box(-3, -15, 6, 3, wink ? '#68504a' : ink);
+    box(-5, -11, 10, 2, wink ? '#9dbbc1' : '#d2e340');
+    box(-6, -7, 12, 15, ink);
+    box(-8, -6, 16, 4, rubber);
+    box(-4, -8, 8, 13, rubber);
+    box(-7, -7, 2, 8, slate);
+    box(5, -7, 2, 8, slate);
+    box(-3, -10, 6, 15, wink ? '#1962ac' : '#bbc8c6');
+    box(-2, -10, 2, 14, wink ? '#50cafa' : '#f2ffeb');
+    box(-3, -5, 6, 2, ink);
+    box(-3, 1, 6, 1, ink);
+    box(-1, -12, 2, 2, light);
+    box(2, -10, 1, 12, slate);
+    box(-2, -9, 1, 2, white);
+    box(3, 4, 2, 2, light);
+    box(-5, 4, 2, 2, '#eac04b');
+    for (let j = 0; j < 8; j++) {
+      const u = (time * 0.59 + j / 8) % 1;
+      ctx.globalAlpha = (1 - u) * 0.78;
+      box(5 + Math.sin(j) * 3, -13 - u * 25, j % 3 ? 1 : 2, j % 3 ? 1 : 2, '#cefff4');
+    }
+    ctx.restore();
+  }
+  // Keep the face from the original cel. Change posture and equipment on shore.
+  function standing(x, y, scale, wink, t) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    const accent = wink ? red : '#c3ec43',
+      image = portraits[+wink];
+    for (const k of [-1, 1]) {
+      box(3 * k - 2, 0, 5, 15, ink);
+      box(3 * k - 1, 1, 2, 12, slate);
+      box(3 * k - 3, 13, 7, 3, ink);
+      box(3 * k - 2, 8, 4, 1, accent);
+      box(3 * k - 2, 4, 4, 3, rubber);
+      box(3 * k - 3, 15, 7, 1, slate);
+    }
+    box(-6, -13, 13, 16, ink);
+    box(-5, -12, 10, 11, rubber);
+    box(-4, -11, 1, 9, light);
+    box(-5, -5, 10, 4, ink);
+    box(-2, -4, 4, 2, light);
+    box(-6, -6, 2, 2, '#fbd65a');
+    box(4, -8, 2, 2, light);
+    box(-5, -2, 2, 3, rubber);
+    box(-6, -10, 12, 1, accent);
+    box(-1, -12, 2, 14, ink);
+    for (const k of [-1, 1]) {
+      ctx.save();
+      ctx.translate(k * 6, -11);
+      ctx.rotate(k * (wink ? -1.9 + Math.sin(t * 6) * 0.22 : -0.29));
+      box(-2, 0, 5, 13, ink);
+      box(-1, 0, 2, 9, slate);
+      box(-1, 8, 3, 2, accent);
+      ctx.restore();
+    }
+    if (wink) ctx.drawImage(image, 18, 8, 57, 58, -9, -29, 19, 19);
+    else ctx.drawImage(image, 62, 7, 57, 57, -8, -27, 18, 18);
+    ctx.restore();
+  }
+  function glove(x, y, size, action, guide = false) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(guide ? 0.16 : -0.28);
+    ctx.scale(size, size);
+    function pad(x, y, w, h) {
+      box(x, y, w, h, ink);
+      box(x + 1, y + 1, w - 2, h - 2, guide ? red : slate);
+      box(x + 1, y + 2, w - 2, h - 3, guide ? '#90152e' : rubber);
+    }
+    pad(2, 12, 15, 14);
+    pad(4, 23, 12, guide ? 10 : 32);
+    box(4, 26, 12, 2, ink);
+    box(5, 28, 10, 1, light);
+    if (action === 'ok') {
+      pad(6, 2, 4, 14);
+      pad(10, 0, 4, 16);
+      pad(14, 3, 4, 14);
+      pad(-4, 6, 11, 4);
+      pad(-6, 8, 4, 8);
+      pad(-5, 14, 11, 4);
+      pad(2, 9, 4, 6);
+    } else if (action === 'point') {
+      pad(2, -5, 4, 21);
+      pad(-1, 14, 5, 7);
+      for (let i = 0; i < 3; i++) pad(6 + i * 3, 10 + i, 5, 8);
+    } else {
+      pad(0, 5, 8, 18);
+      pad(-2, 0, 12, 8);
+      box(-1, 3, 10, 1, '#ffba41');
+      box(-1, 0, 10, 1, '#ffffdb');
+      for (let i = 0; i < 4; i++) pad(4, 10 + 3 * i, 10 - i, 5);
+    }
+    ctx.restore();
+  }
+  function paint(key, t, elapsed, wet, lit, still) {
+    ctx.clearRect(0, 0, w, h);
+    const size = Math.min(w, h),
+      wave = Math.sin(t * 2.4),
+      u = still ? 1 : Math.min(1, elapsed / 0.45);
+    if (wet) {
+      const shade = ctx.createRadialGradient(
+        w * 0.5,
+        h * 0.39,
+        size * 0.14,
+        w * 0.5,
+        h * 0.39,
+        Math.max(w, h) * 0.72,
+      );
+      shade.addColorStop(0, 'rgba(0,30,22,0)');
+      shade.addColorStop(1, lit ? 'rgba(1,13,16,.83)' : 'rgba(2,24,22,.56)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, w, h);
+      if (key === 'sun') {
+        const glow = ctx.createLinearGradient(0, 0, 0, h * 0.65);
+        glow.addColorStop(0, 'rgba(190,255,232,.77)');
+        glow.addColorStop(1, 'rgba(80,200,154,0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, w, h);
+        for (let k = 0; k < 23; k++) {
+          const x = (k * 73.4 + Math.sin(k + t) * 8) % w;
+          box(x, (k * 37.7) % (h * 0.23), size * 0.1, 2, 'rgba(222,255,245,.27)');
+        }
+      }
+      if (lit) {
+        const beam = ctx.createRadialGradient(w * 0.49, h * 0.39, 0, w * 0.49, h * 0.39, size * 0.43);
+        beam.addColorStop(0, 'rgba(255,244,188,.15)');
+        beam.addColorStop(1, 'rgba(240,255,240,0)');
+        ctx.fillStyle = beam;
+        ctx.fillRect(0, 0, w, h);
+      }
+      for (let j = 0; j < 130; j++) {
+        const a = (j * 31.76 + t * (1 + (j % 7))) % w,
+          b = h - ((j * 71.69 + t * (1 + (j % 5))) % h);
+        ctx.globalAlpha = (lit ? 0.39 : 0.19) * (0.55 + 0.43 * Math.sin(j + t));
+        box(a, b, 1 + (j % 2), 1 + (j % 2), white);
+      }
+      ctx.globalAlpha = 1;
+      if (!plain && ['sink', 'wall', 'dim'].includes(key)) {
+        ctx.globalAlpha = key === 'dim' ? 0.42 : 0.82;
+        diver(0.61 * w, 0.33 * h, size / 100, true, t);
+        ctx.globalAlpha = 0.66;
+        diver(w * 0.24, h * 0.44, size / 134, false, t + 1);
+        ctx.globalAlpha = 1;
+      }
+      if (['okay', 'sun', 'tire', 'beam'].includes(key))
+        glove(
+          w * 0.59,
+          h * 0.57 + (1 - u) * size * 0.42 + wave * 2,
+          size / 103,
+          key === 'beam' ? 'lamp' : key === 'tire' ? 'point' : 'ok',
+        );
+    }
+    if (!crew || plain) return;
+    function buddy(wink, x, y, ratio) {
+      const image = portraits[+wink],
+        height = size * ratio;
+      const width = (height * image.width) / image.height;
+      ctx.drawImage(image, w * x - width / 2, h * y - height / 2 + wave * 3, width, height);
+    }
+    if (['meet', 'pair', 'october', 'deal', 'catch', 'laugh'].includes(key)) {
+      const k = size / 128;
+      standing(w * 0.31, h * 0.53, k, false, t);
+      standing(w * 0.64 + (key === 'meet' ? (1 - u) * size * 0.42 : 0), h * 0.53, k * 1.1, true, t);
+    }
+    if (['float', 'oct', 'punch', 'check', 'okay', 'rise'].includes(key)) {
+      if (wet) {
+        const y = 0.33 * h + wave * 3;
+        buddy(true, 0.45, 0.33, 0.55);
+        // Replace the resting glove with the vest strap before bending the elbow.
+        ctx.save();
+        ctx.translate(0.45 * w, y);
+        ctx.scale(size / 205, size / 205);
+        box(-8, -17, 20, 11, ink);
+        box(-5, -16, 15, 8, rubber);
+        box(-4, -17, 3, 11, slate);
+        box(0, -14, 7, 5, light);
+        box(1, -13, 5, 3, ink);
+        box(9, -17, 19, 10, ink);
+        box(11, -16, 15, 6, rubber);
+        box(15, -15, 9, 2, slate);
+        box(20, -24, 10, 15, ink);
+        box(21, -22, 7, 10, rubber);
+        glove(20, -45, 1, 'ok', true);
+        ctx.restore();
+      } else {
+        buddy(false, 0.3, 0.41, 0.36);
+        buddy(true, 0.71, 0.41, 0.4);
+      }
+    }
+  }
+  return { fit, paint };
+}
+
+</script>
+<script>
+// One reader-paced script. Each row names a shot, a map landmark, the speaker,
+// the line, the next action, an optional sound and a description for text mode.
+const CoveStory = [
+  [
+    'meet',
+    0,
+    'Wink',
+    'Who’s ready to go diving?!',
+    'Meet Wink',
+    'cheer',
+    'Wink arrives at the bend in Picnic Road.',
+  ],
+  [
+    'pair',
+    0,
+    'Bubbles',
+    'This is Wink. He’s the reason I’m still diving.',
+    'Next',
+    'hm',
+    'The two buddies get ready at the pullout.',
+  ],
+  [
+    'october',
+    0,
+    'Bubbles',
+    'He invited me out here one October. I was brand new to diving and didn’t own a drysuit.',
+    'Next',
+  ],
+  ['deal', 0, 'Wink', 'I told him, “If you wear a wetsuit, I’ll wear a wetsuit!”', 'Next'],
+  ['catch', 0, 'Bubbles', 'Took me a few months to find out he always wears a wetsuit.', 'Next', 'oh'],
+  ['laugh', 0, 'Wink', 'Well, it worked, didn’t it?', 'To the water', 'chuckle'],
+  [
+    'inlet',
+    1,
+    'Bubbles',
+    'See where the two banks come together? That’s the V.',
+    'See the point',
+    null,
+    'The two banks of the inlet form a V.',
+  ],
+  [
+    'point',
+    2,
+    'Wink',
+    'See the folks waving up there? That’s the cliff just east of the V.',
+    'Into the V',
+    null,
+    'The bluff rises above the water.',
+  ],
+  [
+    'float',
+    1,
+    'Bubbles',
+    'Ready to see what’s under those ripples?',
+    'Dive in',
+    null,
+    'You’re floating in the inlet with both divers.',
+  ],
+  [
+    'sink',
+    1,
+    'Bubbles',
+    'There go those red fins.',
+    'Follow Wink',
+    'dive',
+    'Wink disappears into the green.',
+  ],
+  ['check', 5, 'Wink', 'All good?', 'I’m OK', null, 'Wink turns and gives you the OK signal.'],
+  [
+    'okay',
+    5,
+    'Bubbles',
+    'We’re good!',
+    'Along the wall',
+    'ok',
+    'You return the signal with a black-gloved hand.',
+  ],
+  [
+    'wall',
+    5,
+    'Bubbles',
+    'On my first dive out here I could barely see a thing.',
+    'Closer to the rocks',
+    null,
+    'The submerged wall beside the inlet fades into green water.',
+  ],
+  [
+    'shells',
+    3,
+    'Bubbles',
+    'Seashells in Colorado. That still gets me.',
+    'Look between them',
+    null,
+    'Pale freshwater clam shells rest on the bottom.',
+  ],
+  [
+    'claws',
+    3,
+    'Wink',
+    'Look at this guy. He’s ready to take on all three of us!',
+    'Keep swimming',
+    null,
+    'A crayfish raises its claws.',
+  ],
+  [
+    'shadow',
+    3,
+    'Wink',
+    'Hang on. Watch that rock.',
+    'Take a closer look',
+    null,
+    'Something stirs between two stones.',
+  ],
+  [
+    'fish',
+    3,
+    'Bubbles',
+    'That rock has whiskers.',
+    'Watch it go',
+    null,
+    'A catfish stirs between the rocks.',
+  ],
+  [
+    'away',
+    3,
+    'Wink',
+    'That’s why I love limited visibility. You slow down and you start noticing things.',
+    'Follow Wink',
+    'fin',
+    'The catfish slips into the green.',
+  ],
+  [
+    'dim',
+    5,
+    'Bubbles',
+    'Gets dark pretty quick down here, doesn’t it?',
+    'Light it up',
+    null,
+    'The slope drops into twilight.',
+  ],
+  [
+    'beam',
+    5,
+    '',
+    'Something catches the edge of your light.',
+    'What’s that?',
+    'lamp',
+    'A curved shape breaks the outline of the rocks.',
+  ],
+  ['tire', 4, 'Bubbles', 'Is that a tire?', 'Follow the axle', null, 'You point at the tread.'],
+  ['axle', 4, 'Bubbles', 'Wait a minute. That’s a whole truck!', 'Next', 'fanfare', 'Four wheels face up.'],
+  ['joke', 4, 'Wink', 'Now THAT’S a parking job.', 'Take a closer look', null, 'The wheels are facing up.'],
+  [
+    'trailer',
+    4,
+    'Bubbles',
+    'And a trailer! It’s folded right over the truck.',
+    'Circle the wreck',
+    null,
+    'A second frame rests over the upside-down pickup.',
+  ],
+  [
+    'circle',
+    4,
+    '',
+    'In the beam of your light, you can see the cab and the bed of the pickup.',
+    'Head back',
+    null,
+    'The truck comes into view from the other side.',
+  ],
+  [
+    'return',
+    3,
+    'Bubbles',
+    'Hey, there’s our rock. Where’d the whiskers go?',
+    'Past the shells',
+    null,
+    'The gap between the rocks is empty.',
+  ],
+  [
+    'friend',
+    3,
+    'Wink',
+    'This little guy still thinks he owns the place.',
+    'Back to the V',
+    null,
+    'The crayfish is still there.',
+  ],
+  ['rise', 5, 'Wink', 'All good back there?', 'I’m OK', null, 'The water is getting lighter.'],
+  [
+    'sun',
+    1,
+    'Bubbles',
+    'Look how bright it’s getting.',
+    'Surface',
+    'ok',
+    'You signal OK as the ripples come into view.',
+  ],
+  [
+    'oct',
+    1,
+    'Bubbles',
+    'You know, I almost didn’t come out here that first October.',
+    'Next',
+    'shore',
+    'You surface with your buddies.',
+  ],
+  ['punch', 1, 'Wink', 'Good thing I brought my wetsuit.', 'Next', 'chuckle'],
+  [
+    'end',
+    1,
+    'Bubbles',
+    'Yeah. Good thing you did.',
+    'Explore the cove',
+    null,
+    'The cove comes into view from above.',
+  ],
+];
+// Public links carry no outing state. Use only bounded named shots or a
+// validated orbit (eye, aim, pool elevation in local feet, water and lighting).
+const CoveLink = {
+  parse(hash) {
+    if (hash === '#adventure') return { adventure: true };
+    if (/^#place-[0-5]$/.test(hash)) return { place: Number(hash.at(-1)) };
+    if (!/^#view=(-?\d{1,4}(?:\.\d{1,2})?,){7}[012],[01](?:@[0-5])?$/.test(hash)) return null;
+    const [orbit, focus] = hash.slice(6).split('@'),
+      values = orbit.split(',').map(Number),
+      [x, y, z, a, b, c, p] = values;
+    if (
+      p < Site.level.min ||
+      p > Site.level.max ||
+      Math.max(Math.abs(a), Math.abs(c)) > 800 ||
+      Math.abs(b) > 360 ||
+      Math.hypot(x - a, y - b, z - c) > 1901 ||
+      Math.hypot(x - a, y - b, z - c) < 3.9 ||
+      y < b - 65
+    )
+      return null;
+    return { values, place: focus === undefined ? -1 : Number(focus) };
+  },
+};
+
+function createAdventure($, reduced, onLeave) {
+  const neutral = {
+    meet: 'The parking bays are on the lake side of the bend in Picnic Road.',
+    wall: 'The east wall of the inlet slopes away beneath the surface.',
+    check: 'Two divers check in underwater.',
+    okay: 'An OK signal.',
+    float: 'At the surface of the V.',
+    sun: 'Light filters through the surface.',
+    sink: 'The water turns green beneath the surface.',
+    rise: 'The shoreline is getting closer.',
+    dim: 'The light fades with depth.',
+    beam: 'Something catches the edge of your light.',
+    tire: 'A tire rests on the slope.',
+    oct: 'Back in the inlet.',
+    end: 'The cove from above.',
+  };
+  const dialog = $('cinema'),
+    sound = typeof createCoveSound === 'function' ? createCoveSound($) : null;
+  let driver,
+    scene,
+    index = 0,
+    free = false,
+    plain = false,
+    saved = null;
+  const canceled = () => !dialog.open;
+  function advance(n, restore) {
+    if (n < 0) return;
+    if (n === CoveStory.length) return exit(true);
+    if (plain) {
+      const step = n < index ? -1 : 1;
+      while ([1, 2, 3, 4, 5, 10, 11, 22, 27, 30].includes(n)) n += step;
+    }
+    index = n;
+    const [key, , speaker, line, action, sfx, alt] = CoveStory[index];
+    const voice = plain ? '' : speaker;
+    $('talker').textContent = voice;
+    $('face').hidden = !voice || !scene?.hasCrew;
+    if (!$('face').hidden) scene.portrait($('face'), voice === 'Wink');
+    // Let the guest see the wreck in silence. Keep the description for audio
+    // and reading. Let Bubbles make the discovery before the fish is named.
+    $('lines').classList.toggle('quiet', !!driver && key === 'circle');
+    const spoken = !driver && alt ? (key === 'fish' ? line + ' ' + alt : alt + ' ' + line) : line;
+    $('speech').textContent = plain ? neutral[key] || alt || line : spoken;
+    $('visual-cue').textContent = driver && alt && !plain ? alt : '';
+    const next =
+      (reduced.matches || !driver) && key === 'fish'
+        ? 'Next'
+        : (reduced.matches || !driver) && key === 'trailer'
+          ? 'Another angle'
+          : action;
+    $('advance').textContent = (plain && index < CoveStory.length - 1 ? 'Next' : next) + ' ›';
+    $('prev-beat').disabled = !index;
+    if (!index && document.activeElement === $('prev-beat')) $('advance').focus();
+    driver?.go(key, restore);
+    sound?.cue(index, plain && index < 6 ? null : sfx);
+  }
+  function start(world, bookmark, swimming, hide, water, anchor) {
+    if (dialog.open) return;
+    free = swimming;
+    scene = world;
+    plain = hide;
+    saved = bookmark;
+    $('fins').hidden = !free;
+    $('rails').hidden = $('lines').hidden = free;
+    $('audio-toggle').hidden = free || !sound;
+    dialog.classList.toggle('roaming', free);
+    dialog.showModal();
+    driver = world?.cinematic?.($, free, reduced, plain, water, anchor);
+    dialog.classList.toggle('reading', !driver);
+    if (free) {
+      if (!driver) return exit();
+      $('leave-swim').focus();
+    } else {
+      const entry = bookmark?.index || 0;
+      index = entry;
+      advance(entry, plain ? null : bookmark?.shot);
+      $('advance').focus();
+    }
+  }
+  function exit(done = false) {
+    if (canceled()) return;
+    sound?.stop();
+    const shot = driver?.end();
+    driver = null;
+    dialog.close();
+    const place = free ? (shot?.place ?? -1) : done ? -1 : CoveStory[index][1];
+    onLeave(place, free ? saved : done ? null : { index, shot }, done, shot, free);
+  }
+  $('prev-beat').onclick = () => advance(index - 1);
+  $('advance').onclick = () => advance(index + 1);
+  $('exit-beat').onclick = $('leave-swim').onclick = () => exit();
+  dialog.oncancel = (e) => {
+    e.preventDefault();
+    exit();
+  };
+  dialog.onkeydown = (e) => {
+    if (free) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (!e.repeat) advance(index + (e.key === 'ArrowLeft' ? -1 : 1));
+    }
+  };
+  return {
+    start,
+    exit,
+    loss() {
+      if (dialog.open) {
+        driver?.end();
+        driver = null;
+        if (free) exit();
+        else {
+          scene = null;
+          dialog.classList.add('reading');
+          advance(index);
+        }
+      }
+    },
+  };
+}
 
 </script>
 <script>
@@ -7193,13 +8467,14 @@ void main(){
     float shadow=(1.-smoothstep(0.,3.2,length(box)));
     color*=1.-.61*shadow*showTruck;
     if(fade>.05){
-      float fog=1.-exp(-dist*.045);
+      float fog=smoothstep(2.,14.,dist);
       color=mix(color,vec3(.106,.345,.283),fog*natural*fade);
       vec3 distanceTint=mix(vec3(.208,.526,.592),vec3(.20,.386,.33),natural);
       color=mix(color,distanceTint,smoothstep(38.,112.,dist)*fade);
     }
   }
   vec3 lit=illuminate(color,pos);
+  lit=mix(lit,vec3(.095,.265,.22),natural*fade*smoothstep(5.,16.,dist));
   if(fade>.99){
     // Soften the edge of the finite survey as the diver looks downhill.
     vec3 farColor=mix(vec3(.208,.526,.592),vec3(.20,.386,.33),natural);
@@ -7602,7 +8877,7 @@ globalThis.buildWreck = function buildWreck(T, { uniforms, lamp }, floorAt, { x:
  col=col*(.70+.49*a+.16*b)*s+vec3(.036,.047,.051);
  col+=vec3(.32,.35,.22)*caustic(P,water-P.y)*(1.-cutaway)*s;
  float haze=step(P.y,water)*natural;
- col=mix(col,vec3(.096,.35,.286),haze*min(.93,length(cameraPosition-P)*.024));
+ col=mix(col,vec3(.096,.35,.286),haze*smoothstep(3.,17.,length(cameraPosition-P)));
  gl_FragColor=vec4(illuminate(col,P),1.);}`,
   });
   model.add(new T.Mesh(geo, mat));
@@ -7722,34 +8997,10 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
     boat1Group.position.set(0, 0, 34);
     boats.add(boat1Group);
 
-    jetSkiGroup = new THREE.Group();
-    const skiMat = new THREE.MeshPhongMaterial({ color: 0xe55232, shininess: 85 }),
-      seatMat = new THREE.MeshLambertMaterial({ color: 0x111827 });
-    const skiHull = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.55, 1.05), skiMat);
-    skiHull.position.y = 0.22;
-    const skiNose = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.3, 4), skiMat);
-    skiNose.rotation.z = -Math.PI / 2;
-    skiNose.rotation.x = Math.PI / 4;
-    skiNose.position.set(1.85, 0.25, 0);
-    const skiSeat = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.45, 0.6), seatMat);
-    skiSeat.position.set(-0.2, 0.6, 0);
-    const handlebars = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 8), seatMat);
-    handlebars.rotation.x = Math.PI / 2;
-    handlebars.position.set(0.65, 0.95, 0);
-    const rider = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.2, 0.18, 0.85, 8),
-      new THREE.MeshLambertMaterial({ color: 0xe9b659 }),
-    );
-    rider.position.set(-0.1, 1.05, 0);
-    rider.rotation.z = -0.25;
-    const skiWake = new THREE.Mesh(
-      new THREE.ConeGeometry(1.4, 5.5, 3),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.15, depthWrite: false }),
-    );
-    skiWake.rotation.z = Math.PI / 2;
-    skiWake.position.set(-4.0, 0.05, 0);
-    jetSkiGroup.add(skiHull, skiNose, skiSeat, handlebars, rider, skiWake);
-    jetSkiGroup.position.set(0, 0, 40);
+    // A second skiff with varnished rails, a low bench and an outboard.
+    jetSkiGroup = boat1Group.clone();
+    jetSkiGroup.scale.setScalar(0.8);
+    jetSkiGroup.position.set(0, 0, 44);
     boats.add(jetSkiGroup);
     // A floating diver-down flag in the illustrated cove.
     const float = new THREE.Group();
@@ -7774,40 +9025,54 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
     float.name = 'Dive flag';
     float.position.set(-14.5, 0, 9.5);
     boats.add(float);
-    // Tiny silhouettes on the rock. Their arms wave above the skyline.
-    for (const [x, z, shirt] of [
+    // Point and boat bystanders use the same pixel grid at all scales.
+    function visitor(parent, x, y, z, shirt, scale) {
+      const map = new THREE.DataTexture(new Uint8Array(16 * 24 * 4), 16, 24);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, alphaTest: 0.45, transparent: false }));
+      sprite.position.set(x, y + 2.8 * scale, z);
+      sprite.scale.set(3.72 * scale, 5.6 * scale, 1);
+      parent.add(sprite);
+      let arm = -1;
+      spectators.push((time, pool) => {
+        sprite.visible = parent !== scene || y > pool;
+        const wave = parent === scene ? Math.floor(1.5 + 1.46 * Math.sin(time * 3 + x)) : 0;
+        if (arm === wave) return;
+        arm = wave;
+        const data = map.image.data;
+        data.fill(0);
+        function box(x, y, w, h, c) {
+          for (let i = x; i < x + w; i++)
+            for (let j = y; j < y + h; j++)
+              data.set([c >> 16, (c >> 8) & 255, c & 255, 255], 4 * (i + j * 16));
+        }
+        const skin = 0xf0b388,
+          navy = 0x152234;
+        for (const i of [5, 9]) {
+          box(i, 0, 2, 7, skin);
+          box(i - 1, 0, 3, 1, navy);
+        }
+        box(5, 6, 6, 4, navy);
+        box(5, 10, 6, 8, shirt);
+        box(6, 17, 4, 5, skin);
+        box(5, 21, 6, 2, navy);
+        box(6, 19, 1, 1, navy);
+        box(9, 19, 1, 1, navy);
+        box(5, 9, 6, 1, 0xfef0c3);
+        box(3, 10, 2, 6, skin);
+        box(11, 14, 2, 3, skin);
+        box(13, 16, 2, 4 + arm, skin);
+        box(13 - arm, 19 + arm, 2, 2, skin);
+        map.needsUpdate = true;
+      });
+    }
+    for (const [x, z, c] of [
       [-50, -24, 0xff5b32],
       [-45, -26, 0x12bace],
       [-41, -27, 0xf6cc4f],
-    ]) {
-      const person = new THREE.Group();
-      function limb(x, y, l, w, angle, shade) {
-        const part = new THREE.Mesh(
-          new THREE.CylinderGeometry(w, w * 0.84, l, 7),
-          new THREE.MeshLambertMaterial({ color: shade }),
-        );
-        part.position.set(x, y, 0);
-        part.rotation.z = angle;
-        person.add(part);
-        return part;
-      }
-      const skin = 0xbf7957;
-      limb(0, 3.54, 2, 0.72, 0, shirt);
-      const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.52, 10, 8),
-        new THREE.MeshLambertMaterial({ color: skin }),
-      );
-      head.position.y = 5.09;
-      person.add(head);
-      for (const sign of [-1, 1]) {
-        limb(0.45 * sign, 1.3, 2.65, 0.31, 0.1 * sign, 0x20314b);
-        const arm = limb(sign * 1.06, 4.52, 2.18, 0.21, -sign * 0.64, skin);
-        arm.name = 'Wave';
-      }
-      person.position.set(x, grid.surface(x, z), z);
-      scene.add(person);
-      spectators.push(person);
-    }
+    ])
+      visitor(scene, x, grid.surface(x, z), z, c, 1);
+    visitor(boat1Group, -0.44, 0.59, 0.15, 0xff7151, 0.25);
+    visitor(jetSkiGroup, -0.5, 0.6, -0.13, 0x13cad2, 0.25);
     const boulderGroup = new THREE.Group();
     const stone = new THREE.MeshLambertMaterial({ vertexColors: true });
     function boulder(radius, i) {
@@ -8020,7 +9285,9 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
   // The forked tail pivots at the narrow end of the body.
   const school = [];
   function makeFish(catfish) {
-    const fish = new THREE.Group();
+    const fish = new THREE.Group(),
+      fins = [],
+      feelers = [];
     const body = new THREE.SphereGeometry(1, 24, 12);
     const pos = body.attributes.position,
       colors = [];
@@ -8059,7 +9326,7 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
     tail.position.x = -0.91;
     fin([0.39, 0.21, 0, -0.14, 0.49, 0, -0.39, 0.12, 0]);
     for (const s of [-1, 1]) {
-      fin([0.43, 0, 0.12 * s, -0.08, -0.19, 0.45 * s, 0.04, -0.15, 0.11 * s]);
+      fins.push(fin([0.43, 0, 0.12 * s, -0.08, -0.19, 0.45 * s, 0.04, -0.15, 0.11 * s]));
       oval(fish, 0xcaa64b, 0.7, 0.06, s * (catfish ? 0.196 : 0.13), 0.066, 0.068, 0.048);
       oval(fish, 0x101819, 0.71, 0.06, s * (catfish ? 0.227 : 0.16), 0.045, 0.046, 0.032);
       if (catfish) {
@@ -8069,31 +9336,89 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
             v(1.47, -0.03, s * 0.44 * k),
             v(1.08, -0.56 * k, s * 0.85 * k),
           );
-          solid(fish, new THREE.TubeGeometry(arc, 9, 0.012, 4, false), 0xe0ce9b, 0, 0, 0);
+          const tube = new THREE.TubeGeometry(arc, 12, 0.012, 5, false);
+          tube.translate(-0.89, 0.05, -s * 0.09);
+          feelers.push(solid(fish, tube, 0xdacb9a, 0.89, -0.05, s * 0.09));
         }
       }
     }
-    fish.scale.setScalar(catfish ? 1.22 : 0.53 + school.length * 0.013);
+    fish.scale.setScalar(catfish ? 2 / 3 : 0.53 + school.length * 0.013);
     fish.name = catfish ? 'Catfish' : 'School fish';
     animals.add(fish);
-    school.push({ fish, tail });
+    school.push({ fish, tail, fins, feelers });
   }
   for (let i = 0; i < 9; i++) makeFish(i === 0);
 
-  function update(time, pool) {
+  // The near scene is grounded in the same survey as the free camera.
+  const habitat = new THREE.Group();
+  scene.add(habitat);
+  const base = grid.surface(-90, 34);
+  const rockGeo = new THREE.DodecahedronGeometry(1, 1);
+  const rockMat = new THREE.MeshLambertMaterial({ color: 0x59634f });
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.4,
+      r = i < 2 ? 1.48 : 2.1 + i * 0.17,
+      x = -90 + r * Math.cos(a),
+      z = 34 + r * Math.sin(a);
+    const rock = new THREE.Mesh(rockGeo, rockMat);
+    const size = i < 2 ? 0.79 : 0.09 + (0.38 + 0.25 * Math.cos(i)) * Math.abs(Math.sin(i * 17));
+    rock.position.set(x, grid.surface(x, z), z);
+    rock.scale.set(size, size * 0.72, size * 0.9);
+    rock.rotation.y = a;
+    habitat.add(rock);
+  }
+  const crab = new THREE.Group();
+  const groundY = grid.surface(-92, 35);
+  crab.position.set(-92, groundY + 0.066, 35);
+  habitat.add(crab);
+  for (let i = 0; i < 11; i++) {
+    const x = -92.35 + Math.sin(i * 45) * 0.38,
+      z = 35.1 + 0.29 * Math.cos(i * 75);
+    const shell = new THREE.Group();
+    shell.position.set(x, grid.surface(x, z) + 0.009, z);
+    shell.rotation.set(0.45, i, 0);
+    habitat.add(shell);
+    oval(shell, i % 2 ? 0xd9c498 : 0xf4e4c7, 0, 0, 0, 0.077, 0.028, 0.052);
+    for (let j = 1; j <= 3; j++)
+      solid(
+        shell,
+        new THREE.TorusGeometry(0.017 * j, 0.002, 3, 16),
+        0x936d4c,
+        0,
+        0.027 - j * 0.002,
+        0,
+      ).rotation.x = Math.PI / 2;
+  }
+  for (let i = 0; i < 7; i++)
+    oval(crab, i % 2 ? 0x8e4324 : 0xba5b2c, 0, 0, -i * 0.044, 0.071 - i * 0.004, 0.047, 0.052);
+  const pincers = [];
+  for (const side of [-1, 1]) {
+    oval(crab, 0x111513, side * 0.04, 0.036, 0.044, 0.013, 0.013, 0.013);
+    for (let i = 0; i < 4; i++)
+      oval(crab, 0xb87645, 0.093 * side, -0.024, -0.044 * i, 0.074, 0.008, 0.011).rotation.y =
+        side * (i - 2) * 0.26;
+    const arm = new THREE.Group();
+    crab.add(arm);
+    pincers.push(arm);
+    oval(arm, 0x9a4c23, side * 0.09, 0.01, 0.064, 0.019, 0.018, 0.098).rotation.y = side * 0.45;
+    oval(arm, 0xeb7136, side * 0.13, 0.01, 0.185, 0.036, 0.026, 0.067);
+    oval(arm, 0xdf6028, side * 0.095, 0.014, 0.213, 0.012, 0.017, 0.036).rotation.y = -side * 0.42;
+    oval(arm, 0xcf9467, side * 0.067, 0.083, 0.145, 0.003, 0.004, 0.152).rotation.set(-0.34, side * 0.32, 0);
+  }
+  function update(time, pool, action = '', elapsed = 0) {
+    habitat.visible = animals.visible;
+    pincers.forEach((arm, i) => (arm.rotation.x = -0.34 - 0.23 * Math.sin(time * 3 + i)));
+    crab.position.y = groundY + 0.066 + 0.006 * Math.sin(time * 4);
+
     boats.position.y = pool;
     const float = boats.getObjectByName('Dive flag');
     float.rotation.set(0.05 * Math.sin(time), -0.45 + 0.17 * Math.sin(time * 2), 0.07 * Math.cos(time * 2));
-    spectators.forEach((person, i) => {
-      person.visible = person.position.y > pool;
-      const arm = person.getObjectByName('Wave');
-      arm.rotation.z = 0.8 + 0.46 * Math.sin(time * 3 + i * 2);
-    });
+    spectators.forEach((update) => update(time, pool));
     boat1Group.position.x = -52 + ((time * 2 + 22) % 104);
     boat1Group.position.y = 0.12 * Math.sin(time * 2);
     jetSkiGroup.position.x = 52 - ((time * 3 + 19) % 104);
     jetSkiGroup.rotation.y = Math.PI;
-    school.forEach(({ fish, tail }, i) => {
+    school.forEach(({ fish, tail, fins, feelers }, i) => {
       const phase = time * (i ? 0.23 : 0.17) + (i * Math.PI) / 4;
       const wide = i ? 6 + i * 0.23 : 6;
       const deep = i ? 4.8 : 3;
@@ -8103,6 +9428,19 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
         34 + deep * Math.cos(phase),
       );
       fish.rotation.y = Math.atan2(deep * Math.sin(phase), wide * Math.cos(phase));
+      if (!i) {
+        const leave = action === 'away' ? THREE.MathUtils.smoothstep(elapsed, 0.3, 2.8) : 0;
+        fish.visible = action !== 'return';
+        fish.position.set(
+          -90 + leave * 5,
+          base + 0.24 + leave * 1.6 + 0.018 * Math.sin(time * 3),
+          34 + leave,
+        );
+        fish.rotation.y = -0.24 + 0.04 * Math.sin(time * 2);
+        feelers.forEach((f, j) => (f.rotation.z = 0.21 * Math.sin(time * 3 + j)));
+        fins.forEach((f, j) => (f.rotation.x = 0.31 * Math.sin(time * 4 + j)));
+      } else if (action) fish.visible = false;
+      else fish.visible = true;
       tail.rotation.y = Math.sin(time * (i ? 5.6 : 3.8) + i) * 0.47;
     });
   }
@@ -8537,12 +9875,12 @@ globalThis.visitShots = function visitShots(marks, grid, y) {
       [-153, y - 5, -7],
     ],
     [
-      [-87, 32, 48],
-      [-90, 29, 37],
+      [-87, grid.surface(-90, 34) + 4, 41],
+      [-90, grid.surface(-90, 34) + 0.25, 34],
     ],
     [
-      [-89, 30, 41],
-      [-90, 29, 37],
+      [-89, grid.surface(-90, 34) + 1.5, 37],
+      [-90, grid.surface(-90, 34) + 0.25, 34],
     ],
     [
       [
@@ -8568,6 +9906,392 @@ globalThis.visitShots = function visitShots(marks, grid, y) {
       [p.x, h, p.z],
     ],
   ];
+};
+
+</script><script>
+// The guided and free cameras borrow one renderer. All coordinates are
+// local feet. This module never writes pool settings, drafts or invitations.
+globalThis.createCoveLens = function ({
+  $,
+  scene,
+  grid,
+  marks,
+  renderer,
+  lake,
+  drive,
+  scenery,
+  wreck,
+  ambient,
+  sun,
+  torch,
+  crew,
+  free,
+  reduced,
+  plain,
+  pool,
+  anchor,
+  release,
+}) {
+  const V = THREE.Vector3,
+    v = (...p) => new V(...p),
+    surface = pool - Site.level.origin;
+  const host = $('vista'),
+    canvas = renderer.domElement;
+  const lens = new THREE.PerspectiveCamera(54, 1, 0.028, 2300);
+
+  const { clamp, smoothstep } = THREE.MathUtils;
+  const art = createPixels($('foreground'), crew, plain);
+  host.append(canvas);
+  canvas.style.filter = '';
+  const aim = v(),
+    from = v(),
+    toward = v(),
+    goal = v(),
+    look = v();
+  let key = '',
+    elapsed = 0,
+    previous = 0,
+    dirty = true,
+    wetMode = !free,
+    lit = false,
+    angle = 0.76,
+    pitch = -0.14;
+  const f = grid.surface(-90, 34),
+    c = grid.surface(-92, 35);
+  const point = (...arr) => wreck.localToWorld(v(...arr)).toArray();
+  const i = marks.inlet;
+  const { parking: p } = marks;
+  const h = grid.surface(p.x, p.z);
+  const road = (x, y, z) => [
+    [p.x + x, h + y, p.z + z],
+    [p.x + 9, h, p.z + 6],
+  ];
+  const rock = [-90, f + 0.26, 34],
+    crab = [-92, c + 0.055, 35];
+  const surf = [
+    [-153, surface + 1.4, 10],
+    [-54, surface + 6, -22],
+  ];
+  const cliff = [
+    [-64, Math.max(surface + 4, 63), 10],
+    [-46, 68, -24],
+  ];
+  const wheel = point(-3, 4.1, 5.56);
+  const shots = {
+    meet: road(-65, 95, -94),
+    pair: road(-39, 52, -53),
+    october: road(-32, 36, -43),
+    deal: road(-23, 31, -38),
+    catch: road(-21, 28, -36),
+    laugh: road(-18, 26, -32),
+    inlet: [
+      [i.x - 80, surface + 140, i.z - 91],
+      [i.x + 12, surface, i.z + 16],
+    ],
+    point: cliff,
+    float: surf,
+    sink: [
+      [-144, surface - 5, -7],
+      [-129, surface - 11, -13],
+    ],
+    check: [
+      [-129, Math.min(44, surface - 9), -4],
+      [-120, 36, -2],
+    ],
+    okay: [
+      [-127, Math.min(43, surface - 9), -3],
+      [-118, 36, -1],
+    ],
+    wall: [
+      [-110, 32, 13],
+      [-105, 30, 9],
+    ],
+    shells: [
+      [-92.12, c + 1.14, 35.97],
+      [-92.19, c + 0.06, 35.12],
+    ],
+    claws: [[-91.87, c + 0.53, 35.73], crab],
+    shadow: [[-91.22, f + 1.75, 38.5], rock],
+    fish: [[-89.42, f + 1.08, 36], rock],
+    away: [
+      [-89.42, f + 1.08, 36],
+      [-89.39, f + 0.38, 34],
+    ],
+    dim: [
+      [-57, 27, 32],
+      [-50, 24, 28],
+    ],
+    beam: [point(-11.5, 5.8, 14.5), point(-2, 4, 9.6)],
+    tire: [point(-6.6, 5.1, 6.46), wheel],
+    axle: [point(-19, 9, 10), point(0, 3, 0)],
+    joke: [point(-17, 9, 14), point(0, 3, 0)],
+    trailer: [point(9, 10, -1), point(0, 4, 0)],
+    return: [[-89.09, f + 1.71, 37], rock],
+    friend: [[-91.82, c + 0.73, 35.94], crab],
+    rise: [
+      [-122, 36, 7],
+      [-129, 38, -2],
+    ],
+    sun: [
+      [-151, surface - 3, -6],
+      [-156, surface + 2, -12],
+    ],
+    oct: surf,
+    punch: [
+      [-153, surface + 1, 9],
+      [-185, surface + 2, -36],
+    ],
+    end: [
+      [-156, surface + 147, 68],
+      [-176, surface, -27],
+    ],
+  };
+  function orbit(t) {
+    const a = 2 * Math.PI * t + 0.4;
+    return [point(19 * Math.cos(a), 10, 19 * Math.sin(a)), point(0, 3.2, 0)];
+  }
+  function fit() {
+    const w = host.clientWidth,
+      h = host.clientHeight;
+    if (!w || !h) return;
+    lens.aspect = w / h;
+    lens.fov = clamp(THREE.MathUtils.radToDeg(2 * Math.atan(0.415 / lens.aspect)), 48, 87);
+    lens.setViewOffset(w, h, 0, Math.min(h * 0.18, $('deck').offsetHeight * 0.45), w, h);
+    lens.updateProjectionMatrix();
+    renderer.setSize(w, h);
+    art.fit(w, h);
+    dirty = true;
+  }
+  const resize = new ResizeObserver(fit);
+  resize.observe(host);
+  resize.observe($('deck'));
+  fit();
+  const abort = new AbortController(),
+    on = (o, k, fn) => o.addEventListener(k, fn, { signal: abort.signal });
+  let drag = null,
+    keys = new Set(),
+    held = null;
+  on(reduced, 'change', () => {
+    dirty = true;
+    previous = 0;
+  });
+  on(document, 'visibilitychange', () => {
+    dirty = true;
+    previous = 0;
+  });
+  function input() {
+    const starts = [shots.sink, shots.sink, shots.wall, shots.shadow, shots.joke, shots.wall];
+    const [pos, at] = starts[anchor] || shots.sink;
+    lens.position.set(...pos);
+    aim.set(...at);
+    const d = aim.clone().sub(lens.position).normalize();
+    angle = Math.atan2(d.x, -d.z);
+    pitch = Math.asin(d.y);
+    host.style.touchAction = 'none';
+    on(host, 'pointerdown', (e) => {
+      host.setPointerCapture(e.pointerId);
+      drag = e;
+    });
+    on(host, 'lostpointercapture', () => (drag = null));
+    on(host, 'pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      angle -= (e.clientX - drag.clientX) * 0.006;
+      pitch = clamp(pitch + (e.clientY - drag.clientY) * 0.006, -1.42, 1.42);
+      drag = e;
+      dirty = true;
+    });
+    function reset() {
+      held = null;
+      keys.clear();
+      drag = null;
+    }
+    on(window, 'blur', reset);
+    on(document, 'visibilitychange', reset);
+    on($('cinema'), 'keydown', (e) => {
+      if (['w', 'a', 's', 'd', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'q', 'e'].includes(e.key)) {
+        keys.add(e.key);
+        e.preventDefault();
+      }
+    });
+    on(window, 'keyup', (e) => keys.delete(e.key));
+    for (const btn of $('fins').querySelectorAll('[data-fin]')) {
+      on(btn, 'pointerdown', (e) => {
+        btn.setPointerCapture(e.pointerId);
+        held = btn.dataset.fin;
+      });
+      on(btn, 'lostpointercapture', () => (held = null));
+      on(btn, 'click', (e) => {
+        if (!e.detail) {
+          held = btn.dataset.fin;
+          for (let i = 0; i < 5; i++) move(0.055);
+          held = null;
+          dirty = true;
+        }
+      });
+    }
+    on($('wet'), 'click', () => {
+      wetMode = !wetMode;
+      labels();
+    });
+    on($('lamp'), 'click', () => {
+      lit = !lit;
+      labels();
+    });
+    labels();
+    function labels() {
+      $('wet').textContent = wetMode ? 'Lake water' : 'Clear water';
+      $('lamp').textContent = lit ? 'Light on' : 'Light off';
+      dirty = true;
+    }
+  }
+  function move(dt) {
+    const k = (...names) => Number(names.some((n) => keys.has(n) || held === n));
+    angle += dt * 1.49 * (k('ArrowRight', 'd') - k('ArrowLeft', 'a'));
+    pitch = clamp(pitch + dt * (k('ArrowUp') - k('ArrowDown')), -1.42, 1.42);
+    const direction = v(
+      Math.sin(angle) * Math.cos(pitch),
+      Math.sin(pitch),
+      -Math.cos(angle) * Math.cos(pitch),
+    );
+    const next = lens.position.clone().addScaledVector(direction, dt * 9 * (k('ahead', 'w') - k('s')));
+    next.y += dt * 5 * (k('up', 'e') - k('down', 'q'));
+    const bottom = grid.surface(next.x, next.z) + 1.4;
+    if (next.x > -235 && next.x < 85 && next.z > -105 && next.z < 155 && bottom < surface - 0.35) {
+      next.y = clamp(next.y, bottom, surface - 0.35);
+      const r = wreck.worldToLocal(next.clone());
+      if (Math.abs(r.x) > 5 || Math.abs(r.z) > 10 || r.y > 8.6) lens.position.copy(next);
+    }
+    aim.copy(lens.position).addScaledVector(direction, 6);
+  }
+  if (free) input();
+  let duration = 0;
+  function go(id, restore) {
+    // A second tap during a glide must reach its own shot immediately.
+    const old = key,
+      interrupted = elapsed < duration;
+    key = id;
+    elapsed = restore?.elapsed || 0;
+    dirty = true;
+    const [eye, at] = key === 'circle' ? orbit(0) : shots[key];
+    goal.set(...eye);
+    look.set(...at);
+    duration = 0;
+    if (restore && restore.pool === pool) {
+      lens.position.fromArray(restore.eye);
+      aim.fromArray(restore.aim);
+      from.fromArray(restore.from);
+      toward.fromArray(restore.toward);
+      duration = restore.duration;
+    } else if (
+      old &&
+      !interrupted &&
+      !reduced.matches &&
+      old !== 'circle' &&
+      key !== 'circle' &&
+      goal.distanceTo(lens.position) < 185 &&
+      ![
+        'check',
+        'rise',
+        'shells',
+        'claws',
+        'shadow',
+        'fish',
+        'tire',
+        'beam',
+        'trailer',
+        'joke',
+        'return',
+        'friend',
+        'away',
+      ].includes(key)
+    ) {
+      from.copy(lens.position);
+      toward.copy(aim);
+      duration = clamp(goal.distanceTo(from) * 0.052, 0.72, 3.2);
+    } else {
+      lens.position.copy(goal);
+      aim.copy(look);
+    }
+    lit = ['beam', 'tire', 'axle', 'joke', 'trailer', 'circle'].includes(id);
+    previous = 0;
+    fit();
+    render(performance.now());
+  }
+  function render(now) {
+    if (document.hidden) {
+      previous = 0;
+      return;
+    }
+    if (!dirty && now - previous < 33) return;
+    if (!dirty && reduced.matches && !held && !keys.size) {
+      previous = now;
+      return;
+    }
+    const dt = previous ? clamp((now - previous) / 1000, 0, 0.12) : 0;
+    previous = now;
+    dirty = false;
+    elapsed += dt;
+    const time = reduced.matches ? 0 : elapsed;
+    if (free) move(dt);
+    else if (key === 'circle') {
+      const [eye, at] = orbit(reduced.matches ? 0.36 : Math.min(1, elapsed / 12));
+      lens.position.set(...eye);
+      aim.set(...at);
+    } else if (duration) {
+      const u = reduced.matches ? 1 : smoothstep(elapsed, 0, duration);
+      lens.position.lerpVectors(from, goal, u);
+      aim.lerpVectors(toward, look, u);
+    }
+    const eye = lens.position;
+    eye.y = Math.max(eye.y, grid.surface(eye.x, eye.z) + 0.23);
+    lens.lookAt(aim);
+    const depth = surface - eye.y,
+      wet = depth > 0,
+      lakeWater = wet && wetMode;
+    const fog = wet ? (lakeWater ? 0x184438 : 0x358697) : 0x88cddc;
+    scene.background.setHex(fog);
+    scene.fog.color.copy(scene.background);
+    scene.fog.density = wet ? (lakeWater ? (key === 'shadow' ? 0.302 : 0.129) : 0.011) : 0.0009;
+    const power = ['shells', 'claws', 'shadow', 'fish', 'away', 'return', 'friend'].includes(key)
+      ? 0.79
+      : lakeWater
+        ? clamp(1.18 - depth * 0.019, 0.34, 0.99)
+        : 1;
+    canvas.style.filter = lakeWater ? 'brightness(' + Math.max(lit ? 0.89 : 0, power) + ')' : '';
+    lake.light(lakeWater || !wet ? 1 : 0, wet && lit, wet, false);
+    // Allow enough light to read the silhouette during the cinematic orbit.
+    if (!free && ['joke', 'axle', 'circle', 'trailer'].includes(key)) lake.uniforms.natural.value = 0.27;
+    lens.getWorldDirection(lake.uniforms.beam.value);
+    torch.position.copy(eye);
+    torch.target.position.copy(aim);
+    torch.intensity = wet && lit ? 1.9 : 0;
+    ambient.intensity = wet ? 0.75 : 0.63;
+    sun.intensity = wet ? 0.48 : 0.76;
+    scenery.boats.visible = !wet;
+    scenery.treesLayerGroup.visible = !wet;
+    wreck.visible = free || ['beam', 'tire', 'axle', 'joke', 'circle', 'trailer'].includes(key);
+    drive(time);
+    scenery.update(time, surface, key, reduced.matches ? 4 : elapsed);
+    lake.update(time, eye.y);
+    renderer.render(scene, lens);
+    art.paint(key, time, elapsed, wet, lit, reduced.matches);
+  }
+  function end() {
+    abort.abort();
+    resize.disconnect();
+    const state = {
+      eye: lens.position.toArray(),
+      aim: aim.toArray(),
+      from: from.toArray(),
+      toward: toward.toArray(),
+      pool,
+      elapsed,
+      duration,
+    };
+    release();
+    return state;
+  }
+  return { go, render, end };
 };
 
 </script><script>
@@ -8599,7 +10323,8 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   controls.minDistance = 4;
   controls.maxDistance = 1900;
   controls.maxPolarAngle = Math.PI * 0.51;
-  let flight = null,
+  let visitor = null,
+    flight = null,
     first = false,
     following = false,
     t = 0,
@@ -8707,6 +10432,10 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       if (!crew) return;
       scene.add(crew.root);
       if (crew.overlay) container.after(crew.overlay);
+      if (visitor) {
+        crew.root.visible = false;
+        return;
+      }
       seek(t);
       layers();
       refresh?.();
@@ -8719,6 +10448,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     }
   }
   function layers() {
+    if (visitor) return;
     redraw = true;
     treesLayerGroup.visible = flags.trees;
     boats.visible = flags.boats;
@@ -8812,7 +10542,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   }
   function stopPoint(i) {
     const { x, z } = marks[Site.stops[i][3]];
-    const y = i === 4 ? 10 : i === 3 ? 29 : grid.surface(x, z);
+    const y = i === 4 ? 10 : grid.surface(x, z);
     return v(x, y, z);
   }
   function focus(i, instant = false) {
@@ -8825,7 +10555,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       [25, 142, 138],
       [32, 104, 125],
       [-36, 3, 74],
-      [4, 5, 21],
+      [1, 2.2, 5],
       [32, 7, 21],
       [-14, 3, 29],
     ][i];
@@ -8997,7 +10727,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     camera.getWorldDirection(lake.uniforms.beam.value);
     lake.update(time, camera.position.y);
     drive(time);
-    scenery.update(flags.detail === 'fish' ? 0 : time, pool - Site.level.origin);
+    scenery.update(time, pool - Site.level.origin);
     if (project) {
       camera.getWorldDirection(facing);
       const angle = geo.north - Math.atan2(facing.x, -facing.z);
@@ -9033,7 +10763,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   requestAnimationFrame(frame);
   // One WebGL context. Lend its canvas to the modal while the ordinary
   // camera, cursor, pool and layer preferences remain owned by the map.
-  let visitor = null;
+
   function visit(host) {
     const shots = visitShots(marks, grid, pool - Site.level.origin);
     const lens = new THREE.PerspectiveCamera(52, 1, 0.16, 2300);
@@ -9046,7 +10776,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     flight = null;
     controls.enabled = false;
     host.append(canvas);
-    if (crew.overlay) host.append(crew.overlay);
+    if (crew?.overlay) host.append(crew.overlay);
     canvas.style.filter = '';
     const fit = () => {
       const w = host.clientWidth,
@@ -9146,6 +10876,88 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   else plate.addEventListener('load', attach, { once: true });
   return {
     visit,
+    view() {
+      return (
+        '#view=' +
+        [...camera.position.toArray(), ...controls.target.toArray(), pool, waterMode, +night]
+          .map((n) => Number(n.toFixed(2)))
+          .join(',') +
+        (focusIndex < 0 ? '' : '@' + focusIndex)
+      );
+    },
+    restoreView(values) {
+      flight = null;
+      camera.clearViewOffset();
+      camera.position.fromArray(values);
+      controls.target.fromArray(values, 3);
+      controls.update();
+      redraw = true;
+    },
+    returnHere(shot) {
+      const eye = v(...shot.eye),
+        at = v(...shot.aim);
+      if (eye.distanceTo(at) < 1) at.z -= 2;
+      eye.y = Math.max(eye.y, at.y + 1.8);
+      camera.clearViewOffset();
+      controls.target.copy(at);
+      camera.position.copy(eye);
+      controls.update();
+      redraw = true;
+      const delta = camera.position.clone().sub(at);
+      delta.setLength(Math.max(7, delta.length() * 1.34));
+      fly(at, delta, reduced);
+    },
+    cinematic:
+      typeof createCoveLens === 'function' && typeof createPixels === 'function'
+        ? ($, free, motion, plain, level, anchor) => {
+            flight = null;
+            controls.enabled = false;
+            path.visible = ring.visible = pair.visible = false;
+            if (crew) crew.root.visible = false;
+            animals.visible = true;
+            lake.reconstruction(true);
+            lake.uniforms.contours.value = 0;
+            function release() {
+              visitor = null;
+              container.append(renderer.domElement);
+              renderer.domElement.style.filter = '';
+              if (!alive) return;
+              controls.enabled = !first;
+              resize();
+              seek(t);
+              tint();
+            }
+            try {
+              const view = createCoveLens({
+                $,
+                scene,
+                grid,
+                marks,
+                renderer,
+                lake,
+                drive,
+                scenery,
+                wreck,
+                ambient,
+                sun,
+                torch,
+                crew,
+                free,
+                reduced: motion,
+                plain,
+                pool: level,
+                anchor,
+                release,
+              });
+              visitor = view.render;
+              return view;
+            } catch (e) {
+              release();
+              console.warn('Using the text guide', e);
+              return null;
+            }
+          }
+        : null,
     portrait(canvas, wink) {
       crew?.portrait(canvas, wink);
     },
@@ -9332,12 +11144,6 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       flags.wall = false;
       flags.detail = null;
       $('play').hidden = false;
-      if (guided) {
-        guided = false;
-        show('story', false);
-        document.querySelector('.hero').hidden = false;
-        show('places', true);
-      }
       pause();
       if (diver) perspective(false);
     }
@@ -9355,7 +11161,6 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   const version = $('edition-label').textContent;
   function modal(title) {
     show('testing', false);
-    $('feedback').open = false;
     pause();
     const box = $('modal');
     $('title').textContent = title;
@@ -9374,19 +11179,6 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     return $('content');
   }
   click('close', () => $('modal').close());
-  // Keep a tester's note for this page only. Never infer a report from
-  // the active outing, private worksheet, device or current link.
-  $('thoughts').oninput = () => {
-    changed();
-    $('save-feedback').disabled = !$('thoughts').value.trim();
-    $('saved-feedback').textContent = '';
-  };
-  click('save-feedback', () => {
-    const text = $('thoughts').value.trim();
-    if (!text) return;
-    download('juniper-feedback', 'Juniper Breaks · ' + version + '\n\n' + text);
-    $('saved-feedback').textContent = 'Look for juniper-feedback.txt in Downloads. Nothing was sent.';
-  });
   function help() {
     const dest = modal('Site info · ' + version);
     show('testing', true);
@@ -9997,6 +11789,8 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   function copyNotice(message = earlierNotice) {
     const pending = session.pending;
     $('copyLink').disabled = !!pending;
+    $('send-view').disabled = !!pending;
+    $('send-view').textContent = pending ? 'Copying invitation…' : 'Share a view';
     $('copy-state').textContent = pending
       ? 'Copy in progress. Wait before copying another link.\n' + activeHeading(pending)
       : message;
@@ -10228,6 +12022,12 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   function updateStoryteller() {
     const canceled = session.active?.edition.status === 'Canceled';
     const enabled = storyteller && !canceled;
+    if (canceled) {
+      show('story', false);
+      show('journal', false);
+      document.querySelector('.hero').hidden = false;
+      show('places', true);
+    }
     document.body.classList.toggle('with-bubbles', enabled);
     for (const node of all('.teller')) node.hidden = !enabled;
     for (const node of all('.plain-guide')) node.hidden = enabled;
@@ -10239,12 +12039,19 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
           : enabled
             ? 'Explore with Bubbles'
             : 'Take the guided tour';
-    show('finish', finished && !canceled && !bookmark);
+    if (!canTour) {
+      $('intro').textContent = 'The adventure couldn’t load. You can still explore the map.';
+      $('send-view').hidden = true;
+    }
+
+    show('walk', canTour && !canceled);
+    show('next', canTour && !canceled);
+    show('swim', canTour && !!scene?.cinematic && !canceled);
     if (canceled) {
       bookmark = null;
       finished = false;
       $('intro').textContent = greeting;
-      if (guided) explore(-1);
+      adventure.exit();
       pause();
       show('player', false);
     }
@@ -10253,7 +12060,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     flags.characters = enabled && document.body.dataset.mode === 'explore';
     if (!flags.characters && following) {
       pause();
-      perspective(guided);
+      perspective(false);
     }
     show('solo', !!scene);
     show('crew-view', !!scene?.hasCrew && flags.characters);
@@ -10382,6 +12189,9 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     }
   };
   function incoming() {
+    adventure.exit();
+    direct = null;
+    if (readyToEnter) loaded(100);
     pause();
     resetTransfer();
     journey?.exit();
@@ -10395,6 +12205,15 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     try {
       history.replaceState(null, '', location.pathname + (legacy ? '' : location.search));
     } catch {}
+    const view = !legacy && canTour && CoveLink.parse(raw);
+    if (view) {
+      if (session.active?.edition.status === 'Canceled' || $('cards').open || $('modal').open) return;
+      direct = view;
+      show('link-error', false);
+      if (readyToEnter) loaded(100);
+      if (!welcome.open) openView();
+      return;
+    }
     if ($('cards').open) return coverCards(() => reviewLink(raw, legacy));
     reviewLink(raw, legacy);
   }
@@ -10436,7 +12255,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       el('div', Outing.reminder, panel, 'fine');
       if (next.status === 'Canceled') {
         show('limits', false);
-        $('enter').textContent = 'Close notice';
+        $('load-label').textContent = 'Close notice';
       }
       $('arrival').className = next.status === 'Canceled' ? 'notice' : 'paper';
       show('arrival', true);
@@ -10502,7 +12321,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     $('progress').setAttribute('aria-valuetext', chapter + ' · ' + Math.round(t * 100) + '%');
     $('cursor').setAttribute('x1', 1 + 498 * t);
     $('cursor').setAttribute('x2', 1 + 498 * t);
-    if (guided && bookmark && bookmark.at !== undefined) bookmark.at = t;
+
     scene?.seek(t);
   }
   function pause() {
@@ -10513,7 +12332,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   }
   function tick(now) {
     if (!playing) return;
-    const end = guided ? Site.adventure[bookmark.index][5] : 1;
+    const end = 1;
     t = Math.min(end, t + Math.min(now - prior, 180) / 55000);
     prior = now;
     draw();
@@ -10523,8 +12342,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   click('play', play);
   function play() {
     if (playing) return pause();
-    if (guided && t >= Site.adventure[bookmark.index][5]) t = Site.adventure[bookmark.index][4];
-    else if (t >= 1) t = 0;
+    if (t >= 1) t = 0;
     if (!diver) perspective(true, !!scene.hasCrew && flags.characters);
     playing = true;
     prior = performance.now();
@@ -10534,17 +12352,6 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   }
   function manualSwim(at) {
     pause();
-    if (guided) {
-      const wasDetail = flags.detail;
-      flags.wall = false;
-      flags.detail = null;
-      if (wasDetail) perspective(true);
-      $('play').hidden = false;
-      guided = false;
-      show('story', false);
-      document.querySelector('.hero').hidden = false;
-      show('places', true);
-    }
     t = at;
     if (!diver) perspective(true, !!scene.hasCrew && flags.characters);
     draw();
@@ -10569,8 +12376,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   }
   click('perspective', () => {
     pause();
-    if (guided) explore(-1);
-    else perspective(!diver);
+    perspective(!diver);
   });
   click('solo', () => {
     pause();
@@ -10591,8 +12397,9 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   let journal, journey;
   let finished = false;
   const greeting = $('intro').textContent;
-  let guided = false,
-    bookmark = null;
+  let bookmark = null,
+    direct = null,
+    readyToEnter = false;
   function paintGuide() {
     const face = $('guide-face');
     face.hidden = !scene?.hasCrew;
@@ -10603,77 +12410,92 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     $('bubble-line').textContent = line;
     paintGuide();
   }
-  function startAdventure() {
-    if (bookmark) visit(bookmark.index, true);
-    else visit(flags.characters ? 0 : 1);
+  function freeMap() {
+    document.body.classList.add('unlocked');
+    show('own', false);
+    if (!scene) show('swim', false);
   }
-  function visit(index, resume = false) {
-    const beat = Site.adventure[index];
-    if (!beat) {
-      bookmark = null;
-      finished = true;
-      $('intro').textContent = 'You’ve seen the cove! Tap a pin to look around, or try a practice briefing.';
-      $('walk').classList.replace('primary', 'outline');
-      explore(-1);
-      updateStoryteller();
-      $('finish').focus({ preventScroll: true });
-      return;
+  function daylight() {
+    if (!scene) return;
+    if (night) $('night').click();
+    if (clarity !== 0) {
+      clarity = 2;
+      $('water').click();
     }
-    const [stop, who, line, action, start, end] = beat;
-    const underwater = start !== undefined;
-    const at = resume ? bookmark.at : start;
-    finished = false;
-    $('intro').textContent = greeting;
-    $('walk').classList.replace('outline', 'primary');
-    show('finish', false);
-    flags.wall = index === 7 || index === 11;
-    flags.detail = index === 6 ? 'fish' : index === 9 ? 'truck' : null;
-    show('back', index !== Site.adventure.length - 1 && !underwater);
+  }
+  const canTour = typeof createAdventure === 'function' && typeof CoveLink !== 'undefined';
+  const adventure = !canTour
+    ? { exit() {}, loss() {} }
+    : createAdventure($, reduced, (index, saved, done, shot, free) => {
+        bookmark = saved;
+        finished = done || (free && finished);
+        daylight();
+        explore(index);
+        if (shot?.eye && !done) scene?.returnHere(shot);
+        updateStoryteller();
+        if (done) $('intro').textContent = 'See anything you want to take another look at?';
+        const button = index >= 0 ? $('next') : $('walk');
+        if (!button.hidden) button.focus({ preventScroll: true });
+      });
+  function startAdventure(free = false) {
+    if (!canTour) return;
+    if (session.active?.edition.status === 'Canceled') return;
     pause();
+    journey?.exit();
     journal?.pause();
-    show('journal', false);
-    document.querySelector('.hero').hidden = true;
-    show('places', false);
-    show('story', true);
-    guided = true;
-    bookmark = { index, at };
-    if (!underwater || !scene) focusStop(stop);
-    else {
-      selected = stop;
-      pins.forEach((p, i) => p.classList.toggle('active', i === stop));
-      t = at;
-      perspective(
-        true,
-        !!scene.hasCrew && flags.characters && flags.buddies && index !== 6 && index !== 9 && index !== 10,
-      );
-      if (t < end && !reduced.matches && !resume && !flags.detail) play();
-      if (reduced.matches && !resume) {
-        t = index === 10 ? 0.5 : end;
-        draw();
-      }
-    }
-    const place = Site.stops[stop];
-    $('step').textContent = underwater && scene ? '' : place?.[0] || 'Meet my buddy';
-    $('place').hidden = true;
-    $('storytext').textContent =
-      index === 13
-        ? 'Back at the V. Tap a landmark to explore it.'
-        : place?.[2] || 'Meet your guides for a tour of the cove.';
-    tell(who, line);
-    $('next').textContent = action;
-    $('tour-label').textContent = 'Resume adventure';
-    show('directions', stop === 0);
-    show('jump', false);
-    $('play').hidden = start === end || !!flags.detail;
-    if (underwater && !playing) $('play').setAttribute('aria-label', 'Play this scene');
-    show('previous', index > (flags.characters ? 0 : 1));
-    show('inspect', underwater && !!scene);
-    $('inspect').textContent = stop === 4 ? 'Look around the truck' : 'Look around';
-    top();
-    $('next').focus({ preventScroll: true });
+    if (document.body.dataset.mode !== 'explore') mode('explore');
+    if (diver) perspective(false);
+    if (document.body.classList.contains('full')) expand(false);
+    adventure.start(scene, bookmark, free === true, !storyteller, pool.valueAsNumber, selected);
   }
-  click('inspect', () => explore(selected));
-
+  click('own', () => {
+    explore(-1);
+    $('swim').hidden
+      ? $('places').querySelector('summary').focus()
+      : $('swim').focus({ preventScroll: true });
+  });
+  click('swim', () => startAdventure(true));
+  function openView() {
+    const view = direct;
+    direct = null;
+    if (!view || session.active?.edition.status === 'Canceled') return;
+    if (view.adventure) return startAdventure();
+    explore(view.place ?? -1);
+    if (!view.values) return;
+    if (!scene) return report('This view needs 3D. Choose a landmark below.');
+    const values = view.values;
+    daylight();
+    changePool(values[6]);
+    for (let i = 0; i < values[7]; i++) $('water').click();
+    if (values[8]) $('night').click();
+    scene.restoreView(values);
+  }
+  click('send-view', () => {
+    if (session.pending) return;
+    const dest = modal('Share a view');
+    el('p', 'Choose a link to copy. Your invitation and notes stay here.', dest);
+    const choices = el('select', '', dest);
+    choices.setAttribute('aria-label', 'View to share');
+    choices.add(new Option('Adventure', '#adventure'));
+    if (canTour && scene && !diver && document.body.dataset.mode === 'explore') {
+      const view = scene.view();
+      if (CoveLink.parse(view)) choices.add(new Option('Current map view', view));
+    }
+    Site.stops.forEach(([name], i) => choices.add(new Option(name, '#place-' + i)));
+    const link = el('input', '', dest);
+    link.readOnly = true;
+    link.setAttribute('aria-label', 'Public view link');
+    const base =
+      location.protocol === 'https:'
+        ? location.origin + location.pathname.replace(/(?:offline|index)\.html$/, '')
+        : 'https://xasmodeanx.github.io/diveplanner-beta/';
+    choices.onchange = () => {
+      link.value = base + choices.value;
+      link.select();
+    };
+    link.onclick = () => link.select();
+    choices.onchange();
+  });
   function focusStop(index) {
     flags.wall = false;
     flags.detail = null;
@@ -10688,7 +12510,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     else scene?.overview();
   }
   function explore(index) {
-    guided = false;
+    freeMap();
     $('play').hidden = false;
     show('back', true);
     journal?.pause();
@@ -10742,8 +12564,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     perspective(true);
     top();
   });
-  click('next', () => (guided ? visit(bookmark.index + 1) : startAdventure()));
-  click('previous', () => visit(bookmark.index - 1));
+  click('next', startAdventure);
   click('overview', () => {
     pause();
     if (document.body.dataset.mode === 'explore') explore(-1);
@@ -10757,14 +12578,14 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   });
   click('night', () => {
     night = !night;
-    scene.lighting(night);
+    scene?.lighting(night);
     $('night').setAttribute('aria-pressed', night);
     icon($('night'), night ? 'Sun' : 'Moon');
   });
   click('water', () => {
     clarity = (clarity + 1) % 3;
     $('water').lastElementChild.textContent = ['Clear water', 'Lake water', 'Cutaway'][clarity];
-    scene.water(clarity);
+    scene?.water(clarity);
   });
   click('closer', () => scene.zoom(0.8));
   click('farther', () => scene.zoom(1.25));
@@ -10822,17 +12643,45 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   draw();
   function loaded(percent) {
     if (!$('loading')) return;
+    const firstReady = !readyToEnter;
+    if (readyToEnter && percent < 100) return;
+    readyToEnter = percent === 100;
+    $('enter').disabled = !readyToEnter;
+    if (
+      firstReady &&
+      readyToEnter &&
+      welcome.open &&
+      [welcome, document.body].includes(document.activeElement)
+    )
+      $('enter').focus({ preventScroll: true });
+    $('load-label').textContent = readyToEnter
+      ? session.active?.edition.status === 'Canceled'
+        ? 'Close notice'
+        : direct?.adventure
+          ? 'Start adventure →'
+          : direct
+            ? 'Open view →'
+            : scene
+              ? 'Explore the site →'
+              : 'Open text guide →'
+      : percent < 45
+        ? 'Loading the lake…'
+        : percent < 75
+          ? 'Building the shoreline…'
+          : 'Bringing the cove to life…';
     $('loading').style.width = percent + '%';
     $('loading').classList.toggle('complete', percent === 100);
   }
   function unavailable() {
-    loaded(100);
+    adventure.loss();
     journey?.exit();
     show('trip-open', false);
     pause();
     expand(false);
     document.body.classList.remove('ready');
     scene = null;
+    loaded(100);
+    show('swim', false);
     following = false;
     show('solo', false);
     show('crew-view', false);
@@ -10869,10 +12718,11 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     );
   }
   async function start() {
-    const timer = setTimeout(
-      () => ($('scene-status').textContent = 'Still loading the scene. Your guide and plan are available.'),
-      8000,
-    );
+    const timer = setTimeout(() => {
+      if (readyToEnter) return;
+      loaded(100);
+      if (!scene && !session.active) $('load-label').textContent = 'Open guide while 3D loads →';
+    }, 6000);
     try {
       loaded(15);
       if (typeof THREE === 'undefined') await script('vendor/three.min.js');
@@ -10889,7 +12739,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
                 ? script('src/' + name + '.js')
                 : import('./' + name + '.js'));
             } catch (error) {
-              if (name !== 'crew' && name !== 'journey') throw error;
+              if (!['crew', 'journey', 'lens'].includes(name)) throw error;
               // The original plain swimmers still work without the character art.
             }
           }),
@@ -10904,8 +12754,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       document.body.classList.add('ready');
       $('map').addEventListener('painted', () => loaded(100), { once: true });
       updateStoryteller();
-      if (guided) visit(bookmark.index, true);
-      else {
+      {
         if (selected >= 0) scene.focus(selected);
         show('jump', selected > 0);
       }
@@ -10913,7 +12762,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       unavailable();
       console.warn('Scene unavailable', e);
     } finally {
-      clearTimeout(timer);
+      if (readyToEnter) clearTimeout(timer);
     }
   }
   document.body.classList.add('interactive');
@@ -10925,9 +12774,14 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     welcome.showModal();
   }
   if (earlyNote) changed();
-  click('enter', () =>
-    setTimeout(() => document.querySelector('nav button').focus({ preventScroll: true }), 0),
-  );
+  welcome.oncancel = (e) => {
+    if (!readyToEnter) e.preventDefault();
+  };
+  welcome.addEventListener('close', () => {
+    if (!welcome.open && direct) openView();
+    else if (!welcome.open && !document.querySelector('dialog[open]'))
+      document.querySelector('nav button').focus({ preventScroll: true });
+  });
   window.addEventListener('hashchange', incoming);
   mode(earlyNote ? 'brief' : 'explore');
   if (earlyNote) earlyNote.focus();

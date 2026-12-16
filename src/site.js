@@ -77,7 +77,7 @@ const Site = (() => {
       'The rocky point east of the V rises above the water.',
       'bluff',
       'Mountain',
-      'See the cliff jumpers on the point? That’s the landmark I remember from the water.',
+      'See the folks waving on the point? That’s the landmark I remember from the water.',
     ],
     [
       'Rock garden',
@@ -104,50 +104,6 @@ const Site = (() => {
       'See the ledges? We’re looking at the underwater side of the point.',
     ],
   ];
-  // A spoken beat, a map stop and (only underwater) a span of the shared swim.
-  // Readers set the pace. Free inspection never advances this bookmark.
-  const adventure = [
-    [-1, 'Wink', 'Hey, I’m Wink! Did he tell you about the truck yet?', 'Meet at the bend'],
-    [0, 'Bubbles', 'I was getting to that! See the cars on the bend?', 'Find the V'],
-    [1, 'Wink', 'There’s the V. Now look at the point sticking out on the right.', 'See the cliff'],
-    [
-      2,
-      'Bubbles',
-      'That’s where the cliff jumpers hang out. Want to see what’s under those ripples?',
-      'Dive in',
-    ],
-    [
-      5,
-      'Wink',
-      'We’re underwater! Try Lake water for a taste of Pueblo on a murky day.',
-      'Swim to the rocks',
-      0,
-      0.165,
-    ],
-    [3, 'Wink', 'Slow down a second. That shadow has whiskers!', 'Find the catfish', 0.165, 0.2],
-    [3, 'Bubbles', 'I thought that was a rock.', 'Keep swimming', 0.2, 0.2],
-    [
-      5,
-      'Wink',
-      'That’s why I love Pueblo. Slow down and you see more. Look up at the East wall!',
-      'Look for the truck',
-      0.2,
-      0.282,
-    ],
-    [4, 'Bubbles', 'Look ahead. See those wheels?', 'Take a closer look', 0.282, 0.36],
-    [
-      4,
-      'Wink',
-      'There she is! The pickup’s upside down with the trailer folded over the top.',
-      'Circle the truck',
-      0.36,
-      0.36,
-    ],
-    [4, 'Bubbles', 'My favorite part is seeing it from the other side.', 'Head back', 0.36, 0.64],
-    [5, 'Bubbles', 'There’s our wall again. Recognize those ledges?', 'Back to the V', 0.64, 0.718],
-    [1, 'Wink', 'Look up. The water’s getting lighter.', 'Surface', 0.718, 1],
-    [1, 'Bubbles', 'Right back at the V. See you at the lake!', 'Explore on my own'],
-  ];
   const chapters = [
     [0, 'The V'],
     [0.085, 'Below the surface'],
@@ -166,6 +122,6 @@ const Site = (() => {
     if (!Number.isFinite(feet)) return 1;
     return Math.pow(1 - Math.min(60, Math.max(0, feet)) / 60, 1.25);
   }
-  return { level, wreck, position, facing, adventure, stops, chapter, knots, daylight };
+  return { level, wreck, position, facing, stops, chapter, knots, daylight };
 })();
 if (typeof module !== 'undefined') module.exports = Site;

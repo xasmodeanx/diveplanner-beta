@@ -158,13 +158,14 @@ void main(){
     float shadow=(1.-smoothstep(0.,3.2,length(box)));
     color*=1.-.61*shadow*showTruck;
     if(fade>.05){
-      float fog=1.-exp(-dist*.045);
+      float fog=smoothstep(2.,14.,dist);
       color=mix(color,vec3(.106,.345,.283),fog*natural*fade);
       vec3 distanceTint=mix(vec3(.208,.526,.592),vec3(.20,.386,.33),natural);
       color=mix(color,distanceTint,smoothstep(38.,112.,dist)*fade);
     }
   }
   vec3 lit=illuminate(color,pos);
+  lit=mix(lit,vec3(.095,.265,.22),natural*fade*smoothstep(5.,16.,dist));
   if(fade>.99){
     // Soften the edge of the finite survey as the diver looks downhill.
     vec3 farColor=mix(vec3(.208,.526,.592),vec3(.20,.386,.33),natural);

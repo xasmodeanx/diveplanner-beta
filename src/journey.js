@@ -212,12 +212,12 @@ globalThis.visitShots = function visitShots(marks, grid, y) {
       [-153, y - 5, -7],
     ],
     [
-      [-87, 32, 48],
-      [-90, 29, 37],
+      [-87, grid.surface(-90, 34) + 4, 41],
+      [-90, grid.surface(-90, 34) + 0.25, 34],
     ],
     [
-      [-89, 30, 41],
-      [-90, 29, 37],
+      [-89, grid.surface(-90, 34) + 1.5, 37],
+      [-90, grid.surface(-90, 34) + 0.25, 34],
     ],
     [
       [

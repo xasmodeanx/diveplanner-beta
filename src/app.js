@@ -107,12 +107,6 @@
       flags.wall = false;
       flags.detail = null;
       $('play').hidden = false;
-      if (guided) {
-        guided = false;
-        show('story', false);
-        document.querySelector('.hero').hidden = false;
-        show('places', true);
-      }
       pause();
       if (diver) perspective(false);
     }
@@ -130,7 +124,6 @@
   const version = $('edition-label').textContent;
   function modal(title) {
     show('testing', false);
-    $('feedback').open = false;
     pause();
     const box = $('modal');
     $('title').textContent = title;
@@ -149,19 +142,6 @@
     return $('content');
   }
   click('close', () => $('modal').close());
-  // Keep a tester's note for this page only. Never infer a report from
-  // the active outing, private worksheet, device or current link.
-  $('thoughts').oninput = () => {
-    changed();
-    $('save-feedback').disabled = !$('thoughts').value.trim();
-    $('saved-feedback').textContent = '';
-  };
-  click('save-feedback', () => {
-    const text = $('thoughts').value.trim();
-    if (!text) return;
-    download('juniper-feedback', 'Juniper Breaks · ' + version + '\n\n' + text);
-    $('saved-feedback').textContent = 'Look for juniper-feedback.txt in Downloads. Nothing was sent.';
-  });
   function help() {
     const dest = modal('Site info · ' + version);
     show('testing', true);
@@ -772,6 +752,8 @@
   function copyNotice(message = earlierNotice) {
     const pending = session.pending;
     $('copyLink').disabled = !!pending;
+    $('send-view').disabled = !!pending;
+    $('send-view').textContent = pending ? 'Copying invitation…' : 'Share a view';
     $('copy-state').textContent = pending
       ? 'Copy in progress. Wait before copying another link.\n' + activeHeading(pending)
       : message;
@@ -1003,6 +985,12 @@
   function updateStoryteller() {
     const canceled = session.active?.edition.status === 'Canceled';
     const enabled = storyteller && !canceled;
+    if (canceled) {
+      show('story', false);
+      show('journal', false);
+      document.querySelector('.hero').hidden = false;
+      show('places', true);
+    }
     document.body.classList.toggle('with-bubbles', enabled);
     for (const node of all('.teller')) node.hidden = !enabled;
     for (const node of all('.plain-guide')) node.hidden = enabled;
@@ -1014,12 +1002,19 @@
           : enabled
             ? 'Explore with Bubbles'
             : 'Take the guided tour';
-    show('finish', finished && !canceled && !bookmark);
+    if (!canTour) {
+      $('intro').textContent = 'The adventure couldn’t load. You can still explore the map.';
+      $('send-view').hidden = true;
+    }
+
+    show('walk', canTour && !canceled);
+    show('next', canTour && !canceled);
+    show('swim', canTour && !!scene?.cinematic && !canceled);
     if (canceled) {
       bookmark = null;
       finished = false;
       $('intro').textContent = greeting;
-      if (guided) explore(-1);
+      adventure.exit();
       pause();
       show('player', false);
     }
@@ -1028,7 +1023,7 @@
     flags.characters = enabled && document.body.dataset.mode === 'explore';
     if (!flags.characters && following) {
       pause();
-      perspective(guided);
+      perspective(false);
     }
     show('solo', !!scene);
     show('crew-view', !!scene?.hasCrew && flags.characters);
@@ -1157,6 +1152,9 @@
     }
   };
   function incoming() {
+    adventure.exit();
+    direct = null;
+    if (readyToEnter) loaded(100);
     pause();
     resetTransfer();
     journey?.exit();
@@ -1170,6 +1168,15 @@
     try {
       history.replaceState(null, '', location.pathname + (legacy ? '' : location.search));
     } catch {}
+    const view = !legacy && canTour && CoveLink.parse(raw);
+    if (view) {
+      if (session.active?.edition.status === 'Canceled' || $('cards').open || $('modal').open) return;
+      direct = view;
+      show('link-error', false);
+      if (readyToEnter) loaded(100);
+      if (!welcome.open) openView();
+      return;
+    }
     if ($('cards').open) return coverCards(() => reviewLink(raw, legacy));
     reviewLink(raw, legacy);
   }
@@ -1211,7 +1218,7 @@
       el('div', Outing.reminder, panel, 'fine');
       if (next.status === 'Canceled') {
         show('limits', false);
-        $('enter').textContent = 'Close notice';
+        $('load-label').textContent = 'Close notice';
       }
       $('arrival').className = next.status === 'Canceled' ? 'notice' : 'paper';
       show('arrival', true);
@@ -1277,7 +1284,7 @@
     $('progress').setAttribute('aria-valuetext', chapter + ' · ' + Math.round(t * 100) + '%');
     $('cursor').setAttribute('x1', 1 + 498 * t);
     $('cursor').setAttribute('x2', 1 + 498 * t);
-    if (guided && bookmark && bookmark.at !== undefined) bookmark.at = t;
+
     scene?.seek(t);
   }
   function pause() {
@@ -1288,7 +1295,7 @@
   }
   function tick(now) {
     if (!playing) return;
-    const end = guided ? Site.adventure[bookmark.index][5] : 1;
+    const end = 1;
     t = Math.min(end, t + Math.min(now - prior, 180) / 55000);
     prior = now;
     draw();
@@ -1298,8 +1305,7 @@
   click('play', play);
   function play() {
     if (playing) return pause();
-    if (guided && t >= Site.adventure[bookmark.index][5]) t = Site.adventure[bookmark.index][4];
-    else if (t >= 1) t = 0;
+    if (t >= 1) t = 0;
     if (!diver) perspective(true, !!scene.hasCrew && flags.characters);
     playing = true;
     prior = performance.now();
@@ -1309,17 +1315,6 @@
   }
   function manualSwim(at) {
     pause();
-    if (guided) {
-      const wasDetail = flags.detail;
-      flags.wall = false;
-      flags.detail = null;
-      if (wasDetail) perspective(true);
-      $('play').hidden = false;
-      guided = false;
-      show('story', false);
-      document.querySelector('.hero').hidden = false;
-      show('places', true);
-    }
     t = at;
     if (!diver) perspective(true, !!scene.hasCrew && flags.characters);
     draw();
@@ -1344,8 +1339,7 @@
   }
   click('perspective', () => {
     pause();
-    if (guided) explore(-1);
-    else perspective(!diver);
+    perspective(!diver);
   });
   click('solo', () => {
     pause();
@@ -1366,8 +1360,9 @@
   let journal, journey;
   let finished = false;
   const greeting = $('intro').textContent;
-  let guided = false,
-    bookmark = null;
+  let bookmark = null,
+    direct = null,
+    readyToEnter = false;
   function paintGuide() {
     const face = $('guide-face');
     face.hidden = !scene?.hasCrew;
@@ -1378,77 +1373,92 @@
     $('bubble-line').textContent = line;
     paintGuide();
   }
-  function startAdventure() {
-    if (bookmark) visit(bookmark.index, true);
-    else visit(flags.characters ? 0 : 1);
+  function freeMap() {
+    document.body.classList.add('unlocked');
+    show('own', false);
+    if (!scene) show('swim', false);
   }
-  function visit(index, resume = false) {
-    const beat = Site.adventure[index];
-    if (!beat) {
-      bookmark = null;
-      finished = true;
-      $('intro').textContent = 'You’ve seen the cove! Tap a pin to look around, or try a practice briefing.';
-      $('walk').classList.replace('primary', 'outline');
-      explore(-1);
-      updateStoryteller();
-      $('finish').focus({ preventScroll: true });
-      return;
+  function daylight() {
+    if (!scene) return;
+    if (night) $('night').click();
+    if (clarity !== 0) {
+      clarity = 2;
+      $('water').click();
     }
-    const [stop, who, line, action, start, end] = beat;
-    const underwater = start !== undefined;
-    const at = resume ? bookmark.at : start;
-    finished = false;
-    $('intro').textContent = greeting;
-    $('walk').classList.replace('outline', 'primary');
-    show('finish', false);
-    flags.wall = index === 7 || index === 11;
-    flags.detail = index === 6 ? 'fish' : index === 9 ? 'truck' : null;
-    show('back', index !== Site.adventure.length - 1 && !underwater);
+  }
+  const canTour = typeof createAdventure === 'function' && typeof CoveLink !== 'undefined';
+  const adventure = !canTour
+    ? { exit() {}, loss() {} }
+    : createAdventure($, reduced, (index, saved, done, shot, free) => {
+        bookmark = saved;
+        finished = done || (free && finished);
+        daylight();
+        explore(index);
+        if (shot?.eye && !done) scene?.returnHere(shot);
+        updateStoryteller();
+        if (done) $('intro').textContent = 'See anything you want to take another look at?';
+        const button = index >= 0 ? $('next') : $('walk');
+        if (!button.hidden) button.focus({ preventScroll: true });
+      });
+  function startAdventure(free = false) {
+    if (!canTour) return;
+    if (session.active?.edition.status === 'Canceled') return;
     pause();
+    journey?.exit();
     journal?.pause();
-    show('journal', false);
-    document.querySelector('.hero').hidden = true;
-    show('places', false);
-    show('story', true);
-    guided = true;
-    bookmark = { index, at };
-    if (!underwater || !scene) focusStop(stop);
-    else {
-      selected = stop;
-      pins.forEach((p, i) => p.classList.toggle('active', i === stop));
-      t = at;
-      perspective(
-        true,
-        !!scene.hasCrew && flags.characters && flags.buddies && index !== 6 && index !== 9 && index !== 10,
-      );
-      if (t < end && !reduced.matches && !resume && !flags.detail) play();
-      if (reduced.matches && !resume) {
-        t = index === 10 ? 0.5 : end;
-        draw();
-      }
-    }
-    const place = Site.stops[stop];
-    $('step').textContent = underwater && scene ? '' : place?.[0] || 'Meet my buddy';
-    $('place').hidden = true;
-    $('storytext').textContent =
-      index === 13
-        ? 'Back at the V. Tap a landmark to explore it.'
-        : place?.[2] || 'Meet your guides for a tour of the cove.';
-    tell(who, line);
-    $('next').textContent = action;
-    $('tour-label').textContent = 'Resume adventure';
-    show('directions', stop === 0);
-    show('jump', false);
-    $('play').hidden = start === end || !!flags.detail;
-    if (underwater && !playing) $('play').setAttribute('aria-label', 'Play this scene');
-    show('previous', index > (flags.characters ? 0 : 1));
-    show('inspect', underwater && !!scene);
-    $('inspect').textContent = stop === 4 ? 'Look around the truck' : 'Look around';
-    top();
-    $('next').focus({ preventScroll: true });
+    if (document.body.dataset.mode !== 'explore') mode('explore');
+    if (diver) perspective(false);
+    if (document.body.classList.contains('full')) expand(false);
+    adventure.start(scene, bookmark, free === true, !storyteller, pool.valueAsNumber, selected);
   }
-  click('inspect', () => explore(selected));
-
+  click('own', () => {
+    explore(-1);
+    $('swim').hidden
+      ? $('places').querySelector('summary').focus()
+      : $('swim').focus({ preventScroll: true });
+  });
+  click('swim', () => startAdventure(true));
+  function openView() {
+    const view = direct;
+    direct = null;
+    if (!view || session.active?.edition.status === 'Canceled') return;
+    if (view.adventure) return startAdventure();
+    explore(view.place ?? -1);
+    if (!view.values) return;
+    if (!scene) return report('This view needs 3D. Choose a landmark below.');
+    const values = view.values;
+    daylight();
+    changePool(values[6]);
+    for (let i = 0; i < values[7]; i++) $('water').click();
+    if (values[8]) $('night').click();
+    scene.restoreView(values);
+  }
+  click('send-view', () => {
+    if (session.pending) return;
+    const dest = modal('Share a view');
+    el('p', 'Choose a link to copy. Your invitation and notes stay here.', dest);
+    const choices = el('select', '', dest);
+    choices.setAttribute('aria-label', 'View to share');
+    choices.add(new Option('Adventure', '#adventure'));
+    if (canTour && scene && !diver && document.body.dataset.mode === 'explore') {
+      const view = scene.view();
+      if (CoveLink.parse(view)) choices.add(new Option('Current map view', view));
+    }
+    Site.stops.forEach(([name], i) => choices.add(new Option(name, '#place-' + i)));
+    const link = el('input', '', dest);
+    link.readOnly = true;
+    link.setAttribute('aria-label', 'Public view link');
+    const base =
+      location.protocol === 'https:'
+        ? location.origin + location.pathname.replace(/(?:offline|index)\.html$/, '')
+        : 'https://xasmodeanx.github.io/diveplanner-beta/';
+    choices.onchange = () => {
+      link.value = base + choices.value;
+      link.select();
+    };
+    link.onclick = () => link.select();
+    choices.onchange();
+  });
   function focusStop(index) {
     flags.wall = false;
     flags.detail = null;
@@ -1463,7 +1473,7 @@
     else scene?.overview();
   }
   function explore(index) {
-    guided = false;
+    freeMap();
     $('play').hidden = false;
     show('back', true);
     journal?.pause();
@@ -1517,8 +1527,7 @@
     perspective(true);
     top();
   });
-  click('next', () => (guided ? visit(bookmark.index + 1) : startAdventure()));
-  click('previous', () => visit(bookmark.index - 1));
+  click('next', startAdventure);
   click('overview', () => {
     pause();
     if (document.body.dataset.mode === 'explore') explore(-1);
@@ -1532,14 +1541,14 @@
   });
   click('night', () => {
     night = !night;
-    scene.lighting(night);
+    scene?.lighting(night);
     $('night').setAttribute('aria-pressed', night);
     icon($('night'), night ? 'Sun' : 'Moon');
   });
   click('water', () => {
     clarity = (clarity + 1) % 3;
     $('water').lastElementChild.textContent = ['Clear water', 'Lake water', 'Cutaway'][clarity];
-    scene.water(clarity);
+    scene?.water(clarity);
   });
   click('closer', () => scene.zoom(0.8));
   click('farther', () => scene.zoom(1.25));
@@ -1597,17 +1606,45 @@
   draw();
   function loaded(percent) {
     if (!$('loading')) return;
+    const firstReady = !readyToEnter;
+    if (readyToEnter && percent < 100) return;
+    readyToEnter = percent === 100;
+    $('enter').disabled = !readyToEnter;
+    if (
+      firstReady &&
+      readyToEnter &&
+      welcome.open &&
+      [welcome, document.body].includes(document.activeElement)
+    )
+      $('enter').focus({ preventScroll: true });
+    $('load-label').textContent = readyToEnter
+      ? session.active?.edition.status === 'Canceled'
+        ? 'Close notice'
+        : direct?.adventure
+          ? 'Start adventure →'
+          : direct
+            ? 'Open view →'
+            : scene
+              ? 'Explore the site →'
+              : 'Open text guide →'
+      : percent < 45
+        ? 'Loading the lake…'
+        : percent < 75
+          ? 'Building the shoreline…'
+          : 'Bringing the cove to life…';
     $('loading').style.width = percent + '%';
     $('loading').classList.toggle('complete', percent === 100);
   }
   function unavailable() {
-    loaded(100);
+    adventure.loss();
     journey?.exit();
     show('trip-open', false);
     pause();
     expand(false);
     document.body.classList.remove('ready');
     scene = null;
+    loaded(100);
+    show('swim', false);
     following = false;
     show('solo', false);
     show('crew-view', false);
@@ -1644,10 +1681,11 @@
     );
   }
   async function start() {
-    const timer = setTimeout(
-      () => ($('scene-status').textContent = 'Still loading the scene. Your guide and plan are available.'),
-      8000,
-    );
+    const timer = setTimeout(() => {
+      if (readyToEnter) return;
+      loaded(100);
+      if (!scene && !session.active) $('load-label').textContent = 'Open guide while 3D loads →';
+    }, 6000);
     try {
       loaded(15);
       if (typeof THREE === 'undefined') await script('vendor/three.min.js');
@@ -1664,7 +1702,7 @@
                 ? script('src/' + name + '.js')
                 : import('./' + name + '.js'));
             } catch (error) {
-              if (name !== 'crew' && name !== 'journey') throw error;
+              if (!['crew', 'journey', 'lens'].includes(name)) throw error;
               // The original plain swimmers still work without the character art.
             }
           }),
@@ -1679,8 +1717,7 @@
       document.body.classList.add('ready');
       $('map').addEventListener('painted', () => loaded(100), { once: true });
       updateStoryteller();
-      if (guided) visit(bookmark.index, true);
-      else {
+      {
         if (selected >= 0) scene.focus(selected);
         show('jump', selected > 0);
       }
@@ -1688,7 +1725,7 @@
       unavailable();
       console.warn('Scene unavailable', e);
     } finally {
-      clearTimeout(timer);
+      if (readyToEnter) clearTimeout(timer);
     }
   }
   document.body.classList.add('interactive');
@@ -1700,9 +1737,14 @@
     welcome.showModal();
   }
   if (earlyNote) changed();
-  click('enter', () =>
-    setTimeout(() => document.querySelector('nav button').focus({ preventScroll: true }), 0),
-  );
+  welcome.oncancel = (e) => {
+    if (!readyToEnter) e.preventDefault();
+  };
+  welcome.addEventListener('close', () => {
+    if (!welcome.open && direct) openView();
+    else if (!welcome.open && !document.querySelector('dialog[open]'))
+      document.querySelector('nav button').focus({ preventScroll: true });
+  });
   window.addEventListener('hashchange', incoming);
   mode(earlyNote ? 'brief' : 'explore');
   if (earlyNote) earlyNote.focus();

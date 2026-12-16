@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<title>Juniper Breaks · Beta 2 · Lake Pueblo</title>
+<title>Juniper Breaks · Beta 3 · Lake Pueblo</title>
 <link rel="icon" href="assets/flag.svg">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -23,25 +23,33 @@
 <dialog open id="welcome" aria-labelledby="welcome-title">
   <img class="panorama" src="assets/lake.svg" alt="Illustration of a boat flying the diver down flag between the bluffs at Lake Pueblo">
   <div class="pad">
-    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 2</span></small>
+    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 3</span></small>
     <h1 id="welcome-title">Juniper Breaks</h1>
-    <p id="trial-note">Practice only. Use fictional details. Don’t use this guide to plan or navigate a real dive.</p>
     <div id="hello">
-      <p class="plain-guide">Before you meet your guide, follow the bluff underwater and see if you can spot the upside-down pickup.</p>
+      <p class="plain-guide">Take a look around the cove before you meet your guide.</p>
       <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Hey, I’m Bubbles!</strong>Coming diving with us? I’ve got a favorite spot to show you before we meet at the lake.</span></p>
     </div>
     <div id="arrival" hidden></div>
     <div id="pending">Waiting for the guide to load. No invitation has opened yet.</div>
     <div class="notice" id="link-error" hidden role="alert"></div>
-    <details id="limits" open>
-      <summary>Before you explore</summary>
-      <p>The sunken truck’s location is approximate. The swim and visibility are examples. Feedback is under Settings.</p>
-    </details>
-    <form method="dialog"><button class="primary wide" id="enter" autofocus><i id="loading" aria-hidden="true"></i>Explore the site <span data-i="ArrowRight"></span></button></form>
-  </div>
+    <p id="limits" class="fine">This is a site preview. Landmarks are approximate and conditions change. Your guide will brief you at the lake.</p>
+    <form method="dialog"><button class="primary wide" id="enter" autofocus><i id="loading" aria-hidden="true"></i><span id="load-label" role="status">Explore the site</span></button></form>
+    </div>
 </dialog>
+<script>
+  // Preserve the native form offline even when a core script never arrives.
+  const gate = document.getElementById('enter');
+  gate.disabled = true;
+  document.getElementById('load-label').textContent = 'Opening the guide…';
+  setTimeout(() => {
+    if (!document.body.classList.contains('interactive')) {
+      gate.disabled = false;
+      document.getElementById('load-label').textContent = 'Open notes';
+    }
+  }, 4000);
+</script>
 <header>
-  <button class="brand" data-tab="explore" aria-label="Juniper Breaks home"><img src="assets/flag.svg" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 2</small></span></button>
+  <button class="brand" data-tab="explore" aria-label="Juniper Breaks home"><img src="assets/flag.svg" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 3</small></span></button>
   <nav aria-label="Workspace">
     <button data-tab="explore" aria-pressed="true"><span data-i="Compass"></span>Explore</button>
     <button data-tab="plan" aria-pressed="false"><span data-i="Map"></span>Plan</button>
@@ -56,7 +64,13 @@
         </details>
         <button class="text" id="codes">MySSI codes</button>
         <button class="text" id="offline-link">Open saved invitation</button>
-        <button id="help" class="text">Site info &amp; feedback</button>
+        <button id="help" class="text">Site info</button>
+        <button class="text" id="send-view">Share a view</button>
+        <details id="mix"><summary>Adventure sound</summary>
+          <label><input type="checkbox" id="listen"> Sound on</label>
+          <label>Music <input id="music-volume" type="range" min="0" max="100" value="15"></label>
+          <label>Effects <input id="fx-volume" type="range" min="0" max="100" value="20"></label>
+        </details>
         <button id="theme" class="text" aria-label="Use light theme">Use light theme</button>
         <button class="text storyteller-switch" hidden>Hide Bubbles</button>
       </div>
@@ -69,10 +83,11 @@
   <aside aria-label="Dive guide">
     <section id="explore">
       <div class="hero">
-        <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Bubbles</strong><span id="intro">See that little V in the shore? That’s where our adventure starts. First, meet my buddy!</span></span></p>
-        <button id="finish" class="primary wide" data-tab="brief" hidden>Open briefing</button>
-        <p class="plain-guide">Tap a pin to look around or take the guided tour.</p>
+        <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Bubbles</strong><span id="intro">See that little V in the shore? That’s where our adventure starts. Want to meet my buddy?</span></span></p>
+        <p class="plain-guide">Choose a guided adventure or explore the cove.</p>
         <button class="primary wide" id="walk"><span data-i="Footprints"></span><span id="tour-label">Take the guided tour</span> <span data-i="ArrowRight"></span></button>
+        <button id="own" class="outline wide">Explore on my own</button>
+        <button id="swim" class="primary wide" hidden>Free swim</button>
         <details id="extras"><summary>More to discover</summary>
         <div id="books" class="row" hidden>
           <button id="spot" class="outline"><span data-i="Fish"></span>Spotter’s guide</button>
@@ -195,14 +210,15 @@
         <p>Pueblo Reservoir stores water on the Arkansas River. Some of it crossed the Continental Divide to get here.</p>
         <a href="https://www.usbr.gov/gp/ecao/pueblo/pueblo.html" target="_blank" rel="noopener">Reservoir history ↗</a>
         <h3>Read the shoreline</h3><p>Pick a stripe in the bluff. Where does it meet the water today?</p>
-        <h3>Three to look for</h3><p>Catfish whiskers. Two fins along a walleye’s back. A pair of crayfish claws poking out between the rocks.</p>
+        <h3>Three to look for</h3><p>Catfish whiskers. Clam shells in the sand. A pair of crayfish claws poking out between the rocks.</p>
+        <h3>How I first found it</h3><p>Wink found the pickup and sent up a marker buoy. I lined it up with the point and followed the line down. I still miss that truck sometimes. <em>— Bubbles</em></p>
         <h3>Talk like a local</h3><p>A pullout is the parking area beside the road. The inlet is the V in the shore. A ledge is a shelf in the wall. A sweep is the person assigned to the back of a guided group.</p>
       </details>
       <button class="text" hidden id="resources"><span data-i="Info"></span>Access, conditions &amp; sources</button>
     </section>
     <section id="plan" hidden>
       <small>Personal draft</small><h1>Plan a dive</h1>
-      <p>What would you love to see? Pick an objective and bring your questions to the briefing. Your draft stays separate from the virtual swim.</p>
+      <p>What would you love to see? Pick an objective and bring your questions to the briefing. This beta worksheet is for rehearsal. It doesn’t verify dive limits.</p>
       <div id="group-tools" hidden><button id="readGroup" class="outline wide">View invitation</button><details id="side-by-side" hidden>
         <summary>Compare with my draft</summary>
         <table id="proposals">
@@ -340,21 +356,29 @@
   </article>
   <div class="row"><button id="cue-back" class="outline">Back</button><button id="cue-next" class="primary">Next card</button><button class="outline" hidden id="return-private">Return to private briefing</button></div>
 </dialog>
+<dialog id="cinema" aria-label="Explore Juniper Breaks">
+  <div id="vista"></div>
+  <canvas id="foreground" aria-hidden="true"></canvas>
+  <button class="glass" id="audio-toggle" aria-pressed="false">Sound off</button>
+  <div id="deck">
+    <article aria-live="polite" aria-atomic="true" id="lines">
+      <canvas id="face" width="156" height="184" aria-hidden="true"></canvas>
+      <div><strong id="talker"></strong><p id="speech"></p><span class="sr" id="visual-cue"></span></div>
+    </article>
+    <div id="rails"><button class="glass" id="prev-beat">‹ Back</button><button class="glass" id="exit-beat">Exit</button><button class="primary" id="advance">Next ›</button></div>
+    <div id="fins" hidden>
+      <p id="swim-help">Drag to look around. Hold to swim.</p>
+      <div class="row"><button class="glass" id="leave-swim">Map</button><button class="glass" id="wet">Clear water</button><button class="glass" id="lamp">Light off</button></div>
+      <div class="row"><button class="glass" data-fin="down">Down</button><button class="primary" data-fin="ahead">Swim</button><button class="glass" data-fin="up">Up</button></div>
+    </div>
+  </div>
+</dialog>
 <dialog id="modal" aria-labelledby="title"><div class="pad">
   <div class="row spaced"><small>Juniper Breaks</small><button class="icon" id="close" aria-label="Close" data-i="X"></button></div>
   <h2 id="title"></h2>
   <div id="other-copy" class="notice" role="status" hidden></div>
   <section id="testing" hidden>
-    <details id="feedback">
-      <summary>Leave feedback</summary>
-      <label>What caught your eye? Where did you get stuck?
-        <textarea id="thoughts" rows="4" maxlength="4000" autocomplete="off" placeholder="I tried to…"></textarea>
-      </label>
-      <p class="fine">Leave out names, invitation links and personal details. Save your note and send it to the person who invited you to test.</p>
-      <button class="primary wide" id="save-feedback" disabled>Save feedback as text</button>
-      <p class="fine" id="saved-feedback" role="status"></p>
-    </details>
-    <a id="offline-guide" hidden download="Juniper-Breaks-Beta-2.html">Download the offline guide</a>
+    <a id="offline-guide" hidden download="Juniper-Breaks-Beta-3.html">Download the offline guide</a>
   </section>
   <div id="content"></div>
   <div id="composer" hidden>
@@ -409,13 +433,16 @@
   </details>
   <div id="modal-status" role="status"></div>
 </div></dialog>
-<script id="scene-modules" type="application/json">["grid","terrain","geography","shore","lake","wreck","scenery","crew","journey","scene"]</script>
+<script id="scene-modules" type="application/json">["grid","terrain","geography","shore","lake","wreck","scenery","crew","journey","lens","scene"]</script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/icons.js"></script>
 <script src="src/outing.js"></script>
 <script src="src/session.js"></script>
 <script src="src/worksheet.js"></script>
 <script src="src/site.js"></script>
+<script src="src/sound.js"></script>
+<script src="src/pixels.js"></script>
+<script src="src/adventure.js"></script>
 <script src="src/app.js"></script>
 </body>
 </html>

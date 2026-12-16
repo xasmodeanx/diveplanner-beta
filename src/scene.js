@@ -26,7 +26,8 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   controls.minDistance = 4;
   controls.maxDistance = 1900;
   controls.maxPolarAngle = Math.PI * 0.51;
-  let flight = null,
+  let visitor = null,
+    flight = null,
     first = false,
     following = false,
     t = 0,
@@ -134,6 +135,10 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       if (!crew) return;
       scene.add(crew.root);
       if (crew.overlay) container.after(crew.overlay);
+      if (visitor) {
+        crew.root.visible = false;
+        return;
+      }
       seek(t);
       layers();
       refresh?.();
@@ -146,6 +151,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     }
   }
   function layers() {
+    if (visitor) return;
     redraw = true;
     treesLayerGroup.visible = flags.trees;
     boats.visible = flags.boats;
@@ -239,7 +245,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   }
   function stopPoint(i) {
     const { x, z } = marks[Site.stops[i][3]];
-    const y = i === 4 ? 10 : i === 3 ? 29 : grid.surface(x, z);
+    const y = i === 4 ? 10 : grid.surface(x, z);
     return v(x, y, z);
   }
   function focus(i, instant = false) {
@@ -252,7 +258,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       [25, 142, 138],
       [32, 104, 125],
       [-36, 3, 74],
-      [4, 5, 21],
+      [1, 2.2, 5],
       [32, 7, 21],
       [-14, 3, 29],
     ][i];
@@ -424,7 +430,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     camera.getWorldDirection(lake.uniforms.beam.value);
     lake.update(time, camera.position.y);
     drive(time);
-    scenery.update(flags.detail === 'fish' ? 0 : time, pool - Site.level.origin);
+    scenery.update(time, pool - Site.level.origin);
     if (project) {
       camera.getWorldDirection(facing);
       const angle = geo.north - Math.atan2(facing.x, -facing.z);
@@ -460,7 +466,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   requestAnimationFrame(frame);
   // One WebGL context. Lend its canvas to the modal while the ordinary
   // camera, cursor, pool and layer preferences remain owned by the map.
-  let visitor = null;
+
   function visit(host) {
     const shots = visitShots(marks, grid, pool - Site.level.origin);
     const lens = new THREE.PerspectiveCamera(52, 1, 0.16, 2300);
@@ -473,7 +479,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     flight = null;
     controls.enabled = false;
     host.append(canvas);
-    if (crew.overlay) host.append(crew.overlay);
+    if (crew?.overlay) host.append(crew.overlay);
     canvas.style.filter = '';
     const fit = () => {
       const w = host.clientWidth,
@@ -573,6 +579,88 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   else plate.addEventListener('load', attach, { once: true });
   return {
     visit,
+    view() {
+      return (
+        '#view=' +
+        [...camera.position.toArray(), ...controls.target.toArray(), pool, waterMode, +night]
+          .map((n) => Number(n.toFixed(2)))
+          .join(',') +
+        (focusIndex < 0 ? '' : '@' + focusIndex)
+      );
+    },
+    restoreView(values) {
+      flight = null;
+      camera.clearViewOffset();
+      camera.position.fromArray(values);
+      controls.target.fromArray(values, 3);
+      controls.update();
+      redraw = true;
+    },
+    returnHere(shot) {
+      const eye = v(...shot.eye),
+        at = v(...shot.aim);
+      if (eye.distanceTo(at) < 1) at.z -= 2;
+      eye.y = Math.max(eye.y, at.y + 1.8);
+      camera.clearViewOffset();
+      controls.target.copy(at);
+      camera.position.copy(eye);
+      controls.update();
+      redraw = true;
+      const delta = camera.position.clone().sub(at);
+      delta.setLength(Math.max(7, delta.length() * 1.34));
+      fly(at, delta, reduced);
+    },
+    cinematic:
+      typeof createCoveLens === 'function' && typeof createPixels === 'function'
+        ? ($, free, motion, plain, level, anchor) => {
+            flight = null;
+            controls.enabled = false;
+            path.visible = ring.visible = pair.visible = false;
+            if (crew) crew.root.visible = false;
+            animals.visible = true;
+            lake.reconstruction(true);
+            lake.uniforms.contours.value = 0;
+            function release() {
+              visitor = null;
+              container.append(renderer.domElement);
+              renderer.domElement.style.filter = '';
+              if (!alive) return;
+              controls.enabled = !first;
+              resize();
+              seek(t);
+              tint();
+            }
+            try {
+              const view = createCoveLens({
+                $,
+                scene,
+                grid,
+                marks,
+                renderer,
+                lake,
+                drive,
+                scenery,
+                wreck,
+                ambient,
+                sun,
+                torch,
+                crew,
+                free,
+                reduced: motion,
+                plain,
+                pool: level,
+                anchor,
+                release,
+              });
+              visitor = view.render;
+              return view;
+            } catch (e) {
+              release();
+              console.warn('Using the text guide', e);
+              return null;
+            }
+          }
+        : null,
     portrait(canvas, wink) {
       crew?.portrait(canvas, wink);
     },
