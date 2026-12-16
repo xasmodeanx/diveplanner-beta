@@ -1,15 +1,7 @@
 // One reader-paced script. Each row names a shot, a map landmark, the speaker,
 // the line, the next action, an optional sound and a description for text mode.
 const CoveStory = [
-  [
-    'meet',
-    0,
-    'Wink',
-    'Who’s ready to go diving?!',
-    'Meet Wink',
-    'cheer',
-    'Wink arrives at the bend in Picnic Road.',
-  ],
+  ['meet', 0, 'Wink', 'Who’s ready to go diving?!', 'I’m in!', 'cheer', 'Wink waves from the parking lot.'],
   [
     'pair',
     0,
@@ -23,10 +15,10 @@ const CoveStory = [
     'october',
     0,
     'Bubbles',
-    'He invited me out here one October. I was brand new to diving and didn’t own a drysuit.',
+    'I was brand new when Wink invited me diving one October. I didn’t own a drysuit.',
     'Next',
   ],
-  ['deal', 0, 'Wink', 'I told him, “If you wear a wetsuit, I’ll wear a wetsuit!”', 'Next'],
+  ['deal', 0, 'Wink', 'I said, “If you wear a wetsuit, I’ll wear a wetsuit!”', 'Next'],
   ['catch', 0, 'Bubbles', 'Took me a few months to find out he always wears a wetsuit.', 'Next', 'oh'],
   ['laugh', 0, 'Wink', 'Well, it worked, didn’t it?', 'To the water', 'chuckle'],
   [
@@ -42,10 +34,10 @@ const CoveStory = [
     'point',
     2,
     'Wink',
-    'See the folks waving up there? That’s the cliff just east of the V.',
+    'See them waving? That’s the cliff just east of the V.',
     'Into the V',
     null,
-    'The bluff rises above the water.',
+    'Three people wave from the bluff.',
   ],
   [
     'float',
@@ -63,14 +55,14 @@ const CoveStory = [
     'There go those red fins.',
     'Follow Wink',
     'dive',
-    'You follow Wink’s red fins into the green.',
+    'Your light cuts through the green as you follow Wink’s red fins.',
   ],
   ['check', 5, 'Wink', 'All good?', 'I’m OK', null, 'Wink turns and gives you the OK signal.'],
   [
     'okay',
     5,
-    'Bubbles',
-    'We’re good!',
+    'Wink',
+    'All three of us. Let’s go!',
     'Along the wall',
     'ok',
     'You return the signal with a black-gloved hand.',
@@ -79,19 +71,19 @@ const CoveStory = [
     'wall',
     5,
     'Bubbles',
-    'On my first dive out here I could barely see a thing.',
+    'On my first dive here I could barely see a thing.',
     'Closer to the rocks',
     null,
-    'The submerged wall beside the inlet fades into green water.',
+    'The rock wall beside the inlet fades into green water.',
   ],
   [
     'shells',
     3,
     'Bubbles',
-    'Seashells in Colorado. That still gets me.',
-    'Look between them',
+    'Those little black shells? Freshwater clams.',
+    'Look closer',
     null,
-    'Pale freshwater clam shells rest on the bottom.',
+    'Black shells cluster in the silt.',
   ],
   [
     'claws',
@@ -127,14 +119,14 @@ const CoveStory = [
     'That’s why I love limited visibility. You slow down and you start noticing things.',
     'Follow Wink',
     'fin',
-    'The catfish slips into the green.',
+    'The catfish turns away.',
   ],
   [
     'dim',
     5,
     'Bubbles',
     'Gets dark pretty quick down here, doesn’t it?',
-    'Light it up',
+    'Sweep the slope',
     null,
     'The slope drops into twilight.',
   ],
@@ -144,7 +136,7 @@ const CoveStory = [
     '',
     'Something catches the edge of your light.',
     'What’s that?',
-    'lamp',
+    null,
     'A curved shape breaks the outline of the rocks.',
   ],
   ['tire', 4, 'Bubbles', 'Is that a tire?', 'Follow the axle', null, 'You point at the wheel.'],
@@ -166,16 +158,16 @@ const CoveStory = [
     'In the beam of your light, you can see the cab and the bed of the pickup.',
     'Head back',
     null,
-    'The truck comes into view from the other side.',
+    'The light picks out the cab beneath the trailer.',
   ],
   [
     'return',
     3,
     'Bubbles',
-    'Same rocks. Where’d the whiskers go?',
-    'Past the shells',
+    'The wind’s blown half the picnic area down here.',
+    'Visit our little friend',
     null,
-    'The gap between the rocks is empty.',
+    'A crushed can and an old fishing pole lie beside an overturned camp chair.',
   ],
   [
     'friend',
@@ -257,7 +249,7 @@ function createAdventure($, reduced, onLeave) {
     okay: 'An OK signal.',
     float: 'At the surface of the V.',
     sun: 'Light filters through the surface.',
-    sink: 'The water turns green beneath the surface.',
+    sink: 'Your light cuts through the green water.',
     rise: 'The shoreline is getting closer.',
     dim: 'The light fades with depth.',
     beam: 'Something catches the edge of your light.',
@@ -267,6 +259,18 @@ function createAdventure($, reduced, onLeave) {
   };
   const dialog = $('cinema'),
     sound = typeof createCoveSound === 'function' ? createCoveSound($) : null;
+  const guideOnly = new Set([
+    'pair',
+    'october',
+    'deal',
+    'catch',
+    'laugh',
+    'check',
+    'okay',
+    'joke',
+    'rise',
+    'punch',
+  ]);
   let driver,
     scene,
     index = 0,
@@ -279,7 +283,7 @@ function createAdventure($, reduced, onLeave) {
     if (n === CoveStory.length) return exit(true);
     if (plain) {
       const step = n < index ? -1 : 1;
-      while ([1, 2, 3, 4, 5, 10, 11, 22, 27, 30].includes(n)) n += step;
+      while (guideOnly.has(CoveStory[n][0])) n += step;
     }
     index = n;
     const [key, , speaker, line, action, sfx, alt] = CoveStory[index];
@@ -303,7 +307,7 @@ function createAdventure($, reduced, onLeave) {
     $('prev-beat').disabled = !index;
     if (!index && document.activeElement === $('prev-beat')) $('advance').focus();
     driver?.go(key, restore);
-    sound?.cue(index, plain && index < 6 ? null : sfx);
+    sound?.cue(key, plain && key === 'meet' ? null : sfx);
   }
   // A late sheet should refresh this line without replaying sound or resetting the camera.
   $('diver-cels').addEventListener('load', () => {

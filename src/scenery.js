@@ -90,17 +90,32 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
     tTop.position.set(0.2, 2.45, 0);
     const outboard = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.1, 0.55), motorMat);
     outboard.position.set(-2.85, 0.65, 0);
-    const wake1 = new THREE.Mesh(
-      new THREE.ConeGeometry(2.4, 8.5, 3),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false }),
+    boat1Group.add(consoleBox, windScreen, tTop, outboard);
+    // A few broken trails of foam drawn on the water, in boat-local units.
+    const foam = new THREE.BufferGeometry(),
+      streaks = [];
+    for (const side of [-1, 1])
+      for (let i = 0; i < 32; i++) {
+        const d = i * 0.19;
+        const z = side * (0.56 + d * 0.25 + 0.11 * Math.sin(i * 17));
+        streaks.push(-2.65 - d, 0.018, z, -2.85 - d, 0.018, z + side * 0.08);
+      }
+    foam.setAttribute('position', new THREE.Float32BufferAttribute(streaks, 3));
+    const wake = new THREE.LineSegments(
+      foam,
+      new THREE.LineBasicMaterial({
+        color: 0xe5ffff,
+        transparent: true,
+        opacity: 0.48,
+        depthWrite: false,
+      }),
     );
-    wake1.rotation.z = Math.PI / 2;
-    wake1.position.set(-6.8, 0.05, 0);
-    boat1Group.add(consoleBox, windScreen, tTop, outboard, wake1);
+    wake.name = 'Stern ripples';
+    boat1Group.add(wake);
     boat1Group.position.set(0, 0, 34);
     boats.add(boat1Group);
 
-    // A second skiff with varnished rails, a low bench and an outboard.
+    // A smaller runabout follows the same offshore circuit.
     jetSkiGroup = boat1Group.clone();
     jetSkiGroup.scale.setScalar(0.8);
     jetSkiGroup.position.set(0, 0, 44);
@@ -384,13 +399,12 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
     obj.scale.set(w, h, d);
     return obj;
   }
-  // A whiskered fish and a loose school, built nose-first along +X.
+  const updateHabitat = createHabitat(THREE, scene, animals, grid);
   // The forked tail pivots at the narrow end of the body.
   const school = [];
-  function makeFish(catfish) {
+  function makeFish() {
     const fish = new THREE.Group(),
-      fins = [],
-      feelers = [];
+      fins = [];
     const body = new THREE.SphereGeometry(1, 24, 12);
     const pos = body.attributes.position,
       colors = [];
@@ -399,19 +413,16 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
         y = pos.getY(i),
         z = pos.getZ(i);
       const width = 0.76 + 0.41 * x;
-      pos.setXYZ(i, x, y * width * (catfish ? 0.29 : 0.38), z * width * (catfish ? 0.32 : 0.2));
-      const tint = color(0xe2dab5).lerp(
-        color(catfish ? 0x263739 : 0x4f5726),
-        THREE.MathUtils.smoothstep(y, -0.75, 0.68),
-      );
-      if (!catfish) tint.multiplyScalar(0.9 + 0.1 * Math.cos(x * 24));
+      pos.setXYZ(i, x, y * width * 0.38, z * width * 0.2);
+      const tint = color(0xe2dab5).lerp(color(0x4f5726), THREE.MathUtils.smoothstep(y, -0.75, 0.68));
+      tint.multiplyScalar(0.9 + 0.1 * Math.cos(x * 24));
       colors.push(tint.r, tint.g, tint.b);
     }
     body.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     body.computeVertexNormals();
     fish.add(new THREE.Mesh(body, new THREE.MeshLambertMaterial({ vertexColors: true })));
     const finMat = new THREE.MeshLambertMaterial({
-      color: catfish ? 0x3a5152 : 0x947439,
+      color: 0x947439,
       side: THREE.DoubleSide,
     });
     function fin(points) {
@@ -430,121 +441,40 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
     fin([0.39, 0.21, 0, -0.14, 0.49, 0, -0.39, 0.12, 0]);
     for (const s of [-1, 1]) {
       fins.push(fin([0.43, 0, 0.12 * s, -0.08, -0.19, 0.45 * s, 0.04, -0.15, 0.11 * s]));
-      oval(fish, 0xcaa64b, 0.7, 0.06, s * (catfish ? 0.196 : 0.13), 0.066, 0.068, 0.048);
-      oval(fish, 0x101819, 0.71, 0.06, s * (catfish ? 0.227 : 0.16), 0.045, 0.046, 0.032);
-      if (catfish) {
-        for (const k of [0.58, 1]) {
-          const arc = new THREE.QuadraticBezierCurve3(
-            v(0.89, -0.05, s * 0.09),
-            v(1.47, -0.03, s * 0.44 * k),
-            v(1.08, -0.56 * k, s * 0.85 * k),
-          );
-          const tube = new THREE.TubeGeometry(arc, 12, 0.012, 5, false);
-          tube.translate(-0.89, 0.05, -s * 0.09);
-          feelers.push(solid(fish, tube, 0xdacb9a, 0.89, -0.05, s * 0.09));
-        }
-      }
+      oval(fish, 0xcaa64b, 0.7, 0.06, s * 0.13, 0.066, 0.068, 0.048);
+      oval(fish, 0x101819, 0.71, 0.06, s * 0.16, 0.045, 0.046, 0.032);
     }
-    fish.scale.setScalar(catfish ? 2 / 3 : 0.53 + school.length * 0.013);
-    fish.name = catfish ? 'Catfish' : 'School fish';
+    fish.scale.setScalar(0.53 + school.length * 0.013);
+    fish.name = 'School fish';
     animals.add(fish);
-    school.push({ fish, tail, fins, feelers });
+    school.push({ fish, tail, fins });
   }
-  for (let i = 0; i < 9; i++) makeFish(i === 0);
-
-  // The near scene is grounded in the same survey as the free camera.
-  const habitat = new THREE.Group();
-  scene.add(habitat);
-  const base = grid.surface(-90, 34);
-  const rockGeo = new THREE.DodecahedronGeometry(1, 1);
-  const rockMat = new THREE.MeshLambertMaterial({ color: 0x59634f });
-  for (let i = 0; i < 26; i++) {
-    const a = i * 2.4,
-      r = i < 2 ? 1.48 : 2.1 + i * 0.17,
-      x = -90 + r * Math.cos(a),
-      z = 34 + r * Math.sin(a);
-    const rock = new THREE.Mesh(rockGeo, rockMat);
-    const size = i < 2 ? 0.79 : 0.09 + (0.38 + 0.25 * Math.cos(i)) * Math.abs(Math.sin(i * 17));
-    rock.position.set(x, grid.surface(x, z), z);
-    rock.scale.set(size, size * 0.72, size * 0.9);
-    rock.rotation.y = a;
-    habitat.add(rock);
-  }
-  const crab = new THREE.Group();
-  const groundY = grid.surface(-92, 35);
-  crab.position.set(-92, groundY + 0.066, 35);
-  habitat.add(crab);
-  for (let i = 0; i < 11; i++) {
-    const x = -92.35 + Math.sin(i * 45) * 0.38,
-      z = 35.1 + 0.29 * Math.cos(i * 75);
-    const shell = new THREE.Group();
-    shell.position.set(x, grid.surface(x, z) + 0.009, z);
-    shell.rotation.set(0.45, i, 0);
-    habitat.add(shell);
-    oval(shell, i % 2 ? 0xd9c498 : 0xf4e4c7, 0, 0, 0, 0.077, 0.028, 0.052);
-    for (let j = 1; j <= 3; j++)
-      solid(
-        shell,
-        new THREE.TorusGeometry(0.017 * j, 0.002, 3, 16),
-        0x936d4c,
-        0,
-        0.027 - j * 0.002,
-        0,
-      ).rotation.x = Math.PI / 2;
-  }
-  for (let i = 0; i < 7; i++)
-    oval(crab, i % 2 ? 0x8e4324 : 0xba5b2c, 0, 0, -i * 0.044, 0.071 - i * 0.004, 0.047, 0.052);
-  const pincers = [];
-  for (const side of [-1, 1]) {
-    oval(crab, 0x111513, side * 0.04, 0.036, 0.044, 0.013, 0.013, 0.013);
-    for (let i = 0; i < 4; i++)
-      oval(crab, 0xb87645, 0.093 * side, -0.024, -0.044 * i, 0.074, 0.008, 0.011).rotation.y =
-        side * (i - 2) * 0.26;
-    const arm = new THREE.Group();
-    crab.add(arm);
-    pincers.push(arm);
-    oval(arm, 0x9a4c23, side * 0.09, 0.01, 0.064, 0.019, 0.018, 0.098).rotation.y = side * 0.45;
-    oval(arm, 0xeb7136, side * 0.13, 0.01, 0.185, 0.036, 0.026, 0.067);
-    oval(arm, 0xdf6028, side * 0.095, 0.014, 0.213, 0.012, 0.017, 0.036).rotation.y = -side * 0.42;
-    oval(arm, 0xcf9467, side * 0.067, 0.083, 0.145, 0.003, 0.004, 0.152).rotation.set(-0.34, side * 0.32, 0);
-  }
+  for (let i = 0; i < 8; i++) makeFish();
   function update(time, pool, action = '', elapsed = 0) {
-    habitat.visible = animals.visible;
-    pincers.forEach((arm, i) => (arm.rotation.x = -0.34 - 0.23 * Math.sin(time * 3 + i)));
-    crab.position.y = groundY + 0.066 + 0.006 * Math.sin(time * 4);
-
+    updateHabitat(time, action, elapsed);
     boats.position.y = pool;
     const float = boats.getObjectByName('Dive flag');
     float.rotation.set(0.05 * Math.sin(time), -0.45 + 0.17 * Math.sin(time * 2), 0.07 * Math.cos(time * 2));
     spectators.forEach((update) => update(time, pool));
-    boat1Group.position.x = -52 + ((time * 2 + 22) % 104);
-    boat1Group.position.y = 0.12 * Math.sin(time * 2);
-    jetSkiGroup.position.x = 52 - ((time * 3 + 19) % 104);
-    jetSkiGroup.rotation.y = Math.PI;
-    school.forEach(({ fish, tail, fins, feelers }, i) => {
-      const phase = time * (i ? 0.23 : 0.17) + (i * Math.PI) / 4;
-      const wide = i ? 6 + i * 0.23 : 6;
-      const deep = i ? 4.8 : 3;
+    for (const [boat, angle] of [
+      [boat1Group, time * 0.036 - 0.63],
+      [jetSkiGroup, time * 0.036 + Math.PI - 0.63],
+    ]) {
+      boat.position.set(51 * Math.sin(angle), 0, 39 - 7 * Math.cos(angle));
+      boat.rotation.y = -Math.atan2(7 * Math.sin(angle), 51 * Math.cos(angle));
+    }
+    school.forEach(({ fish, tail, fins }, i) => {
+      fish.visible = !action;
+      const phase = time * 0.23 + ((i + 1) * Math.PI) / 4;
+      const wide = 6 + (i + 1) * 0.23;
       fish.position.set(
         -90 + wide * Math.sin(phase),
-        29 + (i ? 0.62 + i * 0.25 : 0) + 0.54 * Math.sin(phase * 2),
-        34 + deep * Math.cos(phase),
+        29.87 + i * 0.25 + 0.54 * Math.sin(phase * 2),
+        34 + 4.8 * Math.cos(phase),
       );
-      fish.rotation.y = Math.atan2(deep * Math.sin(phase), wide * Math.cos(phase));
-      if (!i) {
-        const leave = action === 'away' ? THREE.MathUtils.smoothstep(elapsed, 0.3, 2.8) : 0;
-        fish.visible = action !== 'return';
-        fish.position.set(
-          -90 + leave * 5,
-          base + 0.24 + leave * 1.6 + 0.018 * Math.sin(time * 3),
-          34 + leave,
-        );
-        fish.rotation.y = -0.24 + 0.04 * Math.sin(time * 2);
-        feelers.forEach((f, j) => (f.rotation.z = 0.21 * Math.sin(time * 3 + j)));
-        fins.forEach((f, j) => (f.rotation.x = 0.31 * Math.sin(time * 4 + j)));
-      } else if (action) fish.visible = false;
-      else fish.visible = true;
-      tail.rotation.y = Math.sin(time * (i ? 5.6 : 3.8) + i) * 0.47;
+      fish.rotation.y = Math.atan2(4.8 * Math.sin(phase), wide * Math.cos(phase));
+      tail.rotation.y = Math.sin(time * 5.6 + i) * 0.47;
+      fins.forEach((fin, j) => (fin.rotation.x = 0.28 * Math.sin(time * 4 + j)));
     });
   }
   return { treesLayerGroup, boats, animals, update };

@@ -59,6 +59,7 @@ vec3 illuminate(vec3 color,vec3 point){
     elapsed: { value: 0 },
     water: { value: level - 4800 },
     cutaway: { value: 0 },
+    vista: { value: 0 },
     natural: { value: 0 },
     contours: { value: 0 },
     fade: { value: 0 },
@@ -88,7 +89,7 @@ varying float light;
 uniform float water;
 uniform float natural;
 uniform float contours;
-uniform float fade,cutaway;
+uniform float fade,cutaway,vista;
 ${lamp}
 
 
@@ -150,7 +151,7 @@ void main(){
   sea*=grainLight*(.28+.86*occl);
   sea+=vec3(.02,.032,.017)*ledge;
   sea*=1.-.16*weather*relief;
-  float shore=max(fwidth(depth),.045);
+  float shore=clamp(fwidth(depth),.045,1.2);
   vec3 color=mix(earth,sea,smoothstep(-shore*.65,shore*.35,depth));
   // A darker wet margin moves with the water.
   color*=1.-.28*smoothstep(-1.6,-.25,depth)*(1.-smoothstep(.0,.3,depth));
@@ -179,6 +180,12 @@ void main(){
       color=mix(color,distanceTint,smoothstep(38.,112.,dist)*fade);
     }
   }
+  if(vista>.5 && fade>.99 && dist<12.){
+    float silt=noise2(pos.xz*.71);
+    float grit=noise2(pos.xz*1.72);
+    color*=.75+.33*silt+.19*grit;
+    color+=vec3(.082,.068,.042)*smoothstep(.85,.99,grit);
+  }
   vec3 lit=illuminate(color,pos);
   lit=mix(lit,vec3(.095,.265,.22),natural*fade*smoothstep(5.,16.,dist));
   if(fade>.99){
@@ -187,6 +194,7 @@ void main(){
     vec2 edge=min(pos.xz-vec2(${x0},${z0}),vec2(${x1},${z1})-pos.xz);
     float blend=1.-smoothstep(0.,32.,min(edge.x,edge.y));
     lit=mix(lit,mix(farColor,vec3(.016,.078,.149),night),blend);
+    if(vista>.5)lit=mix(lit,vec3(.094,.267,.22),smoothstep(35.,70.,dist));
   }
   gl_FragColor=vec4(lit,1.);
 }`;
@@ -205,6 +213,19 @@ void main(){
  vec3 sea=mix(vec3(.1,.66,.76),vec3(.08,.44,.42),natural);
  sea=mix(sea,vec3(.75,.93,1.),clamp(spec*1.5+.34*fresnel,0.,1.));
  float alpha=.045+natural*.24+fresnel*.20+glint*spec*.58+.07*swell;
+ // For surface shots, hide the end of the finite lakebed under deep
+ // water. At grazing angles the sky reflection continues to the horizon.
+ if(vista>.5){
+   float d=length(cameraPosition-pos);
+   float atSurface=1.-smoothstep(7.,16.,cameraPosition.y-water);
+   float distant=max(atSurface,smoothstep(80.,188.,d));
+   vec3 lake=mix(vec3(.054,.32,.385),vec3(.25,.59,.64),fresnel);
+   lake+=vec3(.38,.56,.62)*spec*.64+(swell-.5)*.048;
+   lake=mix(lake,vec3(.078,.40,.43)+.08*swell+vec3(.38,.62,.62)*spec+.095*fresnel,atSurface);
+   lake=mix(lake,vec3(.53,.80,.86),smoothstep(420.,1450.,d));
+   sea=mix(sea,lake,distant);
+   alpha=mix(alpha,1.,distant);
+ }
  if(edge>.5){
   sea=mix(vec3(.015,.18,.29),vec3(.084,.637,.681),exp(-max(0.,water-pos.y)*.041));
   alpha=.51;
@@ -434,10 +455,14 @@ void main(){
     uniforms.beam.value.subVectors(target, source).normalize();
     uniforms.aperture.value = radius;
   }
-  function light(mode, night, first, close) {
+  function light(mode, night, first, close, vista = false) {
     shaft.visible = false;
     uniforms.aperture.value = 0;
-    sheet.visible = curtains.visible = mode !== 2;
+    uniforms.vista.value = Number(vista);
+    // The larger reflection plane is decorative and only for the story.
+    sheet.scale.setScalar(vista ? 6 : 1);
+    sheet.visible = mode !== 2 && !(vista && first);
+    curtains.visible = mode !== 2 && !vista;
     uniforms.night.value = Number(night);
     uniforms.cutaway.value = Number(mode === 2);
     uniforms.natural.value = Number(mode === 1);

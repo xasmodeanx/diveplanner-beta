@@ -38,6 +38,7 @@ globalThis.createCoveLens = function ({
     look = v();
   let key = '',
     elapsed = 0,
+    ambientTime = 0,
     previous = 0,
     dirty = true,
     wetMode = !free,
@@ -50,10 +51,12 @@ globalThis.createCoveLens = function ({
   const i = marks.inlet;
   const { parking: p } = marks;
   const h = grid.surface(p.x, p.z);
-  const road = (x, y, z) => [
-    [p.x + x, h + y, p.z + z],
-    [p.x + 9, h, p.z + 6],
+  // One tripod for the whole exchange. The dialogue can wrap independently.
+  const parking = [
+    [p.x - 43, h + 16, p.z - 19],
+    [p.x - 9, h - 5, p.z + 2],
   ];
+  const inLot = (id) => shots[id] === parking;
   const rock = [-90, f + 0.26, 34],
     crab = [-92, c + 0.055, 35];
   const surf = [
@@ -61,17 +64,17 @@ globalThis.createCoveLens = function ({
     [-54, surface + 6, -22],
   ];
   const cliff = [
-    [-64, Math.max(surface + 4, 63), 10],
-    [-46, 68, -24],
+    [-76, surface + 6, 31],
+    [-47, (grid.surface(-46, -25) + surface) / 2 + 2, -24],
   ];
   const wheel = point(-3, 4.1, 5.56);
   const shots = {
-    meet: road(-65, 95, -94),
-    pair: road(-39, 52, -53),
-    october: road(-32, 36, -43),
-    deal: road(-23, 31, -38),
-    catch: road(-21, 28, -36),
-    laugh: road(-18, 26, -32),
+    meet: parking,
+    pair: parking,
+    october: parking,
+    deal: parking,
+    catch: parking,
+    laugh: parking,
     inlet: [
       [i.x - 80, surface + 140, i.z - 91],
       [i.x + 12, surface, i.z + 16],
@@ -91,30 +94,33 @@ globalThis.createCoveLens = function ({
       [-118, 36, -1],
     ],
     wall: [
-      [-110, 32, 13],
-      [-105, 30, 9],
+      [-111, 32, 14.5],
+      [-102, 31, 13.3],
     ],
     shells: [
-      [-92.12, c + 1.14, 35.97],
-      [-92.19, c + 0.06, 35.12],
+      [-92.54, c + 1.03, 35.68],
+      [-92.54, c + 0.07, 35.13],
     ],
-    claws: [[-91.87, c + 0.53, 35.73], crab],
+    claws: [[-91.76, c + 0.56, 35.87], crab],
     shadow: [[-91.22, f + 1.75, 38.5], rock],
-    fish: [[-89.42, f + 1.08, 36], rock],
+    fish: [[-89.15, f + 0.94, 36.35], rock],
     away: [
-      [-89.42, f + 1.08, 36],
-      [-89.39, f + 0.38, 34],
+      [-89.15, f + 0.94, 36.35],
+      [-89.29, f + 0.67, 33.57],
     ],
     dim: [
-      [-57, 27, 32],
-      [-50, 24, 28],
+      [-55, 21, 39],
+      [-47, 18, 41],
     ],
     beam: [point(-11.5, 5.8, 14.5), point(-2, 4, 9.6)],
     tire: [point(-6.6, 5.1, 6.46), wheel],
     axle: [point(-19, 9, 10), point(0, 3, 0)],
     joke: [point(-17, 9, 14), point(0, 3, 0)],
     trailer: [point(9, 10, -1), point(0, 4, 0)],
-    return: [[-89.09, f + 1.71, 37], rock],
+    return: [
+      [-90.65, grid.surface(-90, 39) + 2.89, 41.78],
+      [-90.1, grid.surface(-90, 39) + 0.18, 38.92],
+    ],
     friend: [[-91.82, c + 0.73, 35.94], crab],
     rise: [
       [-122, 36, 7],
@@ -144,10 +150,40 @@ globalThis.createCoveLens = function ({
     if (!w || !h) return;
     lens.aspect = w / h;
     lens.fov = clamp(THREE.MathUtils.radToDeg(2 * Math.atan(0.415 / lens.aspect)), 48, 87);
-    lens.setViewOffset(w, h, 0, Math.min(h * 0.18, $('deck').offsetHeight * 0.45), w, h);
+    if (key === 'circle' && w < h) lens.fov += 6;
+    const deck = inLot(key)
+      ? h <= 480
+        ? Math.min(168, h * 0.49)
+        : Math.min(244, h * 0.44)
+      : $('deck').offsetHeight;
+    // Compose macro shots within the exposed area on short, wide phones.
+    if (w > h && !free) {
+      if (inLot(key)) lens.fov = 68;
+      const wideFov = {
+        claws: 65,
+        friend: 62,
+        shells: 57,
+        return: 72,
+        tire: 68,
+        axle: 67,
+        joke: 67,
+        trailer: 62,
+        away: 56,
+        beam: 60,
+      };
+      lens.fov = wideFov[key] || lens.fov;
+    }
+    lens.setViewOffset(
+      w,
+      h,
+      w > h && inLot(key) ? -w * 0.186 : 0,
+      Math.min(h * 0.215, deck * 0.45) - (w > h && key === 'return' ? h * 0.059 : 0),
+      w,
+      h,
+    );
     lens.updateProjectionMatrix();
     renderer.setSize(w, h);
-    art.fit(w, h, $('deck').offsetHeight);
+    art.fit(w, h, deck);
     dirty = true;
   }
   const resize = new ResizeObserver(fit);
@@ -256,12 +292,17 @@ globalThis.createCoveLens = function ({
   }
   if (free) input();
   let duration = 0;
+  const farewellHold = 1.25;
+  // These are local moves inside a single shot. They never pass through
+  // the waterline or pull an earlier foreground into a new conversation.
+  const tracks = { sink: [1.8, -0.78, -0.72], wall: [2.75, -0.31, 0.06], dim: [1.9, -0.88, 0.23] };
   function go(id, restore) {
     // A second tap during a glide must reach its own shot immediately.
     const old = key,
       interrupted = elapsed < duration;
     key = id;
     elapsed = restore?.elapsed || 0;
+    ambientTime = restore?.ambientTime ?? ambientTime;
     dirty = true;
     const [eye, at] = key === 'circle' ? orbit(0) : shots[key];
     goal.set(...eye);
@@ -274,27 +315,10 @@ globalThis.createCoveLens = function ({
       toward.fromArray(restore.toward);
       duration = restore.duration;
     } else if (
-      old &&
       !interrupted &&
       !reduced.matches &&
-      old !== 'circle' &&
-      key !== 'circle' &&
-      goal.distanceTo(lens.position) < 185 &&
-      ![
-        'check',
-        'rise',
-        'shells',
-        'claws',
-        'shadow',
-        'fish',
-        'tire',
-        'beam',
-        'trailer',
-        'joke',
-        'return',
-        'friend',
-        'away',
-      ].includes(key)
+      // Only glide where both the old and new framing support the action.
+      ((old === 'rise' && key === 'sun') || (old === 'punch' && key === 'end'))
     ) {
       from.copy(lens.position);
       toward.copy(aim);
@@ -303,23 +327,28 @@ globalThis.createCoveLens = function ({
       lens.position.copy(goal);
       aim.copy(look);
     }
-    lit = ['beam', 'tire', 'axle', 'joke', 'trailer', 'circle'].includes(id);
+    lit = true;
     previous = 0;
     fit();
     render(performance.now());
   }
+  const catfish = scenery.animals.getObjectByName('Catfish');
   function lightWater() {
     // Unproject the moving glove with the actual off-centre camera. For the
     // other shots the guest holds the torch just outside the lower right edge.
     const heldUp = key === 'beam';
     const [x, y, radius] = heldUp ? art.bezel(elapsed, reduced.matches) : [0.74, -1.12, 0.025];
     lens.updateMatrixWorld();
+    // Keep the emitter between the viewer and the subject even in a macro insert.
+    const reach = Math.min(1.65, aim.distanceTo(lens.position) * 0.42);
     const source = torch.position.set(x, y, 0).unproject(lens);
-    source.sub(lens.position).normalize().multiplyScalar(1.65).add(lens.position);
+    source.sub(lens.position).normalize().multiplyScalar(reach).add(lens.position);
     const target = torch.target.position.copy(aim);
-    if (heldUp) target.lerp(v(...wheel), 0.82);
+    if (heldUp) target.lerp(v(...wheel), reduced.matches ? 0.82 : 0.42 + 0.4 * smoothstep(elapsed, 0, 1.1));
+    if (key === 'shadow') target.x -= 1.25;
+    if (key === 'away') target.lerp(catfish.position, 0.72);
     const height = 2 * Math.tan(THREE.MathUtils.degToRad(lens.fov / 2));
-    lake.projectLamp(source, target, radius * 1.65 * height);
+    lake.projectLamp(source, target, radius * reach * height);
     if (heldUp) {
       const hit = target.clone().project(lens);
       return Math.atan2(hit.y - y, (x - hit.x) * lens.aspect);
@@ -339,20 +368,30 @@ globalThis.createCoveLens = function ({
     previous = now;
     dirty = false;
     elapsed += dt;
+    if (!reduced.matches) ambientTime += dt;
+    const worldTime = reduced.matches ? 0 : ambientTime;
     const time = reduced.matches ? 0 : elapsed;
     if (free) move(dt);
     else if (key === 'circle') {
-      const [eye, at] = orbit(reduced.matches ? 0.36 : Math.min(1, elapsed / 12));
+      const [eye, at] = orbit(reduced.matches ? 0.17 : Math.min(1, elapsed / 12));
       lens.position.set(...eye);
       aim.set(...at);
     } else if (duration) {
-      const u = reduced.matches ? 1 : smoothstep(elapsed, 0, duration);
+      const delay = key === 'end' ? farewellHold : 0;
+      const u = reduced.matches ? 1 : smoothstep(elapsed, delay, duration + delay);
       lens.position.lerpVectors(from, goal, u);
       aim.lerpVectors(toward, look, u);
     }
+    if (!free && tracks[key]) {
+      const offset = v(...tracks[key]).multiplyScalar(reduced.matches ? 0 : smoothstep(time, 0, 3.4));
+      lens.position.copy(goal).add(offset);
+      aim.copy(look).add(offset);
+    }
+    if (key === 'away') aim.fromArray(rock).lerp(look, reduced.matches ? 1 : smoothstep(time, 0.3, 3.25));
     const eye = lens.position;
     eye.y = Math.max(eye.y, grid.surface(eye.x, eye.z) + 0.23);
-    lens.lookAt(aim);
+    // In landscape, keep the pickup to one side of the two faces.
+    lens.lookAt(inLot(key) && lens.aspect > 1 ? v(p.x - 6, h + 1, p.z - 7) : aim);
     const depth = surface - eye.y,
       wet = depth > 0,
       lakeWater = wet && wetMode;
@@ -360,27 +399,37 @@ globalThis.createCoveLens = function ({
     scene.background.setHex(fog);
     scene.fog.color.copy(scene.background);
     scene.fog.density = wet ? (lakeWater ? (key === 'shadow' ? 0.302 : 0.129) : 0.011) : 0.0009;
-    const power = ['shells', 'claws', 'shadow', 'fish', 'away', 'return', 'friend'].includes(key)
-      ? 0.79
-      : lakeWater
-        ? clamp(1.18 - depth * 0.019, 0.34, 0.99)
-        : 1;
-    canvas.style.filter = lakeWater ? 'brightness(' + Math.max(lit ? 0.89 : 0, power) + ')' : '';
-    lake.light(lakeWater || !wet ? 1 : 0, wet && lit, wet, false);
+    // Preserve the light spot as the ambient exposure falls on the drop.
+    const daylight = clamp(1.18 - depth * 0.019, 0.34, 0.99);
+    const exposure =
+      key === 'dim'
+        ? 0.86 - 0.24 * (reduced.matches ? 1 : smoothstep(time, 0, 3.4))
+        : lit
+          ? Math.max(0.94, daylight)
+          : daylight;
+    canvas.style.filter = lakeWater ? 'brightness(' + exposure + ')' : '';
+    lake.light(lakeWater || !wet ? 1 : 0, wet && lit, wet, false, !free);
     // Allow enough light to read the silhouette during the cinematic orbit.
     if (!free && ['joke', 'axle', 'circle', 'trailer'].includes(key)) lake.uniforms.natural.value = 0.27;
+    scenery.update(worldTime, surface, key, reduced.matches ? 4 : elapsed);
     const angleToHit = wet && lit ? lightWater() : undefined;
-    torch.intensity = wet && lit ? 3.1 : 0;
+    torch.intensity =
+      wet && lit
+        ? ['away', 'fish', 'return', 'shadow'].includes(key)
+          ? 0.58
+          : Math.min(3.1, 0.55 * aim.distanceTo(eye))
+        : 0;
     ambient.intensity = wet ? 0.75 : 0.63;
     sun.intensity = wet ? 0.48 : 0.76;
     scenery.boats.visible = !wet;
     scenery.treesLayerGroup.visible = !wet;
     wreck.visible = free || ['beam', 'tire', 'axle', 'joke', 'circle', 'trailer'].includes(key);
-    drive(time);
-    scenery.update(time, surface, key, reduced.matches ? 4 : elapsed);
-    lake.update(time, eye.y);
+    // Keep the passing car out of the conversation.
+    drive(inLot(key) ? 0 : worldTime);
+    lake.update(worldTime, eye.y);
     renderer.render(scene, lens);
-    art.paint(key, time, elapsed, wet, lit, reduced.matches, angleToHit);
+    const hold = key === 'end' && duration && !reduced.matches && time < farewellHold;
+    art.paint(hold ? 'thanks' : key, time, elapsed, wet, lit, reduced.matches, angleToHit);
   }
   function end() {
     abort.abort();
@@ -392,6 +441,7 @@ globalThis.createCoveLens = function ({
       toward: toward.toArray(),
       pool,
       elapsed,
+      ambientTime,
       duration,
     };
     release();

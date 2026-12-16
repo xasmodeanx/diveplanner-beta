@@ -21,7 +21,7 @@ globalThis.CoveCels = (() => {
     const [x, y] = land(wink, pose);
     let crop = [x + 4, y, 120, 86];
     if (key === 'float' && !wink) crop = [surface(false)[0], 0, 136, 104];
-    if (wink && ['check', 'rise', 'shadow'].includes(key))
+    if (wink && ['check', 'okay', 'rise', 'shadow'].includes(key))
       crop = [signal(key === 'shadow')[0] + 12, 210, 104, 96];
     canvas.width = crop[2];
     canvas.height = crop[3];
@@ -47,8 +47,9 @@ function createPixels(canvas, plain) {
   let w, h, room;
   function fit(width, height, deck) {
     const factor = Math.min(2, devicePixelRatio);
-    canvas.width = width * factor;
-    canvas.height = height * factor;
+    // Reassigning an unchanged canvas dimension erases the first painted cel.
+    if (canvas.width !== Math.floor(width * factor)) canvas.width = width * factor;
+    if (canvas.height !== Math.floor(height * factor)) canvas.height = height * factor;
     w = width;
     h = height;
     room = Math.max(0, h - deck + 10);
@@ -60,25 +61,37 @@ function createPixels(canvas, plain) {
     ctx.fillStyle = c;
     ctx.fillRect(Math.round(x), Math.round(y), width, height);
   }
-  // Frame holds in seconds. Only the arms and eyes move on land.
-  const greeting = [
-    [0.58, 0, 0],
-    [0.7, 0, 1],
-    [0.89, 0, 2],
-    [1.02, 0, 1],
-    [1.26, 0, 2],
-    [1.4, 1, 2],
-    [1.68, 2, 2],
-    [1.8, 2, 1],
-    [2.09, 2, 0],
-    [2.27, 2, 3],
-    [2.53, 3, 3],
-    [2.65, 2, 3],
-    [2.78, 2, 1],
-    [3.14, 2, 0],
-    [3.26, 1, 0],
-    [4.14, 0, 0],
-  ];
+  // Land cels are held on the speaker’s beat. A tap starts the next
+  // reaction, never a new greeting loop. Stills use the final pose.
+  const acting = {
+    meet: [
+      [0.24, 0, 1],
+      [0.64, 1, 2],
+      [0.84, 1, 1],
+      [Infinity, 0, 2],
+    ],
+    pair: [
+      [0.25, 1, 1],
+      [Infinity, 2, 0],
+    ],
+    october: [
+      [0.28, 0, 0],
+      [0.5, 1, 0],
+      [Infinity, 0, 0],
+    ],
+    deal: [
+      [0.22, 0, 0],
+      [Infinity, 0, 1],
+    ],
+    catch: [
+      [0.24, 1, 1],
+      [Infinity, 3, 0],
+    ],
+    laugh: [
+      [0.25, 3, 1],
+      [Infinity, 0, 3],
+    ],
+  };
   function gloveSize() {
     return Math.min(w * 0.49, (room - Math.min(64, room * 0.22)) * 0.44, 300);
   }
@@ -99,14 +112,24 @@ function createPixels(canvas, plain) {
       mid = w / 2;
     const top = Math.min(64, room * 0.22);
     const span = room - top;
-    if (['meet', 'pair', 'october', 'deal', 'catch', 'laugh'].includes(key)) {
-      const height = Math.min(w * 0.59, span * 0.9, 360);
-      const [, b, v] = still ? [0, 2, key === 'laugh' ? 3 : 2] : greeting.find(([end]) => t % 4.14 < end);
-      const y = top + (span - height) * 0.59;
-      frame(ctx, land(false, b), mid - height * 0.36, y, height);
-      frame(ctx, land(true, v), mid + height * 0.36, y - height * 0.046, height);
+    if (acting[key]) {
+      const height = Math.min(w * 0.53, span * 0.88, 360);
+      const [, b, v] = still ? acting[key].at(-1) : acting[key].find(([end]) => t < end);
+      const baseline = top + Math.min(span * 0.8 + height * 0.27, span - 4);
+      for (const wink of [false, true]) {
+        const x = mid + (wink ? 1 : -1) * height * 0.368,
+          scale = height * (wink ? 1.06 : 1);
+        ctx.fillStyle = 'rgba(16,16,28,.35)';
+        ctx.beginPath();
+        ctx.ellipse(x, baseline - scale * 0.041, height * 0.19, height * 0.032, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // A brief two-cel take on the punchline, then hold the reaction.
+        const laugh = wink && key === 'laugh' && !still && t > 0.24 && t < 0.85;
+        const bounce = laugh && Math.floor(t * 10) % 2 ? Math.round(scale * 0.021) : 0;
+        frame(ctx, land(wink, wink ? v : b), x, baseline - scale - bounce, scale);
+      }
     }
-    if (['float', 'oct', 'punch'].includes(key)) {
+    if (['float', 'oct', 'punch', 'thanks'].includes(key)) {
       const down = key === 'float';
       const height = Math.min(w * 0.6, span * 1.2, 370);
       const water = down ? 0.63 : 0.46;
@@ -116,7 +139,9 @@ function createPixels(canvas, plain) {
         const x = mid + side * height * (down ? 0.39 : 0.37);
         const scale = wink ? height * 1.09 : height;
         const head = y - (scale - height) * water;
-        const cell = down ? surface(wink) : land(wink, wink && key === 'punch' ? 3 : 0);
+        const cell = down
+          ? surface(wink)
+          : land(wink, key === 'thanks' ? 3 : wink && key === 'punch' ? 3 : 0);
         const level = y + height * water;
         // Fade the vest below the moving waterline. Keep the hand in full view.
         ctx.save();
@@ -151,7 +176,7 @@ function createPixels(canvas, plain) {
     if (['sink', 'wall', 'dim'].includes(key)) {
       for (const i of [0, 1]) {
         const height = size * (i ? 0.62 : 0.44),
-          x = mid + size * (i ? 0.16 : -0.26),
+          x = mid + size * (i ? 0.16 : -0.26) + (key === 'wall' ? size * 0.068 : 0),
           y = top + span * (i ? 0.44 : 0.56) - height * 0.5;
         ctx.globalAlpha = (key === 'dim' ? 0.55 : 1) * (i ? 0.94 : 0.72);
         frame(ctx, swim(i, Math.floor(t * 8 + i * 3) % 8), x, y, height);

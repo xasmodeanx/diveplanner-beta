@@ -21,7 +21,6 @@ function createCoveSound($) {
       dive: 2.2,
       ok: 0.75,
       fin: 1,
-      lamp: 0.6,
       fanfare: 2.7,
     }[id];
     const out = new Float32Array(sr * seconds);
@@ -251,6 +250,7 @@ function createCoveSound($) {
       );
     }
     function dive(t) {
+      lamp(t);
       band(t, 1.46, 0.32, 360, 325, 1.45, 0.085);
       band(t, 0.72, 0.46, 1640, 1500, 4, 0.06);
       band(t + 0.35, 1.63, 0.095, 184, 110, 0.8, 0.22);
@@ -284,7 +284,7 @@ function createCoveSound($) {
     }
     if (['hm', 'oh', 'chuckle', 'cheer'].includes(id)) voice(0.04, id);
     else if (['duo', 'bub', 'wink'].includes(id)) music(0.04, id !== 'wink', id !== 'bub', 1);
-    else ({ shore, dive, ok, fin, lamp, fanfare })[id](0.04, 1);
+    else ({ shore, dive, ok, fin, fanfare })[id](0.04, 1);
     let lp = 0,
       dc = 0;
     for (let i = 0; i < out.length; i++) {
@@ -302,7 +302,7 @@ function createCoveSound($) {
     master,
     bed,
     effects,
-    current = -1,
+    current = null,
     zone = '',
     generation = 0;
   const cache = new Map();
@@ -368,8 +368,8 @@ function createCoveSound($) {
     bus.sources.push(source);
     source.start(audio.currentTime + delay);
   }
-  function cue(index, sfx) {
-    current = index;
+  function cue(key, sfx) {
+    current = key;
     if (!listen.checked || document.hidden) return;
     try {
       if (!audio) {
@@ -387,7 +387,22 @@ function createCoveSound($) {
           if (token !== generation || document.hidden || !listen.checked) return;
           // Only shore scenes have a looping soundtrack. Underwater, allow
           // individual cues to finish and leave the rest of the scene quiet.
-          const next = index < 2 ? 'bub' : index < 9 || index >= 29 ? 'duo' : null;
+          const next = ['meet', 'pair'].includes(key)
+            ? 'bub'
+            : [
+                  'october',
+                  'deal',
+                  'catch',
+                  'laugh',
+                  'inlet',
+                  'point',
+                  'float',
+                  'oct',
+                  'punch',
+                  'end',
+                ].includes(key)
+              ? 'duo'
+              : null;
           if (zone !== next) {
             retire(bed);
             zone = next;
@@ -427,13 +442,13 @@ function createCoveSound($) {
     toggle.textContent = 'Retry sound';
   }
   function stop() {
-    current = -1;
+    current = null;
     silence();
   }
   listen.onchange = () => {
     remember();
     if (!listen.checked) silence();
-    else if (current >= 0) cue(current);
+    else if (current !== null) cue(current);
   };
   toggle.onclick = () => {
     listen.checked = !listen.checked;
@@ -442,7 +457,7 @@ function createCoveSound($) {
   musicLevel.oninput = fxLevel.oninput = remember;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) silence();
-    else if (current >= 0) cue(current);
+    else if (current !== null) cue(current);
   });
   window.addEventListener('pagehide', stop);
   restore();
