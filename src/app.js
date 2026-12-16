@@ -145,7 +145,7 @@
     const dest = modal('Site info · ' + version);
     show('testing', true);
     if (location.protocol === 'https:' && location.pathname.startsWith('/diveplanner-beta/')) {
-      $('offline-guide').href = 'offline.html';
+      $('offline-guide').href = 'offline.html?v=5.2';
       show('offline-guide', true);
     }
     el('h3', 'At the lake', dest);

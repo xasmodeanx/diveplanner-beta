@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<title>Juniper Breaks · Beta 5.1 · Lake Pueblo</title>
+<title>Juniper Breaks · Beta 5.2 · Lake Pueblo</title>
 <link rel="icon" href="assets/flag.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=5.2">
 </head>
 <body>
 <script>
@@ -23,7 +23,7 @@
 <dialog open id="welcome" aria-labelledby="welcome-title">
   <img class="panorama" src="assets/lake.svg" alt="Illustration of a boat flying the diver down flag between the bluffs at Lake Pueblo">
   <div class="pad">
-    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 5.1</span></small>
+    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 5.2</span></small>
     <h1 id="welcome-title">Juniper Breaks</h1>
     <div id="hello">
       <p class="plain-guide">Take a look around the cove before you meet your guide.</p>
@@ -49,7 +49,7 @@
   }, 4000);
 </script>
 <header>
-  <button class="brand" data-tab="explore" aria-label="Juniper Breaks home"><img src="assets/flag.svg" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 5.1</small></span></button>
+  <button class="brand" data-tab="explore" aria-label="Juniper Breaks home"><img src="assets/flag.svg" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 5.2</small></span></button>
   <nav aria-label="Workspace">
     <button data-tab="explore" aria-pressed="true"><span data-i="Compass"></span>Explore</button>
     <button data-tab="plan" aria-pressed="false"><span data-i="Map"></span>Plan</button>
@@ -367,7 +367,7 @@
   </article>
   <div class="row"><button id="cue-back" class="outline">Back</button><button id="cue-next" class="primary">Next card</button><button class="outline" hidden id="return-private">Return to private briefing</button></div>
 </dialog>
-<img id="diver-cels" hidden alt="" width="1024" height="944" src="assets/divers.webp">
+<img id="diver-cels" hidden alt="" width="1024" height="944" src="assets/divers.webp?v=5.2">
 <dialog id="cinema" aria-label="Explore Juniper Breaks">
   <div id="vista"></div>
   <canvas id="foreground" aria-hidden="true"></canvas>
@@ -406,7 +406,7 @@
   <div class="row spaced"><small>Juniper Breaks</small><button class="icon" id="close" aria-label="Close" data-i="X"></button></div>
   <h2 id="title"></h2>
   <section id="testing" hidden>
-    <a id="offline-guide" hidden download="Juniper-Breaks-Beta-5.1.html">Download the offline guide</a>
+    <a id="offline-guide" hidden download="Juniper-Breaks-Beta-5.2.html">Download the offline guide</a>
   </section>
   <div id="content"></div>
   <div id="composer" hidden>
@@ -454,6 +454,6 @@
 <script src="src/pixels.js"></script>
 <script src="src/adventure.js"></script>
 <script src="src/atlas.js"></script>
-<script src="src/app.js"></script>
+<script src="src/app.js?v=5.2"></script>
 </body>
 </html>
