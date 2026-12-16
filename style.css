@@ -2099,10 +2099,30 @@ body.unlocked .hero > .plain-guide {
   padding: 0.9rem;
   min-height: 119px;
 }
-#talker {
-  display: block;
-  color: #55e7da;
+#lines > div {
+  flex: 1;
+  min-width: 0;
+}
+.line-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 0.5rem;
   margin-bottom: 0.18rem;
+}
+#talker {
+  color: #55e7da;
+}
+#talker:empty {
+  display: none;
+}
+#dive-phase {
+  color: #ffda91;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 #speech {
   font-size: clamp(1rem, 3.9vw, 1.13rem);
@@ -2179,7 +2199,20 @@ body.unlocked .hero > .plain-guide {
     gap: 0.43rem;
   }
 }
-#lines.quiet,
+#lines.quiet {
+  min-height: 0;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  text-shadow: 0 1px 4px #031825;
+}
+#lines.quiet .line-heading {
+  margin: 0;
+}
+#lines.quiet #speech,
 #visual-cue {
   position: absolute;
   clip-path: inset(50%);

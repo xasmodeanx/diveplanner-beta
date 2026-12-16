@@ -5,6 +5,7 @@ globalThis.CoveCels = (() => {
   const land = (wink, col) => [128 * col, wink ? 172 : 0, 128, 172];
   const surface = (wink) => (wink ? land(true, 0) : [512, 0, 136, 172]);
   const signal = (stop) => [stop ? 768 : 512, 172, 256, 152];
+  const ascent = (wink) => (wink ? [768, 344, 256, 152] : [648, 0, 256, 152]);
   const guest = (key) => [256 * (key === 'tire' ? 1 : key === 'beam' ? 2 : 0), 344, 256, 256];
   const swim = (wink, col) => [128 * col, wink ? 772 : 600, 128, 172];
 
@@ -21,6 +22,7 @@ globalThis.CoveCels = (() => {
     const [x, y] = land(wink, pose);
     let crop = [x + 4, y, 120, 86];
     if (key === 'float' && !wink) crop = [surface(false)[0], 0, 136, 104];
+    if (key === 'sun' && !wink) crop = [ascent(false)[0] + 140, 34, 104, 98];
     if (wink && ['check', 'okay', 'rise', 'shadow'].includes(key))
       crop = [signal(key === 'shadow')[0] + 12, 210, 104, 96];
     canvas.width = crop[2];
@@ -36,6 +38,7 @@ globalThis.CoveCels = (() => {
     land,
     surface,
     signal,
+    ascent,
     guest,
     swim,
     portrait,
@@ -98,16 +101,21 @@ function createPixels(canvas, plain) {
   function lift(elapsed, still) {
     return still ? 1 : Math.min(1, elapsed / 0.45);
   }
-  // Project the lamp bezel in the 256px cel into normalized device coordinates.
-  function bezel(elapsed, still) {
-    const size = gloveSize();
-    const x = w / 2 + size * (37 / 256 - 0.03);
-    const y = room + 9 + size * (44 / 256 - lift(elapsed, still));
-    return [(2 * x) / w - 1, 1 - (2 * y) / h, (size * 0.089) / h];
+  // The artist's bezel centre in CSS pixels and the same point in camera
+  // coordinates. The beam and sprite share this placement, including the lift.
+  function bezel(key, elapsed, still) {
+    if (!w || !room || !['sink', 'wall', 'dim', 'beam'].includes(key)) return null;
+    const reveal = key === 'beam';
+    const size = reveal ? gloveSize() : Math.min(gloveSize() * 0.82, room * 0.29);
+    const raised = lift(elapsed, still);
+    const x =
+      w / 2 + (reveal ? size * (37 / 256 - 0.03) : Math.min(w * 0.23, size * (w > room ? 1.28 : 0.79)));
+    const y = room + 9 + size * (44 / 256 - (reveal ? raised : 0.82 + 0.18 * raised));
+    return { x, y, size, source: [(2 * x) / w - 1, 1 - (2 * y) / h, (size * 0.089) / h] };
   }
-  function cast(key, t, u, still, angleToHit) {
-    if (!CoveCels.ready || !room || (plain && key !== 'beam' && key !== 'tire')) return;
-    const { frame, land, surface, signal, guest, swim } = CoveCels;
+  function cast(key, t, u, still) {
+    if (!CoveCels.ready || !room || (plain && key !== 'tire')) return;
+    const { frame, land, surface, signal, ascent, guest, swim } = CoveCels;
     const size = Math.min(w, room),
       mid = w / 2;
     const top = Math.min(64, room * 0.22);
@@ -177,7 +185,8 @@ function createPixels(canvas, plain) {
       for (const i of [0, 1]) {
         const height = size * (i ? 0.62 : 0.44),
           x = mid + size * (i ? 0.16 : -0.26) + (key === 'wall' ? size * 0.068 : 0),
-          y = top + span * (i ? 0.44 : 0.56) - height * 0.5;
+          // Leave a strip of open water above the torch through every fin kick.
+          y = Math.min(top + span * (i ? 0.44 : 0.56) - height * 0.5, room * 0.7 - height * 0.95);
         ctx.globalAlpha = (key === 'dim' ? 0.55 : 1) * (i ? 0.94 : 0.72);
         frame(ctx, swim(i, Math.floor(t * 8 + i * 3) % 8), x, y, height);
         for (let j = 0; j < 6; j++) {
@@ -196,6 +205,22 @@ function createPixels(canvas, plain) {
     }
     // Leave open water between the two OK signals, even with a tall dialogue panel.
     const glove = gloveSize();
+    if (key === 'sun') {
+      // Keep both thumbs above the guest's reply, even on a short phone.
+      const space = room - glove;
+      const ideal = Math.min(w * 0.3, space * 0.82, 220);
+      // Let the left fin clear the sound control on narrow landscape screens.
+      const inset = mid - ideal * 1.6 < 110 ? Math.min(60, space * 0.42) : 0;
+      const height = Math.min(ideal, space - inset);
+      const settled = Math.max(inset, (space - height) * 0.61);
+      const travel = Math.min(height * 0.22, space - height - settled);
+      const y = settled + (still ? 0 : travel * Math.max(0, 1 - t / 2.1) ** 2);
+      for (const side of [-1, 1]) {
+        const wink = side > 0;
+        const x = mid + side * height * 0.81;
+        frame(ctx, ascent(wink), x, y, height);
+      }
+    }
     if (['check', 'okay', 'rise', 'shadow'].includes(key)) {
       const stop = key === 'shadow';
       const wide = w > room;
@@ -212,21 +237,11 @@ function createPixels(canvas, plain) {
       frame(ctx, signal(stop), x, y, height);
       ctx.globalAlpha = 1;
     }
-    if (['okay', 'sun', 'tire', 'beam'].includes(key)) {
-      // The wrist enters from below the dialogue. The fingers point into the scene.
-      const x = mid + glove * 0.47,
-        y = room + 9 - u * glove;
-      if (key === 'beam' && Number.isFinite(angleToHit)) {
-        // The barrel runs 134 pixels across and 75 down from its bezel.
-        ctx.save();
-        ctx.translate(x + glove * (37 / 256 - 0.5), y + (glove * 44) / 256);
-        ctx.rotate(angleToHit - Math.atan2(75, 134));
-        frame(ctx, guest(key), glove * (0.5 - 37 / 256), (-glove * 44) / 256, glove);
-        ctx.restore();
-      } else frame(ctx, guest(key), x, y, glove);
+    if (['okay', 'sun', 'tire'].includes(key)) {
+      frame(ctx, guest(key), mid + glove * 0.47, room + 9 - u * glove, glove);
     }
   }
-  function paint(key, t, elapsed, wet, lit, still, angleToHit) {
+  function paint(key, t, elapsed, wet, lit, still, lamp) {
     ctx.clearRect(0, 0, w, h);
     const size = Math.min(w, h),
       u = lift(elapsed, still);
@@ -262,7 +277,16 @@ function createPixels(canvas, plain) {
       }
       ctx.globalAlpha = 1;
     }
-    cast(key, t, u, still, angleToHit);
+    cast(key, t, u, still);
+    if (lamp && CoveCels.ready) {
+      // The barrel runs 134 pixels across and 75 down from its bezel.
+      const { x, y, size, angle } = lamp;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle - Math.atan2(75, 134));
+      CoveCels.frame(ctx, CoveCels.guest('beam'), size * (0.5 - 37 / 256), (-size * 44) / 256, size);
+      ctx.restore();
+    }
   }
   return { fit, paint, bezel };
 }

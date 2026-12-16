@@ -186,7 +186,11 @@ globalThis.createCoveLens = function ({
     art.fit(w, h, deck);
     dirty = true;
   }
-  const resize = new ResizeObserver(fit);
+  const resize = new ResizeObserver(() => {
+    fit();
+    // Resizing clears the overlay. Repaint in this frame, including in still mode.
+    if (key || free) render(performance.now());
+  });
   resize.observe(host);
   resize.observe($('deck'));
   fit();
@@ -336,22 +340,24 @@ globalThis.createCoveLens = function ({
   function lightWater() {
     // Unproject the moving glove with the actual off-centre camera. For the
     // other shots the guest holds the torch just outside the lower right edge.
-    const heldUp = key === 'beam';
-    const [x, y, radius] = heldUp ? art.bezel(elapsed, reduced.matches) : [0.74, -1.12, 0.025];
+    const lamp = art.bezel(key, elapsed, reduced.matches);
+    const [x, y, radius] = lamp?.source ?? [0.74, -1.12, 0.025];
     lens.updateMatrixWorld();
     // Keep the emitter between the viewer and the subject even in a macro insert.
     const reach = Math.min(1.65, aim.distanceTo(lens.position) * 0.42);
     const source = torch.position.set(x, y, 0).unproject(lens);
     source.sub(lens.position).normalize().multiplyScalar(reach).add(lens.position);
     const target = torch.target.position.copy(aim);
-    if (heldUp) target.lerp(v(...wheel), reduced.matches ? 0.82 : 0.42 + 0.4 * smoothstep(elapsed, 0, 1.1));
+    if (key === 'wall') target.z -= 1.25;
+    if (key === 'beam')
+      target.lerp(v(...wheel), reduced.matches ? 0.82 : 0.42 + 0.4 * smoothstep(elapsed, 0, 1.1));
     if (key === 'shadow') target.x -= 1.25;
     if (key === 'away') target.lerp(catfish.position, 0.72);
     const height = 2 * Math.tan(THREE.MathUtils.degToRad(lens.fov / 2));
     lake.projectLamp(source, target, radius * reach * height);
-    if (heldUp) {
+    if (lamp) {
       const hit = target.clone().project(lens);
-      return Math.atan2(hit.y - y, (x - hit.x) * lens.aspect);
+      return { ...lamp, angle: Math.atan2(hit.y - y, (x - hit.x) * lens.aspect) };
     }
   }
   function render(now) {
@@ -412,7 +418,7 @@ globalThis.createCoveLens = function ({
     // Allow enough light to read the silhouette during the cinematic orbit.
     if (!free && ['joke', 'axle', 'circle', 'trailer'].includes(key)) lake.uniforms.natural.value = 0.27;
     scenery.update(worldTime, surface, key, reduced.matches ? 4 : elapsed);
-    const angleToHit = wet && lit ? lightWater() : undefined;
+    const lamp = wet && lit ? lightWater() : undefined;
     torch.intensity =
       wet && lit
         ? ['away', 'fish', 'return', 'shadow'].includes(key)
@@ -429,7 +435,7 @@ globalThis.createCoveLens = function ({
     lake.update(worldTime, eye.y);
     renderer.render(scene, lens);
     const hold = key === 'end' && duration && !reduced.matches && time < farewellHold;
-    art.paint(hold ? 'thanks' : key, time, elapsed, wet, lit, reduced.matches, angleToHit);
+    art.paint(hold ? 'thanks' : key, time, elapsed, wet, lit, reduced.matches, lamp);
   }
   function end() {
     abort.abort();

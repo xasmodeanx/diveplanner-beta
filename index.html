@@ -364,7 +364,10 @@
   <div id="deck">
     <article aria-live="polite" aria-atomic="true" id="lines">
       <canvas id="face" width="156" height="184" aria-hidden="true"></canvas>
-      <div><strong id="talker"></strong><p id="speech"></p><span class="sr" id="visual-cue"></span></div>
+      <div>
+        <div class="line-heading"><strong id="talker"></strong> <span id="dive-phase"></span></div>
+        <p id="speech"></p><span class="sr" id="visual-cue"></span>
+      </div>
     </article>
     <div id="rails"><button class="glass" id="prev-beat">‹ Back</button><button class="glass" id="exit-beat">Exit</button><button class="primary" id="advance">Next ›</button></div>
     <div id="fins" hidden>
