@@ -1,11 +1,12 @@
-// A shared display-space torch for custom survey and vehicle shaders.
+// Share the lamp position and aim across terrain, wreck and suspended silt.
 globalThis.createLake = function createLake(T, scene, grid, site) {
   const { nx, nz, x0, z0, x1, z1, survey: floorAt } = grid;
   const level = site.level.reference,
     clamp = (x, min, max) => Math.max(min, Math.min(x, max));
   const lamp = `
 uniform float night;
-uniform vec3 beam;
+uniform vec3 beam,emitter;
+uniform float aperture;
 uniform float elapsed;
 uniform sampler2D grain;
 // A refracted light pattern shared by the bottom and the wreck. Its
@@ -21,6 +22,18 @@ float caustic(vec3 p,float depth){
 }
 
 vec3 illuminate(vec3 color,vec3 point){
+  if(night<.5)return color;
+  if(aperture>0.){
+    vec3 delta=point-emitter;
+    float d=dot(delta,beam);
+    float r=length(delta-d*beam);
+    float reach=max(0.,d);
+    float hot=1.-smoothstep(.045*reach,aperture+.155*reach,r);
+    float spill=1.-smoothstep(.1*reach,aperture+.53*reach,r);
+    float power=step(0.,d)*exp(-max(d-4.,0.)*.045);
+    vec3 dark=color*vec3(.13,.25,.35)+vec3(.004,.022,.033);
+    return dark+power*(color*vec3(1.02,1.,.92)+.045)*(.98*hot+1.20*spill);
+  }
   vec3 ray=point-cameraPosition;
   float spot=smoothstep(.88,.992,dot(normalize(ray),beam));
   float light=spot*exp(-.009*length(ray));
@@ -51,6 +64,8 @@ vec3 illuminate(vec3 color,vec3 point){
     fade: { value: 0 },
     night: { value: 0 },
     beam: { value: new T.Vector3() },
+    emitter: { value: new T.Vector3() },
+    aperture: { value: 0 },
     wreckCenter: { value: new T.Vector2(site.wreck.x, site.wreck.z) },
     showTruck: { value: 1 },
   };
@@ -298,16 +313,20 @@ void main(){
       depthWrite: false,
       vertexShader: `
       uniform float elapsed,water,night;
-      uniform vec3 beam;
+      uniform vec3 beam,emitter;
+      uniform float aperture;
       varying float alpha;
       void main(){
         vec3 drift=vec3(.12*elapsed,.23*sin(.43*elapsed+position.x),-.046*elapsed);
         vec3 delta=mod(position+drift-cameraPosition+24.,48.)-24.;
         float range=length(delta);
         vec3 world=cameraPosition+delta;
-        float shaft=smoothstep(.88,.99,dot(beam,normalize(delta)));
+        vec3 offset=world-emitter;
+        float d=dot(offset,beam);
+        float shaft=aperture>0.?step(0.,d)*(1.-smoothstep(0.,aperture+.33*max(0.,d),length(offset-d*beam)))
+          :smoothstep(.88,.99,dot(beam,normalize(delta)));
         alpha=(1.-smoothstep(9.,23.,range))*smoothstep(.8,3.,range)
-          *smoothstep(.0,.6,water-world.y)*mix(.52,.06+shaft*.8,night);
+          *smoothstep(.0,.6,water-world.y)*mix(.52,.06+shaft*.94,night);
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
         gl_PointSize=clamp((22.+position.z*.45)/max(range,1.),1.3,6.);
       }`,
@@ -360,7 +379,64 @@ void main(){
     pos.needsUpdate = true;
     geo.computeVertexNormals();
   }
+  // Cross sections of the light cone, in local feet. One draw call. The depth
+  // buffer clips each slice against solid objects. Sample more densely at the lens.
+  const slices = new T.BufferGeometry();
+  const vertices = [],
+    indices = [];
+  for (let i = 0; i < 64; i++) {
+    const d = Math.exp((i + 0.5) * 0.075) * 0.16 - 0.16;
+    vertices.push(-1, -1, d, 1, -1, d, 1, 1, d, -1, 1, d);
+    const j = i * 4;
+    indices.push(j, j + 1, j + 2, j, j + 2, j + 3);
+  }
+  slices.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+  slices.setIndex(indices);
+  const shaft = new T.Mesh(
+    slices,
+    new T.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      depthWrite: false,
+      side: T.BackSide,
+      blending: T.AdditiveBlending,
+      vertexShader: `
+      uniform float aperture;
+      varying vec2 disk;
+      varying float range;
+      void main(){
+        disk=position.xy;
+        range=position.z;
+        float radius=aperture+.155*range;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(disk*radius,range,1.);
+      }`,
+      fragmentShader: `
+      uniform float natural;
+      varying vec2 disk;
+      varying float range;
+      void main(){
+        float r2=dot(disk,disk);
+        float core=exp(-5.*r2)+.35*(1.-smoothstep(.18,1.,r2));
+        float scatter=.076*exp(-range*.44)*mix(.54,1.,natural);
+        gl_FragColor=vec4(.81,.96,1.,scatter*core);
+      }`,
+    }),
+  );
+  shaft.name = 'Torch in suspended silt';
+  shaft.frustumCulled = false;
+  shaft.visible = false;
+  scene.add(shaft);
+  function projectLamp(source, target, radius) {
+    shaft.visible = true;
+    shaft.position.copy(source);
+    shaft.lookAt(target);
+    uniforms.emitter.value.copy(source);
+    uniforms.beam.value.subVectors(target, source).normalize();
+    uniforms.aperture.value = radius;
+  }
   function light(mode, night, first, close) {
+    shaft.visible = false;
+    uniforms.aperture.value = 0;
     sheet.visible = curtains.visible = mode !== 2;
     uniforms.night.value = Number(night);
     uniforms.cutaway.value = Number(mode === 2);
@@ -368,5 +444,5 @@ void main(){
     uniforms.fade.value = first ? 1 : close ? 0.7 : 0;
   }
   pool(level);
-  return { uniforms, lamp, pool, light, update, reconstruction };
+  return { uniforms, lamp, pool, light, projectLamp, update, reconstruction };
 };

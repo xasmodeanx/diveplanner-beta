@@ -19,7 +19,6 @@ function createCoveSound($) {
       duo: 8.8,
       shore: 4.5,
       dive: 2.2,
-      air: 4.5,
       ok: 0.75,
       fin: 1,
       lamp: 0.6,
@@ -257,14 +256,6 @@ function createCoveSound($) {
       band(t + 0.35, 1.63, 0.095, 184, 110, 0.8, 0.22);
       bubbles(t + 0.07, 1.55, 106, 0.104);
     }
-    function air(t, v) {
-      band(t, 1.66, 0.17 * v, 970, 1210, 0.19, 0.18);
-      band(t, 1.61, 0.16 * v, 2910, 1100, 0.21, 0.21);
-      band(t, 1.67, 0.066 * v, 407, 220, 0, 0.18);
-      band(t + 1.95, 2.18, 0.135 * v, 292, 270, 0.51, 0.17);
-      bubbles(t + 1.95, 1.9, 96, 0.1 * v);
-      bubbles(t + 2, 1.88, 44, 0.073 * v);
-    }
     function lamp(t) {
       for (let k of [0, 0.085]) {
         band(t + k, 0.085, 0.74, 2370, 2490, 50, 0.001);
@@ -293,7 +284,7 @@ function createCoveSound($) {
     }
     if (['hm', 'oh', 'chuckle', 'cheer'].includes(id)) voice(0.04, id);
     else if (['duo', 'bub', 'wink'].includes(id)) music(0.04, id !== 'wink', id !== 'bub', 1);
-    else ({ shore, dive, air, ok, fin, lamp, fanfare })[id](0.04, 1);
+    else ({ shore, dive, ok, fin, lamp, fanfare })[id](0.04, 1);
     let lp = 0,
       dc = 0;
     for (let i = 0; i < out.length; i++) {
@@ -394,23 +385,33 @@ function createCoveSound($) {
         .resume()
         .then(() => {
           if (token !== generation || document.hidden || !listen.checked) return;
-          const next = index < 2 ? 'bub' : index < 9 || index >= 29 ? 'duo' : 'air';
+          // Only shore scenes have a looping soundtrack. Underwater, allow
+          // individual cues to finish and leave the rest of the scene quiet.
+          const next = index < 2 ? 'bub' : index < 9 || index >= 29 ? 'duo' : null;
           if (zone !== next) {
             retire(bed);
             zone = next;
-            bed = bus(0);
-            sample(bed, zone, 1, true);
-            if (zone !== 'air') sample(bed, 'shore', 0.76, true);
+            bed = null;
+            if (zone) {
+              bed = bus(0);
+              sample(bed, zone, 1, true);
+              sample(bed, 'shore', 0.76, true);
+            }
           }
-          const t = audio.currentTime,
-            level = (zone === 'air' ? fxLevel.value * 0.84 : musicLevel.value) / 100;
-          const param = bed.gain.gain;
-          param.cancelScheduledValues(t);
-          param.setTargetAtTime(sfx ? level * 0.47 : level, t, 0.18);
-          if (sfx) param.setTargetAtTime(level, t + 1.1, 0.27);
+          if (bed) {
+            const t = audio.currentTime,
+              level = musicLevel.value / 100;
+            const param = bed.gain.gain;
+            param.cancelScheduledValues(t);
+            param.setTargetAtTime(sfx ? level * 0.47 : level, t, 0.18);
+            if (sfx) param.setTargetAtTime(level, t + 1.1, 0.27);
+          }
           retire(effects);
-          effects = bus(fxLevel.value / 100);
-          if (sfx && sfx !== 'shore') sample(effects, sfx, sfx === 'fanfare' ? 1.15 : 0.83);
+          effects = null;
+          if (sfx && sfx !== 'shore') {
+            effects = bus(fxLevel.value / 100);
+            sample(effects, sfx, sfx === 'fanfare' ? 1.15 : 0.83);
+          }
         })
         .catch(() => {
           if (token === generation) denied();

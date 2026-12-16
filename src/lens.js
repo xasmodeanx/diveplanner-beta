@@ -308,6 +308,23 @@ globalThis.createCoveLens = function ({
     fit();
     render(performance.now());
   }
+  function lightWater() {
+    // Unproject the moving glove with the actual off-centre camera. For the
+    // other shots the guest holds the torch just outside the lower right edge.
+    const heldUp = key === 'beam';
+    const [x, y, radius] = heldUp ? art.bezel(elapsed, reduced.matches) : [0.74, -1.12, 0.025];
+    lens.updateMatrixWorld();
+    const source = torch.position.set(x, y, 0).unproject(lens);
+    source.sub(lens.position).normalize().multiplyScalar(1.65).add(lens.position);
+    const target = torch.target.position.copy(aim);
+    if (heldUp) target.lerp(v(...wheel), 0.82);
+    const height = 2 * Math.tan(THREE.MathUtils.degToRad(lens.fov / 2));
+    lake.projectLamp(source, target, radius * 1.65 * height);
+    if (heldUp) {
+      const hit = target.clone().project(lens);
+      return Math.atan2(hit.y - y, (x - hit.x) * lens.aspect);
+    }
+  }
   function render(now) {
     if (document.hidden) {
       previous = 0;
@@ -352,10 +369,8 @@ globalThis.createCoveLens = function ({
     lake.light(lakeWater || !wet ? 1 : 0, wet && lit, wet, false);
     // Allow enough light to read the silhouette during the cinematic orbit.
     if (!free && ['joke', 'axle', 'circle', 'trailer'].includes(key)) lake.uniforms.natural.value = 0.27;
-    lens.getWorldDirection(lake.uniforms.beam.value);
-    torch.position.copy(eye);
-    torch.target.position.copy(aim);
-    torch.intensity = wet && lit ? 1.9 : 0;
+    const angleToHit = wet && lit ? lightWater() : undefined;
+    torch.intensity = wet && lit ? 3.1 : 0;
     ambient.intensity = wet ? 0.75 : 0.63;
     sun.intensity = wet ? 0.48 : 0.76;
     scenery.boats.visible = !wet;
@@ -365,7 +380,7 @@ globalThis.createCoveLens = function ({
     scenery.update(time, surface, key, reduced.matches ? 4 : elapsed);
     lake.update(time, eye.y);
     renderer.render(scene, lens);
-    art.paint(key, time, elapsed, wet, lit, reduced.matches);
+    art.paint(key, time, elapsed, wet, lit, reduced.matches, angleToHit);
   }
   function end() {
     abort.abort();
