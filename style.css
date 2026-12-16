@@ -1748,16 +1748,6 @@ body:not(.interactive) aside {
   background: var(--foam);
 }
 
-/* Keep a file under review apart from a different outing. Preserve copy warnings. */
-#modal:has(#transfer[open]) #composer > :not(#compose-state),
-#modal:has(#transfer[open]) #edition-view > :not(#copy-state) {
-  display: none;
-}
-#file-status {
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
 #cards {
   overflow-wrap: anywhere;
 }
@@ -2185,6 +2175,13 @@ body.unlocked .hero > .plain-guide {
     top: max(2px, env(safe-area-inset-top));
   }
 }
+#pocket {
+  white-space: nowrap;
+  font-size: 0.82rem;
+  padding: 6px 2px;
+  width: 74px;
+}
+#pocket,
 #audio-toggle {
   position: absolute;
   left: max(12px, env(safe-area-inset-left));
@@ -2320,4 +2317,79 @@ body.unlocked .hero > .plain-guide {
 }
 #questions li {
   margin-bottom: 0.45rem;
+}
+
+.atlas:not(:empty) {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+  min-width: 0;
+}
+.atlas canvas {
+  display: block;
+  width: 100%;
+  border-radius: 14px;
+  max-width: 470px;
+  justify-self: center;
+}
+.atlas .atlas-title {
+  color: var(--sea);
+  font-size: 1.04rem;
+}
+.atlas p,
+#cards .atlas p {
+  margin: 0;
+}
+.atlas-bar {
+  display: flex;
+  gap: 6px;
+}
+.atlas-bar button {
+  font-size: 0.87rem;
+  flex: 1;
+  padding: 7px 4px;
+  line-height: 1.25;
+}
+.tideline {
+  color: var(--sea);
+  font-weight: 600;
+}
+.atlas output {
+  font-weight: bold;
+  color: var(--sea);
+}
+.atlas input[type='range'] {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+#cue-map canvas {
+  max-width: 385px;
+}
+
+#cards.large #cue-map .atlas-title {
+  font-size: 1.3rem;
+}
+#cue-map:empty {
+  display: none;
+}
+
+#swim-map {
+  max-width: min(96vw, 510px);
+}
+#swim-map h2 {
+  margin: 0;
+}
+#with-buddies {
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+  min-height: 44px;
+}
+#swim-map #with-buddies input {
+  width: 1.4em;
+  height: 1.4em;
+}
+#swim-map .atlas {
+  margin-bottom: 0;
 }

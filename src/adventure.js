@@ -363,6 +363,7 @@ function createAdventure($, reduced, onLeave) {
     plain = hide;
     saved = bookmark;
     $('fins').hidden = !free;
+    $('pocket').hidden = !free;
     $('rails').hidden = $('lines').hidden = free;
     $('audio-toggle').hidden = free || !sound;
     dialog.classList.toggle('roaming', free);

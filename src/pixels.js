@@ -105,7 +105,7 @@ function createPixels(canvas, plain) {
   // The artist's bezel centre in CSS pixels and the same point in camera
   // coordinates. The beam and sprite share this placement, including the lift.
   function bezel(key, elapsed, still) {
-    if (!w || !room || !['sink', 'wall', 'dim', 'beam'].includes(key)) return null;
+    if (!w || !room || !['', 'sink', 'wall', 'dim', 'beam'].includes(key)) return null;
     const reveal = key === 'beam';
     const size = reveal ? gloveSize() : Math.min(gloveSize() * 0.82, room * 0.29);
     const raised = lift(elapsed, still);
@@ -182,6 +182,18 @@ function createPixels(canvas, plain) {
         ctx.clip();
         frame(ctx, cell, x, head, scale);
         ctx.restore();
+      }
+    }
+    if (key === 'buddies') {
+      const height = Math.min(size * 0.32, span * 0.44);
+      for (const i of [0, 1]) {
+        frame(
+          ctx,
+          swim(i, Math.floor(t * 8 + i * 3) % 8),
+          mid + (i ? 1 : -1) * size * 0.31,
+          top + span * (i ? 0.08 : 0.16),
+          height,
+        );
       }
     }
     if (['sink', 'wall', 'dim'].includes(key)) {

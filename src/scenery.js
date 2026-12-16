@@ -450,8 +450,8 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
     school.push({ fish, tail, fins });
   }
   for (let i = 0; i < 8; i++) makeFish();
-  function update(time, pool, action = '', elapsed = 0) {
-    updateHabitat(time, action, elapsed);
+  function update(time, pool, action = '', elapsed = 0, swimmer = null, still = false) {
+    updateHabitat(time, action, elapsed, !!swimmer);
     boats.position.y = pool;
     const float = boats.getObjectByName('Dive flag');
     float.rotation.set(0.05 * Math.sin(time), -0.45 + 0.17 * Math.sin(time * 2), 0.07 * Math.cos(time * 2));
@@ -472,6 +472,12 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
         29.87 + i * 0.25 + 0.54 * Math.sin(phase * 2),
         34 + 4.8 * Math.cos(phase),
       );
+      // Recompute from the school path each frame so a passing swimmer leaves no drift.
+      if (swimmer && !still) {
+        const space = 1 - THREE.MathUtils.smoothstep(fish.position.distanceTo(swimmer), 1, 6);
+        fish.position.y += space * (i % 2 ? 1.3 : -0.8);
+        fish.position.z += space * (i % 2 ? -1.2 : 1.2);
+      }
       fish.rotation.y = Math.atan2(4.8 * Math.sin(phase), wide * Math.cos(phase));
       tail.rotation.y = Math.sin(time * 5.6 + i) * 0.47;
       fins.forEach((fin, j) => (fin.rotation.x = 0.28 * Math.sin(time * 4 + j)));

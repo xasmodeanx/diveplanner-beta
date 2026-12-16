@@ -41,6 +41,7 @@ globalThis.createCoveLens = function ({
     ambientTime = 0,
     previous = 0,
     dirty = true,
+    companions = false,
     wetMode = !free,
     lit = false,
     angle = 0.76,
@@ -201,12 +202,68 @@ globalThis.createCoveLens = function ({
   });
   function input() {
     const starts = [shots.sink, shots.sink, shots.wall, shots.shadow, shots.joke, shots.wall];
-    const [pos, at] = starts[anchor] || shots.sink;
-    lens.position.set(...pos);
-    aim.set(...at);
-    const d = aim.clone().sub(lens.position).normalize();
-    angle = Math.atan2(d.x, -d.z);
-    pitch = Math.asin(d.y);
+    const chart = $('swim-map');
+    const buddies = $('swim-pair');
+    buddies.checked = false;
+    // Jump the camera only. The surface, story, and plan retain their own state.
+    function place([pos, at]) {
+      reset();
+      lens.position.set(...pos);
+      aim.set(...at);
+      const d = aim.clone().sub(lens.position).normalize();
+      angle = Math.atan2(d.x, -d.z);
+      pitch = Math.asin(d.y);
+      previous = 0;
+      dirty = true;
+      chart.close();
+    }
+    place(starts[anchor] || shots.sink);
+    on($('pocket'), 'click', () => {
+      reset();
+      const canvas = $('pocket-chart');
+      const eye = lens.position;
+      const depth = surface - eye.y;
+      const label = globalThis.CoveCompass?.reading(
+        lens.getWorldDirection(v()),
+        JuniperGeography.north,
+        depth,
+      ).label;
+      try {
+        CoveAtlas.draw(canvas, pool, {
+          focus: null,
+          places: ['inlet', 'rocks', 'bluff', 'wall', 'wreck'],
+          camera: {
+            x: eye.x,
+            z: eye.z,
+            yaw: angle,
+            half: Math.atan(1 / lens.projectionMatrix.elements[0]),
+            bearing: label || 'ahead',
+          },
+        });
+        canvas.hidden = false;
+      } catch {
+        canvas.hidden = true;
+      }
+      $('pocket-reading').textContent =
+        (canvas.hidden ? 'Map unavailable. ' : '') +
+        (depth <= 0 ? 'At the surface' : 'About ' + Math.round(depth) + ' ft down') +
+        (label ? ' · Facing ' + label : '') +
+        ' · Lake elevation ' +
+        pool.toFixed(2) +
+        ' ft';
+      $('with-buddies').hidden = plain || !globalThis.CoveCels?.ready;
+      chart.showModal();
+      chart.scrollTop = 0;
+    });
+    on(buddies, 'change', () => {
+      companions = buddies.checked;
+      dirty = true;
+    });
+    on($('resume-swim'), 'click', () => chart.close());
+    on($('reset-v'), 'click', () => place(shots.sink));
+    const finds = [shots.return, shots.shadow, shots.joke, shots.friend];
+    let discovery = Math.floor(new Date().getMonth() / 3);
+    on($('find'), 'click', () => place(finds[discovery++ % finds.length]));
     host.style.touchAction = 'none';
     on(host, 'pointerdown', (e) => {
       host.setPointerCapture(e.pointerId);
@@ -277,7 +334,7 @@ globalThis.createCoveLens = function ({
     next.y += dt * 5 * (k('up', 'e') - k('down', 'q'));
     const bottom = grid.surface(next.x, next.z) + 1.4;
     if (next.x > -235 && next.x < 85 && next.z > -105 && next.z < 155 && bottom < surface - 0.35) {
-      next.y = clamp(next.y, bottom, surface - 0.35);
+      next.y = clamp(next.y, bottom, surface + 1.4);
       const r = wreck.worldToLocal(next.clone());
       if (Math.abs(r.x) > 5 || Math.abs(r.z) > 10 || r.y > 8.6) lens.position.copy(next);
     }
@@ -350,7 +407,7 @@ globalThis.createCoveLens = function ({
     }
   }
   function render(now) {
-    if (document.hidden) {
+    if (document.hidden || (free && $('swim-map').open)) {
       previous = 0;
       return;
     }
@@ -390,6 +447,7 @@ globalThis.createCoveLens = function ({
     const depth = surface - eye.y,
       wet = depth > 0,
       lakeWater = wet && wetMode;
+    if (free) $('lamp').disabled = !wet;
     const fog = wet ? (lakeWater ? 0x184438 : 0x358697) : 0x88cddc;
     scene.background.setHex(fog);
     scene.fog.color.copy(scene.background);
@@ -406,7 +464,14 @@ globalThis.createCoveLens = function ({
     lake.light(lakeWater || !wet ? 1 : 0, wet && lit, wet, false, !free);
     // Allow enough light to read the silhouette during the cinematic orbit.
     if (!free && ['joke', 'axle', 'circle', 'trailer'].includes(key)) lake.uniforms.natural.value = 0.27;
-    scenery.update(worldTime, surface, key, reduced.matches ? 4 : elapsed);
+    scenery.update(
+      worldTime,
+      surface,
+      key,
+      reduced.matches ? 4 : elapsed,
+      free ? eye : null,
+      reduced.matches,
+    );
     const lamp = wet && lit ? lightWater() : undefined;
     torch.intensity =
       wet && lit
@@ -428,11 +493,20 @@ globalThis.createCoveLens = function ({
     if (free || hold || (!inLot(key) && !['inlet', 'point', 'end'].includes(key))) {
       compass?.paint(lens, depth, wreck.visible && key !== 'beam' && key !== 'tire');
     } else compass?.hide();
-    art.paint(hold ? 'thanks' : key, time, elapsed, wet, lit, reduced.matches, lamp);
+    art.paint(
+      free && companions && wet ? 'buddies' : hold ? 'thanks' : key,
+      time,
+      elapsed,
+      wet,
+      lit,
+      reduced.matches,
+      lamp,
+    );
   }
   function end() {
     compass?.hide();
     abort.abort();
+    if (free) $('swim-map').close();
     resize.disconnect();
     const state = {
       eye: lens.position.toArray(),

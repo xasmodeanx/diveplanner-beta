@@ -10,6 +10,7 @@
   )
     return;
   const $ = (id) => document.getElementById(id);
+  const pool = $('pool');
   const all = (sel) => Array.from(document.querySelectorAll(sel));
   const click = (id, fn) => $(id).addEventListener('click', fn);
   const show = (id, visible) => ($(id).hidden = !visible);
@@ -131,9 +132,6 @@
     show('other-copy', false);
     $('content').replaceChildren();
     $('qr-preview').replaceChildren();
-    resetTransfer();
-    show('transfer', false);
-    $('pack').open = false;
     show('composer', false);
     show('edition-view', false);
     resetManual();
@@ -196,7 +194,7 @@
     el('h3', 'Taking it with you', dest);
     el(
       'p',
-      'Save readable text for a quick look. To open an invitation offline, take both the invitation file and a saved guide. Choose Settings → Open saved invitation.',
+      'Open your guide’s latest link while you have service. Keep the tab open at the lake. The offline guide shows the site without your outing details.',
       dest,
     );
   }
@@ -277,7 +275,15 @@
     show('issue', !!message);
     return message;
   }
+  function previewPlaces() {
+    const host = $('plan-places');
+    host.replaceChildren();
+    if ($('preview-places').open) globalThis.CoveAtlas?.tour(host, $('goal').value, pool.valueAsNumber);
+  }
+  $('preview-places').ontoggle = previewPlaces;
+  show('preview-places', !!globalThis.CoveAtlas);
   function goalLink() {
+    previewPlaces();
     show('findGoal', $('goal').selectedIndex > 0);
   }
   $('goal').addEventListener('change', goalLink);
@@ -334,7 +340,7 @@
   };
   // A card includes only selected words and questions, never a copy of
   // the notes, validation messages, host free text or proposed numbers.
-  function present(cards, source) {
+  function present(cards, source, objective, issued) {
     const dialog = $('cards');
     show('return-private', false);
     for (const key of ['cue-next', 'cue-back', 'end-cards']) show(key, true);
@@ -346,12 +352,20 @@
       $('cue-heading').textContent = title;
       $('cue-lines').replaceChildren();
       lines.forEach((line) => el('p', line, $('cue-lines')));
+      const map = $('cue-map');
+      map.replaceChildren();
+      if (objective && (page === 0 || cards[page].visual)) {
+        const start =
+          cards[page].visual === 'objective' ? (globalThis.CoveAtlas?.destination(objective) ?? 0) : 0;
+        globalThis.CoveAtlas?.tour(map, objective, pool.valueAsNumber, start);
+      }
       $('cue-back').disabled = page === 0;
       $('cue-next').textContent = page === cards.length - 1 ? 'Finish' : 'Next card →';
       if (page === 0 && document.activeElement === $('cue-back')) $('cue-next').focus();
       dialog.scrollTop = 0;
     }
     $('cue-source').textContent = source;
+    $('cue-issued').textContent = issued ? 'Issued ' + issued.replace('T', ' ').replace('Z', ' UTC') : '';
     $('cue-back').onclick = () => {
       if (page > 0) {
         page--;
@@ -371,7 +385,9 @@
   // details and confirmation prompts also wait behind this screen.
   function coverCards(review) {
     for (const key of ['cue-next', 'cue-back', 'end-cards']) show(key, false);
+    $('cue-map').replaceChildren();
     $('cue-source').textContent = '';
+    $('cue-issued').textContent = '';
     $('cue-step').textContent = '';
     $('cue-heading').textContent = review ? 'New link received' : 'End of rehearsal';
     $('cue-lines').textContent =
@@ -395,6 +411,7 @@
     if ($('return-private').hidden) coverCards();
   };
   function briefing() {
+    $('cue-map').replaceChildren();
     $('cards').close();
     const owner = session.active;
     const group = session.personal ? null : owner.edition;
@@ -500,8 +517,8 @@
         problem ? 'notice' : 'paper',
       );
     }
-    const prompts = (title, lines) => {
-      cards.push({ title, lines });
+    const prompts = (title, lines, visual) => {
+      cards.push({ title, lines, visual });
       el('h3', title, copy);
       const ul = el('ul', '', copy);
       lines.forEach((t) => el('li', t, ul));
@@ -522,29 +539,37 @@
           'Ask a buddy pair to talk through the new plan. Who still needs the update?',
         ]);
       }
-      prompts('At the water', [
-        'Compare the entry, exit and alternatives with conditions here. Discuss visibility, temperature, boat traffic, lines and other hazards.',
-        'Confirm the dive flag arrangement, signals, recalls and lost buddy plan. Include light signals if applicable.',
-        'Ask someone to point out the exit and an alternative from here.',
-      ]);
+      prompts(
+        'At the water',
+        [
+          'Compare the entry, exit and alternatives with conditions here. Discuss visibility, temperature, boat traffic, lines and other hazards.',
+          'Confirm the dive flag arrangement, signals, recalls and lost buddy plan. Include light signals if applicable.',
+          'Ask someone to point out the exit and an alternative from here.',
+        ],
+        'entry',
+      );
       prompts('Buddy check', [
         'Ask each pair to show the signals they’ll use. Which ones are hardest to see in this water?',
         'Who will call the group back? How will everyone recognize that signal?',
         'Have each pair talk through their plan if they lose sight of one another.',
       ]);
-      prompts('Rehearse the swim', [
-        'How will you check in on comfort, spacing and gas? What would change or end the plan?',
-        team === 'With a sweep'
-          ? 'Ask the sweep to talk through a handoff if a buddy pair wants to return early.'
-          : 'If one pair wants to return early, who stays with each part of the group?',
+      prompts(
+        'Rehearse the swim',
         [
-          'What would each pair like to look for?',
-          'What could we explore together if we never find the wheels?',
-          'Where does the wall change shape? Ask a buddy to point it out.',
-          'What shapes would give away a fish tucked among the rocks?',
-          'Which two features would you use to describe this inlet to a friend?',
-        ][Outing.goals.indexOf(goal)],
-      ]);
+          'How will you check in on comfort, spacing and gas? What would change or end the plan?',
+          team === 'With a sweep'
+            ? 'Ask the sweep to talk through a handoff if a buddy pair wants to return early.'
+            : 'If one pair wants to return early, who stays with each part of the group?',
+          [
+            'What would each pair like to look for?',
+            'What could we explore together if we never find the wheels?',
+            'Where does the wall change shape? Ask a buddy to point it out.',
+            'What shapes would give away a fish tucked among the rocks?',
+            'Which two features would you use to describe this inlet to a friend?',
+          ][Outing.goals.indexOf(goal)],
+        ],
+        'objective',
+      );
     }
     if (prep)
       prompts('Emergency roles', [
@@ -582,15 +607,11 @@
     if (!canceled) {
       prompts('Guide feedback', ['What helped you picture the dive? What could I show you another way?']);
     }
-    const label = group ? activeHeading(owner) : 'Personal rehearsal · Independent of any group copy';
-    $('present').onclick = () =>
-      present(
-        cards,
-        label +
-          '\nYour rehearsal · ' +
-          state +
-          (prep ? ' · ' + (team === 'To discuss' ? 'Sweep undecided' : team) : ''),
-      );
+    const label = group
+      ? [owner.source, group.status, group.code, group.date + ' MT'].join(' · ')
+      : 'Personal rehearsal';
+    const scenario = 'Your rehearsal · ' + state + (prep && team !== 'To discuss' ? ' · ' + team : '');
+    $('present').onclick = () => present(cards, label + '\n' + scenario, prep ? goal : null, group?.issued);
   }
   $('sweep').onchange = $('outcome').onchange = () => {
     session.briefing.team = $('sweep').value;
@@ -713,7 +734,6 @@
   $('code').textContent = identifier();
   function compose() {
     modal('Invitations');
-    show('transfer', true);
     show('composer', true);
     copyNotice();
     const cancel = $('edition').value === 'Canceled';
@@ -726,11 +746,6 @@
 
     show('personal', $('personalize').checked);
   }
-  click('offline-link', () => {
-    modal('Saved invitation');
-    show('transfer', true);
-    $('transfer').open = true;
-  });
   // Pro workspace is a launcher, never a new source of outing state.
   click('guide-desk', () => {
     const box = modal('Prepare a group dive');
@@ -753,9 +768,9 @@
       active
         ? active.source === 'Your preview'
           ? 'Check your preview or edit the invitation.'
-          : 'Review the sender’s copy or start a revision.'
+          : 'Review the details or send an update.'
         : 'Choose the date and meeting place, then preview the link.',
-      () => $(active ? 'received' : 'share').click(),
+      () => (active ? viewEdition(true) : $('share').click()),
     );
     step(
       active ? 'Group briefing' : 'Briefing',
@@ -779,7 +794,7 @@
       );
   });
   click('share', () => {
-    if (session.active?.source === 'Received' && !revising) viewEdition();
+    if (session.active?.source === 'Received' && !revising) viewEdition(true);
     else compose();
   });
   let revising = false;
@@ -904,47 +919,41 @@
     codeCard(dest, 'Juniper Breaks · 916052', 'site;916052');
     showLeader(dest, session.active?.edition);
   });
-  function viewEdition() {
+  function viewEdition(pro = false) {
     const owner = session.active;
     const e = owner.edition;
     const editing = owner.source === 'Your preview';
-    modal(editing ? 'Preview invitation' : 'Your invitation');
-    show('transfer', true);
+    modal(pro ? 'Test outing · Preview link' : 'Your test outing');
     show('edition-view', true);
     $('edition-text').textContent = Outing.describe(e);
     if (e.leader) {
-      el('strong', 'The link and saved invitation include this buddy’s ID and email.', $('qr-preview'));
+      el('strong', 'The link includes this buddy’s ID and email.', $('qr-preview'));
       showLeader($('qr-preview'), e);
     }
-    $('copyAdvice').textContent =
-      e.status === 'Canceled'
-        ? editing
-          ? 'Contact each person directly. Old invitations still open.'
-          : 'Let your guide know you got the update.'
-        : editing
-          ? 'Send a fresh copy for changes or cancellation. Older copies won’t update.'
-          : 'Save a text copy for the lake. Check who sent it.';
-    show('editInvite', editing);
-    show('revise', !editing);
-    show('another', !editing);
-    show('resumeInvite', !editing && formInUse);
+    const online = location.protocol !== 'file:';
+    const advice =
+      !online && pro
+        ? 'Open the website to share a link.'
+        : e.status === 'Canceled'
+          ? pro
+            ? 'Contact each person directly. Older links still open.'
+            : 'Let your guide know you got the update.'
+          : pro
+            ? 'If plans change, send a new link. Earlier links still show the old details.'
+            : '';
+    $('copyAdvice').textContent = advice;
+    show('copyAdvice', !!advice);
+    show('editInvite', pro && editing);
+    show('revise', pro && !editing);
+    show('another', pro && !editing);
+    show('resumeInvite', pro && !editing && formInUse);
     $('resumeInvite').textContent = 'Resume invitation form · ' + $('code').textContent;
-    $('copyLink').hidden = location.protocol === 'file:';
-    $('pack-invite').onclick = () => {
-      if (session.active !== owner) return;
-      download(
-        'juniper-invite-' +
-          e.code +
-          '-' +
-          e.status.replaceAll(' ', '-') +
-          '-' +
-          e.issued.replace(/[:.]/g, '-'),
-        Outing.encode(e),
-      );
-    };
-    const link = location.origin + location.pathname + Outing.encode(e);
+    show('copyLink', pro && online);
+    $('copyLink').onclick = null;
     copyNotice();
-    $('copyLink').onclick = async () => {
+    if (!pro || !online) return;
+    const link = location.origin + location.pathname + Outing.encode(e);
+    $('copyLink').onclick = async function copyFromPreview() {
       if (session.pending || session.active !== owner) return;
       resetManual();
       $('modal-status').textContent = '';
@@ -954,8 +963,12 @@
       copyNotice();
       const result = await operation;
       if (result === 'blocked') return;
+      // The same outing may now be open in the guest view.
       const same =
-        session.active === owner && $('modal').open && !$('edition-view').hidden && !$('transfer').open;
+        session.active === owner &&
+        $('modal').open &&
+        !$('edition-view').hidden &&
+        $('copyLink').onclick === copyFromPreview;
       if (!same) {
         const message =
           (result === 'copied' ? 'Earlier link copied. Check before pasting.' : 'Earlier copy failed.') +
@@ -973,7 +986,7 @@
         return;
       }
       if (result === 'copied') {
-        copyNotice('Link copied · ' + activeHeading(owner));
+        copyNotice('Link copied. Paste it into your email or message. ' + activeHeading(owner));
       } else {
         copyNotice('Automatic copy failed. Copy the selected link manually.');
         show('manual', true);
@@ -982,15 +995,6 @@
         $('url').select();
       }
     };
-    $('saveEdition').onclick = () =>
-      download(
-        'juniper-' + e.code + '-' + e.status + '-' + e.issued.replace(/[:.]/g, '-'),
-        'Juniper Breaks · Lake Pueblo · ' +
-          version +
-          ' · Fictional outing for testing\n' +
-          Outing.describe(e) +
-          (e.status === 'Canceled' ? '' : '\n\nConfirm the route and limits with your team at the briefing.'),
-      );
   }
   click('editInvite', compose);
   click('preview', () => {
@@ -1040,7 +1044,7 @@
       }
       session.activate(outgoing, 'Your preview');
       activeBanner();
-      viewEdition();
+      viewEdition(true);
     } catch (error) {
       $('modal-status').textContent = error.message;
     }
@@ -1050,7 +1054,7 @@
     if (
       !group ||
       !confirm(
-        'For the organizer. Replace the invitation form with this outing’s date and code? Re-enter any message and select any proposal separately.',
+        'Start with this outing’s date, meeting place and code? This clears any unfinished invitation. Choose the message and proposal again.',
       )
     )
       return;
@@ -1066,8 +1070,8 @@
     $('host').value = $('message').value = '';
     compose();
   });
-  click('received', viewEdition);
-  click('readGroup', viewEdition);
+  click('received', () => viewEdition());
+  click('readGroup', () => viewEdition());
   click('copyGroup', () => {
     const group = session.active?.edition;
     if (!group || group.status === 'Canceled' || Outing.issue(group.profile)) return;
@@ -1192,13 +1196,17 @@
     const owner = session.active;
     const e = owner?.edition;
     show('received', !!owner);
-    $('share').textContent =
-      owner?.source === 'Received' ? 'Review or replace invitation' : 'Create an invitation';
+    $('share').textContent = owner?.source === 'Received' ? 'Manage outing link' : 'Create an outing link';
     if (e?.status === 'Canceled' && document.body.dataset.mode === 'explore') top();
     show('group-tools', !!owner);
     if (owner) {
       $('received').textContent =
-        owner.source + ' · ' + e.status + ' · ' + e.date + ' · ' + e.code + '  /  View copy';
+        (owner.source === 'Your preview' ? 'Your preview · ' : '') +
+        (e.status === 'Invitation' ? 'View outing' : e.status) +
+        ' · ' +
+        e.date +
+        ' · ' +
+        e.code;
       $('received').classList.toggle('canceled', e.status === 'Canceled');
     }
     compareDraft();
@@ -1210,61 +1218,11 @@
     session.activate(e, 'Received');
     activeBanner();
   }
-  // Only a deliberate review can hand a file to the same confirmation as
-  // a new link. Supersede reads across navigation, close and reselection.
-  let selection = 0;
-  function resetTransfer() {
-    selection++;
-    $('load-invite').value = '';
-    $('file-status').textContent = '';
-    $('review-file').onclick = null;
-    show('review-file', false);
-    $('transfer').open = false;
-  }
-  $('modal').addEventListener('close', resetTransfer);
-  $('transfer').ontoggle = () => {
-    if ($('transfer').open && !$('manual').hidden) {
-      resetManual();
-      copyNotice();
-    }
-  };
-  $('load-invite').onchange = async () => {
-    const file = $('load-invite').files[0];
-    const token = ++selection;
-    const owner = session.active;
-    const current = () => selection === token && owner === session.active && $('modal').open;
-    const status = $('file-status');
-    $('review-file').onclick = null;
-    show('review-file', false);
-    status.textContent = file ? 'Reading invitation…' : '';
-    if (!file) return;
-    try {
-      if (file.size > 4800) throw Error();
-      const raw = await file.text();
-      if (!current()) return;
-      const next = Outing.decode(raw);
-      status.textContent =
-        activeHeading({ source: 'Ready to review', edition: next }) +
-        (next.host ? ' · From ' + next.host + ' (sender supplied)' : ' · No sender name') +
-        '\n' +
-        Outing.changes(owner?.edition, next);
-      $('review-file').onclick = () => {
-        if (current()) reviewLink(raw, false);
-      };
-      show('review-file', true);
-    } catch {
-      if (current())
-        status.textContent =
-          'This file didn’t open. Choose a juniper-invite file. Your outing stayed the same.';
-      if (current()) $('load-invite').value = '';
-    }
-  };
   function incoming() {
     adventure.exit();
     direct = null;
     if (readyToEnter) loaded(100);
     pause();
-    resetTransfer();
     journey?.exit();
     journal?.pause();
     const raw = location.hash;
@@ -1296,8 +1254,7 @@
       if (legacy) throw Error();
       next = Outing.decode(raw);
     } catch {
-      const message =
-        'This link is incomplete or unsupported. Nothing was imported. Ask the sender for a new invitation.';
+      const message = 'This link is incomplete or unsupported. Ask your guide for a new link.';
       if ($('welcome').open) {
         $('link-error').textContent = message;
         show('link-error', true);
@@ -1310,7 +1267,8 @@
       receive(next);
       const panel = $('arrival');
       panel.replaceChildren();
-      el('small', next.status + ' · ' + next.date + ' MT', panel);
+      el('small', 'Test outing · ' + next.date + ' MT', panel);
+      el('strong', next.status === 'Changed' ? 'Updated invitation' : next.status, panel);
       if (next.host) el('strong', 'From ' + next.host + ' (sender supplied)', panel);
       el(
         'p',
@@ -1339,10 +1297,10 @@
       if (
         confirm(
           (group && group.code === next.code && (next.issued <= group.issued || group.status === 'Canceled')
-            ? 'This copy may be older or conflict with a cancellation. Check with your guide.\n\n'
+            ? 'This link may be older or conflict with a cancellation. Check with your guide.\n\n'
             : '') +
             (differences ? differences + '\n\n' : '') +
-            'Use this dated copy for the group briefing? Your personal draft stays unchanged.\n\n' +
+            'Use these outing details for the group briefing? Your personal draft stays unchanged.\n\n' +
             Outing.describe(next) +
             old,
         )
@@ -1367,7 +1325,6 @@
     prior;
   const flags = {};
   const pins = [];
-  const pool = $('pool');
   Object.assign(pool, { min: Site.level.min, max: Site.level.max, step: 0.01, value: Site.level.reference });
   function changePool(value) {
     pool.value = value;
@@ -1384,7 +1341,79 @@
     }).join(' L');
     $('profile').setAttribute('d', 'M0,0 L' + trace + ' L500,0');
     scene?.level(elevation);
+    previewPlaces();
   }
+  // This selection affects the local scene only. No proposal or invitation
+  // is edited. The film strip uses the same range and reset as the 3D view.
+  click('levels', () => {
+    const host = modal('Watch the shoreline move');
+    const panel = el('div', '', host, 'atlas');
+    const label = el('label', 'Lake elevation', panel);
+    label.htmlFor = 'shore-level';
+    const value = el('output', '', label);
+    const map = el('canvas', '', panel);
+    const controls = el('div', '', panel, 'atlas-bar');
+    const slider = el('input', '', panel);
+    slider.id = 'shore-level';
+    Object.assign(slider, {
+      type: 'range',
+      min: pool.min,
+      max: pool.max,
+      step: pool.step,
+      value: pool.value,
+    });
+    const caption = el('p', '', panel, 'fine');
+    const buddy = el('p', '', panel, 'tideline');
+    for (const [text, level] of [
+      ['Low', Site.level.min],
+      ['Reset', Site.level.reference],
+      ['High', Site.level.max],
+    ]) {
+      const button = el('button', text, controls, 'outline');
+      button.onclick = () => {
+        slider.value = level;
+        slider.oninput();
+      };
+    }
+    function paint() {
+      const level = slider.valueAsNumber;
+      value.textContent = ' · ' + level.toFixed(2) + ' ft';
+      slider.setAttribute('aria-valuetext', level.toFixed(2) + ' feet NGVD 29');
+      const diff = level - Site.level.reference;
+      caption.textContent = diff
+        ? 'Gold marks the original shore. Water is ' +
+          Math.abs(diff).toFixed(2) +
+          ' ft ' +
+          (diff > 0 ? 'higher.' : 'lower.')
+        : 'The white edge follows the water. Try High or Low.';
+      buddy.textContent =
+        storyteller && session.active?.edition.status !== 'Canceled'
+          ? diff > 6
+            ? 'Wink · The walk back to the car just got shorter.'
+            : diff < -6
+              ? 'Bubbles · That’s a long walk in fins.'
+              : 'Bubbles · I always look for the V first.'
+          : '';
+      try {
+        CoveAtlas.draw(map, level, { compare: true, places: ['inlet', 'bluff', 'rocks', 'wreck'] });
+      } catch {
+        map.hidden = true;
+        caption.textContent = 'The shoreline view is unavailable.';
+        buddy.textContent = '';
+      }
+    }
+    slider.oninput = () => {
+      changePool(slider.valueAsNumber);
+      paint();
+    };
+    paint();
+    el(
+      'p',
+      'Model elevation in feet NGVD 29. Your selection carries into Explore and the local rehearsal.',
+      panel,
+      'fine',
+    );
+  });
   pool.oninput = () => changePool(pool.valueAsNumber);
   click('pool-reset', () => changePool(Site.level.reference));
   changePool(Site.level.reference);
@@ -1791,6 +1820,26 @@
       () => explore(-1),
     );
   }
+  // Start the survey independently so the pocket atlas also works when
+  // a device cannot start WebGL. Offline editions already bundle these.
+  const terrainNames = ['grid', 'terrain', 'geography'];
+  const moduleFile = (name) =>
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js');
+  const geography = (
+    typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
+  ).then(
+    () => {
+      if (globalThis.CoveAtlas) {
+        try {
+          CoveAtlas.ready();
+          show('levels', true);
+          previewPlaces();
+        } catch {}
+      }
+      return true;
+    },
+    () => false,
+  );
   async function start() {
     const timer = setTimeout(() => {
       if (readyToEnter) return;
@@ -1807,24 +1856,26 @@
       const modules = JSON.parse($('scene-modules').textContent);
       if (typeof createScene === 'undefined') {
         await Promise.all(
-          modules.map(async (name) => {
-            try {
-              await (location.protocol === 'file:'
-                ? script('src/' + name + '.js')
-                : import('./' + name + '.js'));
-            } catch (error) {
-              if (!['crew', 'journey', 'compass', 'lens'].includes(name)) throw error;
-              // The original plain swimmers still work without the character art.
-            }
-          }),
+          modules
+            .filter((name) => !terrainNames.includes(name))
+            .map(async (name) => {
+              try {
+                await moduleFile(name);
+              } catch (error) {
+                if (!['crew', 'journey', 'compass', 'lens'].includes(name)) throw error;
+                // The original plain swimmers still work without the character art.
+              }
+            }),
         );
       }
+      if (!(await geography)) throw Error('Missing terrain');
       loaded(75);
       scene = createScene($('map'), pins, flags, pause, unavailable, reduced.matches, () => {
         if (scene) updateStoryteller();
       });
       if (typeof createJourney === 'function' && typeof visitShots === 'function')
         journey = createJourney($, scene, pause, reduced);
+      if (pool.valueAsNumber !== Site.level.reference) scene.level(pool.valueAsNumber);
       document.body.classList.add('ready');
       $('map').addEventListener('painted', () => loaded(100), { once: true });
       updateStoryteller();

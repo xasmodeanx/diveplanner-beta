@@ -527,10 +527,10 @@ globalThis.createHabitat = function createHabitat(T, scene, animals, grid) {
   shade(litterShade, -89.89, 37.85, 1.03, 0.73);
   // Rig motion is a pure function of the current beat and its elapsed seconds.
   // Returning to the map restores the shared wildlife and removes story props.
-  return function update(time, action, elapsed) {
+  return function update(time, action, elapsed, swimming) {
     root.visible = animals.visible;
     wall.visible = action === 'wall';
-    litterShade.visible = finds.visible = action === 'return';
+    litterShade.visible = finds.visible = swimming || action === 'return';
     crawlShade.visible = crab.visible = !action || action === 'claws' || action === 'friend';
     const raise = action === 'claws' ? T.MathUtils.smoothstep(elapsed, 0, 0.68) : 1;
     pincers.forEach((arm, i) => {
