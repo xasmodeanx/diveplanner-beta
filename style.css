@@ -922,6 +922,9 @@ label.check {
   visibility: hidden;
 }
 @media (max-width: 800px) {
+  #welcome:has(#link-error:not([hidden])) .panorama {
+    display: none;
+  }
   #welcome:has(#arrival:not([hidden])) .panorama {
     max-height: 12vh;
   }

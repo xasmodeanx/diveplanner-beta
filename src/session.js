@@ -1,36 +1,30 @@
-// Per-document state. A revision is an immutable dated copy. A private
+// Per-document state. JB-054. Each opened link is a snapshot. A private
 // worksheet and the organizer's in-progress fields do not belong to it.
-function createOutingSession(rules) {
+function createOutingSession() {
   'use strict';
   let active = null,
     personal = false,
-    pending = null,
-    lastIssued = 0;
+    pending = null;
   const initial = () => ({ outcome: 'Preparing', team: 'To discuss' });
   const rehearsal = initial();
   let group = initial();
   function activate(edition, source) {
-    const copy = rules.edition(edition);
+    // The caller has validated the URL or preview. Clone even nested input
+    // so a subsequent form edit cannot change a pending clipboard operation.
+    const copy = structuredClone(edition);
+    if (copy.leader) Object.freeze(copy.leader);
     for (const pair of Object.values(copy.profile)) Object.freeze(pair);
     Object.freeze(copy.profile);
-    const prior = active?.edition;
-    const same =
-      prior &&
-      active.source === source &&
-      rules.encode({ ...prior, issued: copy.issued }) === rules.encode(copy);
+    const same = active?.source === source && JSON.stringify(active.edition) === JSON.stringify(copy);
     active = Object.freeze({ edition: Object.freeze(copy), source });
     personal = false;
     if (same) return;
     group = initial();
-    if (copy.status === 'Changed' || copy.status === 'Canceled') group.outcome = copy.status;
+    if (copy.status === 'Canceled') group.outcome = copy.status;
   }
   function clear() {
     active = null;
     personal = false;
-  }
-  function issueTime() {
-    lastIssued = Math.max(Date.now(), lastIssued + 1);
-    return new Date(lastIssued).toISOString();
   }
   // Do not queue a second write. It could lose its user gesture or become
   // obsolete before the first browser operation settles. No timeout can
@@ -39,7 +33,7 @@ function createOutingSession(rules) {
     if (pending || !owner || owner !== active) return 'blocked';
     pending = owner;
     try {
-      await write(owner.edition);
+      if ((await write(owner.edition)) === 'busy') return 'busy';
       return 'copied';
     } catch {
       return 'manual';
@@ -64,7 +58,6 @@ function createOutingSession(rules) {
     activate,
     clear,
     copy,
-    issueTime,
     switchSource() {
       if (active) personal = !personal;
     },

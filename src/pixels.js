@@ -9,9 +9,40 @@ globalThis.CoveCels = (() => {
   const guest = (key) => [256 * (key === 'tire' ? 1 : key === 'beam' ? 2 : 0), 344, 256, 256];
   const swim = (wink, col) => [128 * col, wink ? 772 : 600, 128, 172];
 
+  // JB-058. Four intermediate kicks omit both thigh pockets on the sheet.
+  // Assemble those cels at native size using the two pockets in the level
+  // pose. Follow each thigh by one pixel halfway between adjacent poses.
+  // Cache only the four transparent 128 x 172 layers, never scale them twice.
+  const kicks = new Map();
+  function kick(sx) {
+    if (!kicks.has(sx)) {
+      const cel = document.createElement('canvas');
+      cel.width = 128;
+      cel.height = 172;
+      const ctx = cel.getContext('2d');
+      ctx.drawImage(image, sx, 600, 128, 172, 0, 0, 128, 172);
+      const dy = sx === 128 || sx === 896 ? -1 : 1;
+      ctx.drawImage(image, 283, 679, 15, 15, 27, 79 + dy, 15, 15);
+      ctx.drawImage(image, 343, 679, 15, 15, 87, 79 - dy, 15, 15);
+      kicks.set(sx, cel);
+    }
+    return kicks.get(sx);
+  }
   function frame(ctx, [sx, sy, sw, sh], x, y, height) {
     const width = Math.round((height * sw) / sh);
-    ctx.drawImage(image, sx, sy, sw, sh, Math.round(x - width / 2), Math.round(y), width, Math.round(height));
+    const patch = sy === 600 && sx % 256 === 128;
+    const source = patch ? kick(sx) : image;
+    ctx.drawImage(
+      source,
+      patch ? 0 : sx,
+      patch ? 0 : sy,
+      sw,
+      sh,
+      Math.round(x - width / 2),
+      Math.round(y),
+      width,
+      Math.round(height),
+    );
   }
 
   function portrait(canvas, wink, key) {

@@ -12,7 +12,6 @@ const Outing = (() => {
   };
   const units = { US: { length: 'ft', pressure: 'psi' }, SI: { length: 'm', pressure: 'bar' } };
   const goals = ['To discuss', 'Truck & trailer', 'East wall', 'Wildlife', 'Shore orientation'];
-  const statuses = ['Invitation', 'Proposed plan', 'Changed', 'Canceled'];
   const pressureRatio = { psi: 6894757293168n, bar: 100000000000000n };
   const scale = {
     ft: 0.3048,
@@ -57,7 +56,7 @@ const Outing = (() => {
     );
   }
   // Private calculations compare integer millionths in a shared scale.
-  // Only the existing jb1/jb2 reader and writer retain their historical
+  // Only the legacy jb1/jb2 decoder and its consistency check retain their historical
   // floating-point ordering so a previously issued copy can still open.
   function ticks([text, u]) {
     const [whole, fraction = ''] = text.split('.');
@@ -155,41 +154,25 @@ const Outing = (() => {
       new Date(s).toISOString().slice(0, 10) === s
     );
   }
-  // Explicit construction keeps profile fields, free text and private notes apart.
-  function edition(input) {
-    const { code, date, issued, status, host, message, meet, goal, system, profile } = input;
-    const cancel = status === 'Canceled';
-    const result = {
-      code,
-      date,
-      issued,
-      status,
-      host,
-      message: cancel ? '' : message,
-      meet: cancel ? '' : meet,
-      goal: cancel ? goals[0] : goal,
-      system,
-      profile: cancel ? {} : structuredClone(profile),
-    };
+  // JB-054. Construct only shareable fields. Legacy links use the original
+  // pressure comparison during decoding, never when making a new proposal.
+  function edition(input, legacy = false) {
+    if (!legacy && input.status !== undefined) throw Error('Use the invitation form to create a link.');
+    const { date, host, message, meet, goal, system, profile } = input;
+    const result = { date, host, message, meet, goal, system, profile: structuredClone(profile) };
     if (
-      typeof code !== 'string' ||
-      !/^[A-Z0-9]{6}$/.test(code) ||
       !validDate(date) ||
-      typeof issued !== 'string' ||
-      !Number.isFinite(Date.parse(issued)) ||
-      new Date(issued).toISOString() !== issued ||
-      !statuses.includes(status) ||
       !plain(host, 40) ||
       !plain(message, 180) ||
       !plain(meet, 70) ||
       !goals.includes(goal) ||
-      !Object.hasOwn(units, system) ||
       typeof system !== 'string' ||
+      !Object.hasOwn(units, system) ||
       !record(profile) ||
-      issue(profile, true)
+      issue(profile, legacy)
     )
       throw Error('Check the date, invitation details and proposed values.');
-    if (!cancel && input.leader !== undefined) {
+    if (input.leader !== undefined) {
       const { first, last, id, email } = input.leader || {};
       if (
         ![first, last, id, email].every((s) => plain(s, 80) && s === s.trim() && s && !/[;:]/.test(s)) ||
@@ -208,107 +191,101 @@ const Outing = (() => {
   function buddyPayload({ id, first, last, email }) {
     return 'buddy;' + id + ';firstName:' + first + ';lastName:' + last + ';email:' + email;
   }
-  function encode(input) {
-    const clean = edition(input);
-    const bytes = new TextEncoder().encode(JSON.stringify(clean));
-    return (
-      (clean.leader ? '#jb2=' : '#jb1=') +
-      btoa(String.fromCharCode(...bytes))
-        .replaceAll('+', '-')
-        .replaceAll('/', '_')
-        .replace(/=+$/, '')
-    );
+  // JB-054. A fixed tuple compresses field names and omits empty sections.
+  // The prefix identifies the format independently of the site release.
+  // The checksum catches damaged copies. Anyone can read or create a link.
+  function pack(data) {
+    const bytes = new TextEncoder().encode(JSON.stringify(data));
+    return btoa(String.fromCharCode(...bytes))
+      .replaceAll('+', '-')
+      .replaceAll('/', '_')
+      .replace(/=+$/, '');
   }
-  function decode(hash) {
-    if (
-      typeof hash !== 'string' ||
-      hash.length > (hash.startsWith('#jb2=') ? 4800 : 2600) ||
-      !/^#jb[12]=[A-Za-z0-9_-]+$/.test(hash)
-    )
-      throw Error('Unknown invitation');
-    const bytes = Uint8Array.from(atob(hash.slice(5).replaceAll('-', '+').replaceAll('_', '/')), (c) =>
+  function unpack(body) {
+    const bytes = Uint8Array.from(atob(body.replaceAll('-', '+').replaceAll('_', '/')), (c) =>
       c.charCodeAt(0),
     );
-    const data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-    const clean = edition(data);
-    if (encode(clean) !== hash) throw Error('Invalid edition');
-    return clean;
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   }
-  // Compare two validated editions at the point of switching. Never
-  // reveal contact values in dialogs, public cue cards or plain exports.
+  function checksum(body) {
+    let value = 2166136261;
+    for (const char of body) value = Math.imul(value ^ char.charCodeAt(0), 16777619);
+    return (value >>> 0).toString(36);
+  }
+  function encode(input) {
+    const { date, host, message, meet, goal, system, profile, leader } = edition(input);
+    const data = [date, meet, host, message, goal, system, profile];
+    if (leader) data.push([leader.first, leader.last, leader.id, leader.email]);
+    const body = pack(data);
+    const hash = '#invite=1.' + body + '.' + checksum(body);
+    if (hash.length > 4800) throw Error('Shorten the message and try again.');
+    return hash;
+  }
+  // JB-055. Only accept historical links byte-for-byte reproducible by Beta 5.
+  // Retain the meaning of old cancellation notices without a new writer.
+  function historical(hash) {
+    if (hash.startsWith('#jb1=') && hash.length > 2600) throw Error('Invalid invitation');
+    const data = unpack(hash.slice(5));
+    const { code, issued, status } = data;
+    if (
+      typeof code !== 'string' ||
+      !/^[A-Z0-9]{6}$/.test(code) ||
+      typeof issued !== 'string' ||
+      !Number.isFinite(Date.parse(issued)) ||
+      new Date(issued).toISOString() !== issued ||
+      !['Invitation', 'Proposed plan', 'Changed', 'Canceled'].includes(status)
+    )
+      throw Error('Invalid invitation');
+    const e = edition(data, true);
+    if (
+      status === 'Canceled' &&
+      (e.leader || e.message || e.meet || e.goal !== goals[0] || Object.keys(e.profile).length)
+    )
+      throw Error('Invalid notice');
+    const original = { code, date: e.date, issued, status, ...e };
+    if ((e.leader ? '#jb2=' : '#jb1=') + pack(original) !== hash) throw Error('Invalid invitation');
+    return status === 'Canceled' ? { ...e, status } : e;
+  }
+  function decode(hash) {
+    if (typeof hash !== 'string' || hash.length > 4800) throw Error('Unknown invitation');
+    if (/^#jb[12]=[A-Za-z0-9_-]+$/.test(hash)) return historical(hash);
+    const match = /^#invite=1\.([A-Za-z0-9_-]+)\.([a-z0-9]{1,7})$/.exec(hash);
+    if (!match || checksum(match[1]) !== match[2]) throw Error('Damaged invitation');
+    const [date, meet, host, message, goal, system, profile, buddy] = unpack(match[1]);
+    const e = { date, meet, host, message, goal, system, profile };
+    if (buddy) {
+      const [first, last, id, email] = buddy;
+      e.leader = { first, last, id, email };
+    }
+    if (encode(e) !== hash) throw Error('Invalid invitation');
+    return edition(e);
+  }
   function buddyName(e) {
     return e?.leader ? e.leader.first + ' ' + e.leader.last : '';
   }
-  function changes(before, next) {
-    const old = before?.leader;
-    const buddy = next.leader;
-    const lines = [];
-    if (before && before.code !== next.code)
-      lines.push('Different outing · ' + before.code + ' → ' + next.code);
-    if (old && !buddy) lines.push('The MySSI buddy code will be removed.');
-    if (buddy) {
-      if (!old) lines.push('Includes a MySSI buddy code for ' + buddyName(next) + '.');
-      else if (old.first !== buddy.first || old.last !== buddy.last)
-        lines.push('MySSI buddy code changed · ' + buddyName(before) + ' → ' + buddyName(next));
-      else lines.push('MySSI buddy code · ' + buddyName(next));
-      if (old && (old.id !== buddy.id || old.email !== buddy.email)) {
-        const fields = [old.id !== buddy.id && 'member ID', old.email !== buddy.email && 'email'].filter(
-          Boolean,
-        );
-        lines.push('Buddy ' + fields.join(' and ') + ' changed.');
-      }
-    }
-    if (before?.code === next.code) {
-      const changed = [];
-      for (const [k, name] of [
-        ['status', 'status'],
-        ['date', 'date'],
-        ['meet', 'meeting place'],
-        ['host', 'sender'],
-        ['message', 'welcome'],
-        ['goal', 'objective'],
-        ['system', 'units'],
-      ]) {
-        if (before[k] !== next[k]) changed.push(name);
-      }
-      for (const [k, [name]] of Object.entries(fields)) {
-        if (JSON.stringify(before.profile[k]) !== JSON.stringify(next.profile[k]))
-          changed.push(name.toLowerCase());
-      }
-      if (changed.length) lines.push('Changed · ' + changed.join(', '));
-    }
-    return lines.join('\n');
-  }
-  const cancellation = 'Only this practice outing is canceled. This notice has no effect on real trips.';
-  const reminder = 'Check your guide’s latest message for changes.';
-  // Arrival already shows the sender and meeting. Only expand the remaining facts.
+  const cancellation = 'This practice outing is canceled. Check your guide’s message.';
   function details(e) {
-    const lines = ['Outing ' + e.code + ' · Issued ' + e.issued.slice(0, -1).replace('T', ' ') + ' UTC'];
-    if (e.status !== 'Canceled' && Object.keys(e.profile).length)
-      lines.push(
-        issue(e.profile) || 'Proposed values only · no dive limits verified',
-        ...rows(e.profile, e.system),
-      );
-    return lines.join('\n');
+    if (!Object.keys(e.profile).length) return '';
+    return [issue(e.profile) || 'Proposed dive', ...rows(e.profile, e.system)].join('\n');
   }
   function describe(e) {
-    const lines = [e.status + ' · ' + e.date + ' · Mountain time'];
-    if (e.host) lines.push('From ' + e.host + ' (sender supplied)');
+    const lines = [e.date + ' · Mountain time'];
+    if (e.host) lines.push('From ' + e.host);
     if (e.status === 'Canceled') lines.push(cancellation);
     else {
       if (e.message) lines.push(e.message);
-      lines.push(e.meet ? 'Meet · ' + e.meet : 'Meeting details to come', 'Objective · ' + e.goal);
+      lines.push(e.meet ? 'Meet · ' + e.meet : 'Meeting details to come');
+      if (e.goal !== goals[0]) lines.push('Objective · ' + e.goal);
+      const proposal = details(e);
+      if (proposal) lines.push(proposal);
     }
-    lines.push(details(e), reminder);
     return lines.join('\n');
   }
   return {
     fields,
     buddyPayload,
     buddyName,
-    changes,
     goals,
-    statuses,
     unit,
     display,
     quantity,
@@ -322,7 +299,6 @@ const Outing = (() => {
     details,
     describe,
     cancellation,
-    reminder,
   };
 })();
 if (typeof module !== 'undefined') module.exports = Outing;

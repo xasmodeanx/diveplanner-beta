@@ -73,7 +73,7 @@
   $('status').querySelector('button').onclick = () => show('status', false);
   let dirty = false,
     scene = null;
-  const session = createOutingSession(Outing);
+  const session = createOutingSession();
   let system = 'US',
     profile = {},
     selected = -1;
@@ -129,9 +129,10 @@
     const box = $('modal');
     $('title').textContent = title;
     $('modal-status').textContent = '';
-    show('other-copy', false);
     $('content').replaceChildren();
     $('qr-preview').replaceChildren();
+    $('copyLink').onclick = null;
+    $('copy-state').textContent = '';
     show('composer', false);
     show('edition-view', false);
     resetManual();
@@ -203,7 +204,6 @@
 
   // Plan edits update exactly one source quantity. A unit change redraws only.
   fill('goal', Outing.goals);
-  fill('edition', Outing.statuses);
   const inputs = {};
   let sources = {};
   for (const [key, [name]] of Object.entries(Outing.fields)) {
@@ -330,17 +330,10 @@
     all('#kit input').forEach((n) => (n.checked = false));
     drawPlan();
   });
-  const activeHeading = (owner) => {
-    const e = owner.edition;
-    return (
-      [owner.source, e.status, e.code, e.date + ' MT'].join(' · ') +
-      '\nIssued ' +
-      e.issued.replace('T', ' ').replace('Z', ' UTC')
-    );
-  };
+  const activeHeading = ({ source, edition }) => source + ' · ' + edition.date + ' MT';
   // A card includes only selected words and questions, never a copy of
   // the notes, validation messages, host free text or proposed numbers.
-  function present(cards, source, objective, issued) {
+  function present(cards, source, objective) {
     const dialog = $('cards');
     show('return-private', false);
     for (const key of ['cue-next', 'cue-back', 'end-cards']) show(key, true);
@@ -365,7 +358,6 @@
       dialog.scrollTop = 0;
     }
     $('cue-source').textContent = source;
-    $('cue-issued').textContent = issued ? 'Issued ' + issued.replace('T', ' ').replace('Z', ' UTC') : '';
     $('cue-back').onclick = () => {
       if (page > 0) {
         page--;
@@ -387,11 +379,10 @@
     for (const key of ['cue-next', 'cue-back', 'end-cards']) show(key, false);
     $('cue-map').replaceChildren();
     $('cue-source').textContent = '';
-    $('cue-issued').textContent = '';
     $('cue-step').textContent = '';
     $('cue-heading').textContent = review ? 'New link received' : 'End of rehearsal';
     $('cue-lines').textContent =
-      (review ? 'Only the latest link will open for review. ' : '') +
+      (review ? 'Your link will open when you return. ' : '') +
       'Stop sharing your screen before returning to your private notes.';
     show('return-private', true);
     $('return-private').onclick = () => {
@@ -434,14 +425,14 @@
       option.disabled =
         !!group &&
         ['Canceled', 'Changed', 'Preparing'].includes(option.value) &&
-        option.value !== (group.status === 'Changed' ? 'Changed' : 'Preparing');
+        option.value !== 'Preparing';
     }
     $('outcome').value = state;
     $('sweep').value = team;
     if (owner) {
       el(
         'div',
-        group ? activeHeading(owner) : 'Personal draft · Separate from outing ' + owner.edition.code,
+        group ? activeHeading(owner) : 'Personal draft · Separate from the group',
         $('brief-context'),
         group?.status === 'Canceled' ? 'notice' : 'paper',
       );
@@ -466,14 +457,10 @@
     show('open-items', prep);
     if (prep) {
       const pairs = group ? group.profile : profile;
-      el(
-        'strong',
-        group ? 'Group · ' + group.code + ' · ' + group.date + ' MT' : 'Personal draft',
-        questions,
-      );
+      el('strong', group ? 'Group · ' + group.date + ' MT' : 'Personal draft', questions);
       const items = el('ul', '', questions);
       const ask = (text) => el('li', text, items);
-      if (group && !group.meet) ask('Where and when will everyone meet?');
+      if (group) ask('Where and when will everyone meet?');
       if (goal === Outing.goals[0]) ask('What would everyone like to see?');
       if (team === 'To discuss') ask('Who will keep track of the back of the group?');
       const blanks = Outing.comparePressures(pairs, group ? group.system : system).missing;
@@ -607,11 +594,9 @@
     if (!canceled) {
       prompts('Guide feedback', ['What helped you picture the dive? What could I show you another way?']);
     }
-    const label = group
-      ? [owner.source, group.status, group.code, group.date + ' MT'].join(' · ')
-      : 'Personal rehearsal';
+    const label = group ? activeHeading(owner) : 'Personal rehearsal';
     const scenario = 'Your rehearsal · ' + state + (prep && team !== 'To discuss' ? ' · ' + team : '');
-    $('present').onclick = () => present(cards, label + '\n' + scenario, prep ? goal : null, group?.issued);
+    $('present').onclick = () => present(cards, label + '\n' + scenario, prep ? goal : null);
   }
   $('sweep').onchange = $('outcome').onchange = () => {
     session.briefing.team = $('sweep').value;
@@ -726,24 +711,11 @@
 
   // Outgoing and incoming copies never share the draft object.
 
-  function identifier() {
-    return Array.from(crypto.getRandomValues(new Uint8Array(3)), (n) => n.toString(16).padStart(2, '0'))
-      .join('')
-      .toUpperCase();
-  }
-  $('code').textContent = identifier();
   function compose() {
-    modal('Invitations');
+    modal('Invite your group');
     show('composer', true);
     copyNotice();
-    const cancel = $('edition').value === 'Canceled';
-    show('proposal', !cancel);
-    show('leader-consent', !cancel);
-    show('leader-fields', !cancel && $('add-leader').checked);
-    show('meeting', !cancel);
-    $('message').parentElement.hidden = cancel;
-    $('personal-label').textContent = cancel ? 'Include display name' : 'Include a name and welcome';
-
+    show('leader-fields', $('add-leader').checked);
     show('personal', $('personalize').checked);
   }
   // Pro workspace is a launcher, never a new source of outing state.
@@ -763,15 +735,7 @@
         mode('plan');
         $('goal').focus();
       });
-    step(
-      active ? 'Invitation · ' + active.edition.code : 'Invite the group',
-      active
-        ? active.source === 'Your preview'
-          ? 'Check your preview or edit the invitation.'
-          : 'Review the details or send an update.'
-        : 'Choose the date and meeting place, then preview the link.',
-      () => (active ? viewEdition(true) : $('share').click()),
-    );
+    step('Invite the group', 'Choose what to share, then copy one link.', compose);
     step(
       active ? 'Group briefing' : 'Briefing',
       active?.edition.status === 'Canceled'
@@ -789,15 +753,13 @@
         'MySSI codes',
         active?.edition.leader
           ? 'Site and buddy · ' + Outing.buddyName(active.edition)
-          : 'Show the site code.',
+          : active
+            ? 'Show the site code.'
+            : 'Site and example buddy · Jason Barnett',
         () => $('codes').click(),
       );
   });
-  click('share', () => {
-    if (session.active?.source === 'Received' && !revising) viewEdition(true);
-    else compose();
-  });
-  let revising = false;
+  click('share', compose);
   let earlierNotice = '';
   let priorWelcome = '';
   const contextKey = () => JSON.stringify([$('date').value, $('meet').value.trim()]);
@@ -808,20 +770,6 @@
       welcomeContext = contextKey();
     }
   };
-  let formInUse = false;
-  $('composer').addEventListener('input', () => {
-    formInUse = true;
-  });
-  click('resumeInvite', () => {
-    if (
-      !confirm(
-        'Resume invitation ' + $('code').textContent + '? Previewing it will switch the group briefing.',
-      )
-    )
-      return;
-    revising = true;
-    compose();
-  });
   $('add-leader').checked = false;
   $('add-leader').onchange = () => show('leader-fields', $('add-leader').checked);
   function clearLeader() {
@@ -830,7 +778,8 @@
     for (const input of all('#leader-fields input')) input.value = '';
   }
   function resetConsent() {
-    clearLeader();
+    $('add-leader').checked = false;
+    show('leader-fields', false);
     $('personalize').checked = $('include').checked = false;
     show('personal', false);
   }
@@ -838,28 +787,20 @@
     if (welcomeContext !== contextKey() && !priorWelcome) priorWelcome = $('message').value.trim();
     resetConsent();
   };
-  $('edition').onchange = () => {
-    resetConsent();
-    compose();
-  };
   $('personalize').onchange = () => show('personal', $('personalize').checked);
-  function newOuting() {
-    if (!confirm('Start another outing? This clears the invitation form. Your personal plan will stay.'))
-      return;
-    formInUse = false;
+  click('clearInvite', () => {
+    if (!confirm('Clear the invitation form? Your personal plan will stay.')) return;
     priorWelcome = '';
-    session.clear();
-    activeBanner();
-    revising = false;
-    $('code').textContent = identifier();
     for (const k of ['date', 'host', 'message', 'meet']) $(k).value = '';
-    $('edition').selectedIndex = 0;
+    welcomeContext = contextKey();
     clearLeader();
-    $('include').checked = $('personalize').checked = false;
+    resetConsent();
+    if (session.active?.source === 'Your preview') {
+      session.clear();
+      activeBanner();
+    }
     compose();
-  }
-  click('newCode', newOuting);
-  click('another', newOuting);
+  });
   function resetManual() {
     show('manual', false);
     $('url').value = '';
@@ -869,12 +810,26 @@
     $('copyLink').disabled = !!pending;
     $('send-view').disabled = !!pending;
     $('send-view').textContent = pending ? 'Copying invitation…' : 'Share a view';
-    $('copy-state').textContent = pending
-      ? 'Copy in progress. Wait before copying another link.\n' + activeHeading(pending)
-      : message;
-    show('copy-state', !!$('copy-state').textContent);
-    $('compose-state').textContent = $('copy-state').textContent;
-    show('compose-state', !!$('compose-state').textContent);
+    const visible = pending ? 'Copy in progress. Wait before copying another link.' : message;
+    for (const [id, pro] of [
+      ['copy-state', !!$('copyLink').onclick],
+      ['compose-state', !$('composer').hidden],
+    ]) {
+      $(id).textContent = pro ? visible : '';
+      show(id, pro && !!visible);
+    }
+  }
+  // JB-056. Take a non-queuing lock across same-origin tabs when supported.
+  // Only a real clipboard failure in the originating preview may select a URL.
+  async function writeLink(link, current) {
+    if (!navigator.clipboard?.writeText) throw Error('Clipboard unavailable');
+    const write = () => navigator.clipboard.writeText(link);
+    if (!navigator.locks) return write();
+    return navigator.locks.request('juniper-copy', { ifAvailable: true }, (lock) => {
+      if (!lock) return 'busy';
+      if (!current()) throw Error('Preview closed');
+      return write();
+    });
   }
   // Render locally with a four-module quiet zone. Never send QR fields to a service.
   function codeCard(parent, label, value) {
@@ -917,39 +872,31 @@
     }
     el('p', 'Check the names in MySSI before saving. Scanning a code doesn’t verify a dive.', dest);
     codeCard(dest, 'Juniper Breaks · 916052', 'site;916052');
-    showLeader(dest, session.active?.edition);
+    if (!owner) el('p', 'Example dive · Jason Barnett', dest);
+    showLeader(dest, owner ? owner.edition : standard);
   });
   function viewEdition(pro = false) {
     const owner = session.active;
     const e = owner.edition;
-    const editing = owner.source === 'Your preview';
-    modal(pro ? 'Test outing · Preview link' : 'Your test outing');
+    modal(pro ? 'Preview link' : 'Your dive');
     show('edition-view', true);
     $('edition-text').textContent = Outing.describe(e);
     if (e.leader) {
-      el('strong', 'The link includes this buddy’s ID and email.', $('qr-preview'));
+      if (pro) el('strong', 'The link includes this buddy’s ID and email.', $('qr-preview'));
       showLeader($('qr-preview'), e);
     }
     const online = location.protocol !== 'file:';
-    const advice =
-      !online && pro
-        ? 'Open the website to share a link.'
-        : e.status === 'Canceled'
-          ? pro
-            ? 'Contact each person directly. Older links still open.'
-            : 'Let your guide know you got the update.'
-          : pro
-            ? 'If plans change, send a new link. Earlier links still show the old details.'
-            : '';
+    const advice = pro
+      ? online
+        ? ''
+        : 'Open the website to share a link.'
+      : e.status === 'Canceled'
+        ? ''
+        : 'For changes, check your guide’s latest message.';
     $('copyAdvice').textContent = advice;
     show('copyAdvice', !!advice);
-    show('editInvite', pro && editing);
-    show('revise', pro && !editing);
-    show('another', pro && !editing);
-    show('resumeInvite', pro && !editing && formInUse);
-    $('resumeInvite').textContent = 'Resume invitation form · ' + $('code').textContent;
+    show('editInvite', pro);
     show('copyLink', pro && online);
-    $('copyLink').onclick = null;
     copyNotice();
     if (!pro || !online) return;
     const link = location.origin + location.pathname + Outing.encode(e);
@@ -959,34 +906,40 @@
       $('modal-status').textContent = '';
       earlierNotice = '';
       if ($('status').firstElementChild.textContent.startsWith('Earlier ')) show('status', false);
-      const operation = session.copy(owner, () => navigator.clipboard.writeText(link));
-      copyNotice();
-      const result = await operation;
-      if (result === 'blocked') return;
-      // The same outing may now be open in the guest view.
-      const same =
+      const current = () =>
         session.active === owner &&
         $('modal').open &&
         !$('edition-view').hidden &&
         $('copyLink').onclick === copyFromPreview;
-      if (!same) {
-        const message =
-          (result === 'copied' ? 'Earlier link copied. Check before pasting.' : 'Earlier copy failed.') +
-          '\n' +
-          activeHeading(owner) +
-          (owner.edition.leader ? '\nThat link includes the earlier buddy’s member ID and email.' : '');
-        earlierNotice = message + '\nCopy the link you want before sharing.';
+      const operation = session.copy(owner, () => writeLink(link, current));
+      copyNotice();
+      const result = await operation;
+      if (result === 'blocked') return;
+      // The same outing may now be open in the guest view.
+      if (!current()) {
+        earlierNotice =
+          result === 'copied'
+            ? 'Earlier link copied. Check before pasting.'
+            : 'Earlier copy failed. Copy the link you want to send.';
         copyNotice();
-        if (!$('modal').open) report(message);
-        else if ($('edition-view').hidden && $('composer').hidden) {
-          $('other-copy').textContent = message;
-          show('other-copy', true);
-          $('modal').scrollTop = 0;
+        // Keep this warning out of guest details and presentation cards.
+        if (
+          result === 'copied' &&
+          session.active === owner &&
+          !document.querySelector('#cards[open], #cinema[open]')
+        ) {
+          if (!$('modal').open) report(earlierNotice);
+          else if ($('edition-view').hidden && $('composer').hidden)
+            $('modal-status').textContent = earlierNotice;
         }
         return;
       }
+      if (result === 'busy') {
+        copyNotice('Another tab is copying a link. Try again in a moment.');
+        return;
+      }
       if (result === 'copied') {
-        copyNotice('Link copied. Paste it into your email or message. ' + activeHeading(owner));
+        copyNotice('Link copied. Paste it into your email or message.');
       } else {
         copyNotice('Automatic copy failed. Copy the selected link manually.');
         show('manual', true);
@@ -995,20 +948,17 @@
         $('url').select();
       }
     };
+    copyNotice();
   }
   click('editInvite', compose);
   click('preview', () => {
     const opt = $('personalize').checked;
-    const status = $('edition').value;
-    const include = $('include').checked && status !== 'Canceled';
+    const include = $('include').checked;
     try {
       if (!$('date').value || !$('date').validity.valid) throw Error('Choose an outing date.');
       if (include && validate()) throw Error($('issue').textContent);
-      if (include && Outing.issue(profile, true))
-        throw Error('These pressure values are too close for an invitation. Review the original entries.');
       if (
         opt &&
-        status !== 'Canceled' &&
         priorWelcome &&
         $('message').value.trim() === priorWelcome &&
         contextKey() !== welcomeContext
@@ -1017,21 +967,17 @@
         throw Error('The date or meeting point changed. Update or remove the old welcome.');
       }
       const outgoing = Outing.edition({
-        code: $('code').textContent,
         date: $('date').value,
-        issued: session.issueTime(),
-        leader:
-          $('add-leader').checked && status !== 'Canceled'
-            ? {
-                first: $('first-name').value.trim(),
-                last: $('last-name').value.trim(),
-                id: $('member').value.trim(),
-                email: $('mail').value.trim(),
-              }
-            : undefined,
-        status,
+        leader: $('add-leader').checked
+          ? {
+              first: $('first-name').value.trim(),
+              last: $('last-name').value.trim(),
+              id: $('member').value.trim(),
+              email: $('mail').value.trim(),
+            }
+          : undefined,
         host: opt ? $('host').value.trim() : '',
-        message: opt && status !== 'Canceled' ? $('message').value.trim() : '',
+        message: opt ? $('message').value.trim() : '',
         meet: $('meet').value.trim(),
         goal: include ? $('goal').value : Outing.goals[0],
         system: include ? system : 'US',
@@ -1049,31 +995,10 @@
       $('modal-status').textContent = error.message;
     }
   });
-  click('revise', () => {
-    const group = session.active?.edition;
-    if (
-      !group ||
-      !confirm(
-        'Start with this outing’s date, meeting place and code? This clears any unfinished invitation. Choose the message and proposal again.',
-      )
-    )
-      return;
-    formInUse = true;
-    priorWelcome = '';
-    revising = true;
-    $('date').value = group.date;
-    $('code').textContent = group.code;
-    $('edition').value = 'Changed';
-    $('meet').value = group.meet;
-    clearLeader();
-    $('personalize').checked = $('include').checked = false;
-    $('host').value = $('message').value = '';
-    compose();
-  });
   click('received', () => viewEdition());
   click('readGroup', () => viewEdition());
-  click('copyGroup', () => {
-    const group = session.active?.edition;
+  click('copyGroup', () => useProposal(session.active?.edition));
+  function useProposal(group) {
     if (!group || group.status === 'Canceled' || Outing.issue(group.profile)) return;
     if (!confirm('Replace your personal objective and profile with this proposal? Notes will stay.')) return;
     system = group.system;
@@ -1082,7 +1007,7 @@
     $('goal').value = group.goal;
     drawPlan();
     changed();
-  });
+  }
   // The guest's display choice lasts only for this page. An active
   // cancellation takes precedence without overwriting that choice.
   let storyteller = true;
@@ -1191,32 +1116,52 @@
       if (entry === $('punchline')) $('memory').classList.remove('offer');
       entry.scrollIntoView({ block: 'nearest' });
     };
+  // JB-057. Original public divePlan and buddy code from 9f97cca. No date,
+  // current conditions or implied assignment to a visiting guide's group.
+  const standard = {
+    goal: 'Truck & trailer',
+    system: 'US',
+    profile: {
+      altitude: ['4858', 'ft'],
+      depth: ['45', 'ft'],
+      duration: ['20', 'min'],
+      oxygen: ['21', '%'],
+      start: ['3000', 'psi'],
+      turn: ['1500', 'psi'],
+      reserve: ['500', 'psi'],
+    },
+    leader: { first: 'Jason', last: 'Barnett', id: '4567668', email: 'jason.lynn.barnett@gmail.com' },
+  };
+  for (const id of ['standard-plan', 'standard-brief']) {
+    const box = $(id);
+    el('p', 'Guide · Jason Barnett\nSweep · Rick Whitcomb', box, 'paper');
+    el('div', Outing.details(standard), box, 'paper');
+    const use = el('button', 'Use example in my draft', box, 'text');
+    use.onclick = () => {
+      useProposal(standard);
+      if (id === 'standard-brief') briefing();
+    };
+  }
   function activeBanner() {
     updateStoryteller();
     const owner = session.active;
-    const e = owner?.edition;
+    show('standard-plan', !owner);
+    show('standard-brief', !owner);
     show('received', !!owner);
-    $('share').textContent = owner?.source === 'Received' ? 'Manage outing link' : 'Create an outing link';
-    if (e?.status === 'Canceled' && document.body.dataset.mode === 'explore') top();
     show('group-tools', !!owner);
+    $('received').textContent = '';
     if (owner) {
+      const canceled = owner.edition.status === 'Canceled';
       $('received').textContent =
-        (owner.source === 'Your preview' ? 'Your preview · ' : '') +
-        (e.status === 'Invitation' ? 'View outing' : e.status) +
+        (canceled ? 'Canceled' : owner.source === 'Your preview' ? 'Your preview' : 'View outing') +
         ' · ' +
-        e.date +
-        ' · ' +
-        e.code;
-      $('received').classList.toggle('canceled', e.status === 'Canceled');
+        owner.edition.date;
+      $('received').classList.toggle('canceled', canceled);
+      // A historical notice can interrupt a story far below the header.
+      if (canceled && document.body.dataset.mode === 'explore') top();
     }
     compareDraft();
     if (document.body.dataset.mode === 'brief') briefing();
-  }
-  function receive(e) {
-    revising = false;
-    resetConsent();
-    session.activate(e, 'Received');
-    activeBanner();
   }
   function incoming() {
     adventure.exit();
@@ -1227,7 +1172,9 @@
     journal?.pause();
     const raw = location.hash;
     const legacy = Array.from(new URLSearchParams(location.search).keys()).some((k) =>
-      /^(first|last|email|id|sweep|alt|gas|depth|time|start|turn|res|pool|hdg|units|night|pro)$/i.test(k),
+      /^(invite|first|last|email|id|sweep|alt|gas|depth|time|start|turn|res|pool|hdg|units|night|pro)$/i.test(
+        k,
+      ),
     );
     if (!raw && !legacy) return;
     show('status', false);
@@ -1247,69 +1194,60 @@
     reviewLink(raw, legacy);
   }
   function reviewLink(raw, legacy) {
-    const group = session.active?.edition;
-    if ($('welcome').open) show('link-error', false);
+    const panel = $('arrival');
+    panel.replaceChildren();
+    show('arrival', false);
+    show('hello', true);
+    show('limits', true);
+    show('link-error', false);
+    if ($('modal').open) $('modal').close();
+    resetManual();
+    $('copyLink').onclick = null;
+    $('qr-preview').replaceChildren();
+    $('content').replaceChildren();
+    $('edition-text').textContent = '';
+    copyNotice();
     let next;
     try {
       if (legacy) throw Error();
       next = Outing.decode(raw);
     } catch {
-      const message = 'This link is incomplete or unsupported. Ask your guide for a new link.';
-      if ($('welcome').open) {
+      session.clear();
+      activeBanner();
+      const message = 'This link didn’t open. You’re viewing the example dive.';
+      if (welcome.open) {
         $('link-error').textContent = message;
         show('link-error', true);
-      } else if ($('modal').open) $('modal-status').textContent = message;
-      else report(message);
+      } else report(message);
+      if (readyToEnter) loaded(100);
       return;
     }
     if (document.body.classList.contains('full')) expand(false);
-    if ($('welcome').open && !group) {
-      receive(next);
-      const panel = $('arrival');
-      panel.replaceChildren();
-      el('small', 'Test outing · ' + next.date + ' MT', panel);
-      el('strong', next.status === 'Changed' ? 'Updated invitation' : next.status, panel);
-      if (next.host) el('strong', 'From ' + next.host + ' (sender supplied)', panel);
-      el(
-        'p',
-        next.status === 'Canceled' ? Outing.cancellation : next.message || 'Join us at Juniper Breaks.',
-        panel,
-      );
-      if (next.status !== 'Canceled')
-        el('div', next.meet ? 'Meet · ' + next.meet : 'Meeting details to come', panel);
-      if (next.leader) el('div', 'MySSI logbook QR · ' + Outing.buddyName(next), panel);
+    session.activate(next, 'Received');
+    activeBanner();
+    if (!welcome.open) return viewEdition();
+    const canceled = next.status === 'Canceled';
+    el('small', next.date + ' · Mountain time', panel);
+    if (next.host) el('div', 'From ' + next.host, panel);
+    if (canceled) el('p', Outing.cancellation, panel);
+    else {
+      if (next.message) el('p', next.message, panel);
+      el('div', next.meet ? 'Meet · ' + next.meet : 'Meeting details to come', panel);
+      if (next.leader) el('div', 'MySSI buddy · ' + Outing.buddyName(next), panel);
       if (next.goal !== Outing.goals[0]) el('div', 'Objective · ' + next.goal, panel);
-      const more = el('details', '', panel);
-      el('summary', Object.keys(next.profile).length ? 'View proposal and details' : 'View details', more);
-      el('div', Outing.details(next), more, 'fine');
-      el('div', Outing.reminder, panel, 'fine');
-      if (next.status === 'Canceled') {
-        show('limits', false);
-        $('load-label').textContent = 'Close notice';
-      }
-      $('arrival').className = next.status === 'Canceled' ? 'notice' : 'paper';
-      show('arrival', true);
-      show('hello', false);
-      $('welcome').scrollTop = 0;
-    } else {
-      const differences = Outing.changes(group, next);
-      const old = group ? '\n\nAlready open\n' + Outing.describe(group) : '';
-      if (
-        confirm(
-          (group && group.code === next.code && (next.issued <= group.issued || group.status === 'Canceled')
-            ? 'This link may be older or conflict with a cancellation. Check with your guide.\n\n'
-            : '') +
-            (differences ? differences + '\n\n' : '') +
-            'Use these outing details for the group briefing? Your personal draft stays unchanged.\n\n' +
-            Outing.describe(next) +
-            old,
-        )
-      ) {
-        receive(next);
-        if (welcome.open) welcome.close();
-        viewEdition();
+      if (Object.keys(next.profile).length) {
+        const more = el('details', '', panel);
+        el('summary', 'View proposal', more);
+        el('div', Outing.details(next), more, 'fine');
       }
     }
+    if (!canceled) el('div', 'For changes, check your guide’s latest message.', panel, 'fine');
+    show('limits', !canceled);
+    panel.className = canceled ? 'notice' : 'paper';
+    show('arrival', true);
+    show('hello', false);
+    if (readyToEnter) loaded(100);
+    welcome.scrollTop = 0;
   }
   // A single rehearsal cursor drives chart, phase label, camera and buddy positions.
   const mobile = matchMedia('(max-width:800px)');
@@ -1910,8 +1848,8 @@
   window.addEventListener('hashchange', incoming);
   mode(earlyNote ? 'brief' : 'explore');
   if (earlyNote) earlyNote.focus();
+  activeBanner();
   incoming();
-  updateStoryteller();
   welcome.scrollTop = 0;
   start();
 })();
