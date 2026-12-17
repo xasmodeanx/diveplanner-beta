@@ -6,6 +6,8 @@
     typeof Worksheet === 'undefined' ||
     typeof shapes === 'undefined' ||
     typeof Outing === 'undefined' ||
+    typeof Juniper === 'undefined' ||
+    typeof DiveGuide === 'undefined' ||
     typeof Site === 'undefined'
   )
     return;
@@ -74,8 +76,10 @@
   let dirty = false,
     scene = null;
   const session = createOutingSession();
-  let system = 'US',
-    profile = {},
+  const standard = Juniper.standard;
+  let receivedHash = '';
+  let system = standard.system,
+    profile = structuredClone(standard.profile),
     selected = -1;
   let draftRevision = 0;
   function changed() {
@@ -99,8 +103,11 @@
   function mode(tab) {
     draftRevision++;
     if (document.body.classList.contains('full')) expand(false);
+    scene?.resetMeasure?.();
+    document.body.classList.remove('reading');
     document.body.dataset.mode = tab;
-    for (const id of ['explore', 'plan', 'brief']) show(id, tab === id);
+    if (tab === 'dossier') guide.display(session.active?.edition, session.active?.source);
+    for (const id of ['explore', 'plan', 'brief', 'dossier']) show(id, tab === id);
     all('nav button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === tab));
     if (tab === 'brief') briefing();
     if (tab !== 'explore') show('player', false);
@@ -145,7 +152,7 @@
     const dest = modal('Site info · ' + version);
     show('testing', true);
     if (location.protocol === 'https:' && location.pathname.startsWith('/diveplanner-beta/')) {
-      $('offline-guide').href = 'offline.html?v=5.3';
+      $('offline-guide').href = 'offline.html?v=6.0';
       show('offline-guide', true);
     }
     el('h3', 'At the lake', dest);
@@ -189,7 +196,7 @@
     );
     el(
       'p',
-      'The compass points where you look. Depth follows the camera. Water temperatures come from the guide’s seasonal ranges for the month you open it.',
+      'The compass follows your view. In Explore, the depth follows the buddies. In the water it follows you. Temperatures are seasonal estimates for the outing month or the month you open the guide. The ruler measures a straight line across the model.',
       dest,
     );
     el('h3', 'Taking it with you', dest);
@@ -204,6 +211,7 @@
 
   // Plan edits update exactly one source quantity. A unit change redraws only.
   fill('goal', Outing.goals);
+  $('goal').value = standard.goal;
   const inputs = {};
   let sources = {};
   for (const [key, [name]] of Object.entries(Outing.fields)) {
@@ -211,6 +219,7 @@
     const caption = el('span', name, label);
     const input = el('input', '', label);
     input.id = key;
+    if (key === 'altitude') input.readOnly = true;
     input.inputMode = 'decimal';
     input.placeholder = '—';
     input.autocomplete = 'off';
@@ -292,6 +301,10 @@
   function drawPlan() {
     goalLink();
     $('units').value = system;
+    show('restore-height', JSON.stringify(profile.altitude) !== JSON.stringify(standard.profile.altitude));
+    const mix = profile.oxygen?.[0];
+    $('blend').value = ['21', '32', '36'].includes(mix) ? mix : 'custom';
+    inputs.oxygen.input.parentElement.hidden = $('blend').value !== 'custom';
     sources = { ...profile };
     for (const [key, { caption, input, name }] of Object.entries(inputs)) {
       const unit = Outing.unit(key, system);
@@ -300,6 +313,22 @@
     }
     validate();
   }
+  click('restore-height', () => {
+    profile.altitude = [...standard.profile.altitude];
+    $('include').checked = false;
+    changed();
+    drawPlan();
+  });
+  $('blend').onchange = () => {
+    const input = inputs.oxygen.input;
+    const custom = $('blend').value === 'custom';
+    input.parentElement.hidden = !custom;
+    if (custom) input.focus();
+    else {
+      input.value = $('blend').value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  };
   $('units').onchange = () => {
     if (validate()) {
       $('units').value = system;
@@ -324,30 +353,53 @@
     )
       return;
     changed();
-    profile = {};
+    profile = { altitude: [...standard.profile.altitude] };
     $('include').checked = false;
     $('goal').selectedIndex = 0;
     all('#kit input').forEach((n) => (n.checked = false));
     drawPlan();
   });
-  const activeHeading = ({ source, edition }) => source + ' · ' + edition.date + ' MT';
-  // A card includes only selected words and questions, never a copy of
-  // the notes, validation messages, host free text or proposed numbers.
+  const activeHeading = ({ source, edition }) => source + ' · ' + DiveGuide.when(edition);
+  // Private rehearsals include proposed values. Group mode renders an
+  // explicit map projection only, without private prompts, values or notes.
   function present(cards, source, objective) {
     const dialog = $('cards');
     show('return-private', false);
     for (const key of ['cue-next', 'cue-back', 'end-cards']) show(key, true);
     let page = 0;
+    let sharing = false;
     function render() {
-      const { title, lines } = cards[page];
+      const { title, lines, say, think, plan, hype, visual } = cards[page];
+      $('cue-source').textContent = sharing ? '' : source;
+      show('show-group', !!visual && !!say && !sharing && !!globalThis.CoveAtlas);
+      show('cue-next', !sharing);
+      show('cue-back', !sharing);
+      $('show-group').textContent = 'Show group · map';
+      $('end-cards').textContent = sharing ? 'End group view' : 'Close cards';
+      $('show-group').onclick = () => {
+        sharing = true;
+        render();
+        $('end-cards').focus();
+      };
       $('cue-step').textContent =
         page + 1 + ' / ' + cards.length + (page ? ' · Guide prompts' : ' · Opening words');
       $('cue-heading').textContent = title;
       $('cue-lines').replaceChildren();
-      lines.forEach((line) => el('p', line, $('cue-lines')));
+      if (sharing) {
+        $('cue-step').textContent = Juniper.name;
+        el('p', visual === 'entry' ? Juniper.landmarks : Juniper.route[objective], $('cue-lines'));
+        $('cue-heading').textContent = title;
+      } else if (say) {
+        for (const [key, text] of Object.entries({ think, say, plan, hype })) {
+          if (!text) continue;
+          const cue = el('p', '', $('cue-lines'), 'script-' + key);
+          el('strong', key === 'think' ? 'THINK / DO' : key.toUpperCase(), cue);
+          el('span', text, cue);
+        }
+      } else lines.forEach((line) => el('p', line, $('cue-lines')));
       const map = $('cue-map');
       map.replaceChildren();
-      if (objective && (page === 0 || cards[page].visual)) {
+      if (objective && (visual || (!say && page === 0))) {
         const start =
           cards[page].visual === 'objective' ? (globalThis.CoveAtlas?.destination(objective) ?? 0) : 0;
         globalThis.CoveAtlas?.tour(map, objective, pool.valueAsNumber, start);
@@ -356,8 +408,21 @@
       $('cue-next').textContent = page === cards.length - 1 ? 'Finish' : 'Next card →';
       if (page === 0 && document.activeElement === $('cue-back')) $('cue-next').focus();
       dialog.scrollTop = 0;
+      dialog.querySelector('article').scrollTop = 0;
     }
-    $('cue-source').textContent = source;
+    $('end-cards').onclick = () =>
+      coverCards(
+        null,
+        sharing
+          ? () => {
+              sharing = false;
+              show('return-private', false);
+              show('end-cards', true);
+              render();
+              $('cue-heading').focus();
+            }
+          : null,
+      );
     $('cue-back').onclick = () => {
       if (page > 0) {
         page--;
@@ -375,17 +440,23 @@
   }
   // Ending a presentation never uncovers a private worksheet. Incoming
   // details and confirmation prompts also wait behind this screen.
-  function coverCards(review) {
+  function coverCards(review, resume) {
+    show('show-group', false);
     for (const key of ['cue-next', 'cue-back', 'end-cards']) show(key, false);
     $('cue-map').replaceChildren();
     $('cue-source').textContent = '';
     $('cue-step').textContent = '';
-    $('cue-heading').textContent = review ? 'New link received' : 'End of rehearsal';
+    $('cue-heading').textContent = review
+      ? 'New link received'
+      : resume
+        ? 'Group view closed'
+        : 'End of rehearsal';
     $('cue-lines').textContent =
       (review ? 'Your link will open when you return. ' : '') +
       'Stop sharing your screen before returning to your private notes.';
     show('return-private', true);
     $('return-private').onclick = () => {
+      if (resume) return resume();
       $('cards').close();
       $('return-private').onclick = null;
       review?.();
@@ -396,10 +467,9 @@
     const large = $('cards').classList.toggle('large');
     $('size-cards').setAttribute('aria-pressed', String(large));
   });
-  click('end-cards', () => coverCards());
   $('cards').oncancel = (e) => {
     e.preventDefault();
-    if ($('return-private').hidden) coverCards();
+    if ($('return-private').hidden) $('end-cards').click();
   };
   function briefing() {
     $('cue-map').replaceChildren();
@@ -480,7 +550,7 @@
           : state === 'Changed'
             ? '“Our plan has changed. Let’s walk through the differences together before we decide what comes next.”'
             : '“Welcome to Juniper Breaks! Let’s find the inlet together and take a look beneath the bluff.”';
-    el('p', intro, say);
+    if (!prep || state === 'Changed') el('p', intro, say);
     const cards = [{ title: state, lines: [intro] }];
     if (prep) {
       const suggestion = [
@@ -491,14 +561,16 @@
         'Can you point out the parking area and the V?',
       ][Outing.goals.indexOf(goal)];
       const question = '“' + suggestion + '”';
-      el('p', question, say);
+      if (state === 'Changed') el('p', question, say);
       cards[0].lines.push(question);
-      const problem = group ? '' : validate();
+      const problem = group ? Outing.issue(group.profile) : validate();
       el('h3', group ? 'Group invitation' : 'Your proposal', copy);
       el(
         'div',
         group
-          ? Outing.describe(group)
+          ? problem
+            ? [DiveGuide.when(group), group.host, problem].filter(Boolean).join('\n')
+            : Outing.describe(group)
           : problem || ['Objective · ' + goal, ...Outing.rows(profile, system)].join('\n'),
         copy,
         problem ? 'notice' : 'paper',
@@ -594,9 +666,30 @@
     if (!canceled) {
       prompts('Guide feedback', ['What helped you picture the dive? What could I show you another way?']);
     }
+    // Keep the full checklist alongside a single read-aloud sequence.
+    let sequence = cards;
+    if (prep) {
+      sequence = DiveGuide.script(Juniper, group || { goal, profile }, team);
+      if (state === 'Changed')
+        sequence.unshift(
+          cards[0],
+          cards.find((c) => c.title === 'What’s different?'),
+        );
+      const script = el('div', '', say, 'written-cues');
+      for (const card of sequence) {
+        if (!card.say) continue;
+        el('h3', card.title, script);
+        for (const key of ['think', 'say', 'plan', 'hype']) {
+          if (card[key]) el('p', key.toUpperCase() + ' · ' + card[key], script, 'script-' + key);
+        }
+      }
+    }
     const label = group ? activeHeading(owner) : 'Personal rehearsal';
     const scenario = 'Your rehearsal · ' + state + (prep && team !== 'To discuss' ? ' · ' + team : '');
-    $('present').onclick = () => present(cards, label + '\n' + scenario, prep ? goal : null);
+    $('present').onclick = () => {
+      if (prep && !group && validate()) return report('Check your proposed values before rehearsing.');
+      present(sequence, label + '\n' + scenario, prep ? goal : null);
+    };
   }
   $('sweep').onchange = $('outcome').onchange = () => {
     session.briefing.team = $('sweep').value;
@@ -762,7 +855,7 @@
   click('share', compose);
   let earlierNotice = '';
   let priorWelcome = '';
-  const contextKey = () => JSON.stringify([$('date').value, $('meet').value.trim()]);
+  const contextKey = () => JSON.stringify([$('date').value, $('time').value, $('meet').value.trim()]);
   let welcomeContext = contextKey();
   $('message').oninput = () => {
     if ($('message').value.trim() !== priorWelcome) {
@@ -783,15 +876,18 @@
     $('personalize').checked = $('include').checked = false;
     show('personal', false);
   }
-  $('meet').oninput = $('date').oninput = () => {
-    if (welcomeContext !== contextKey() && !priorWelcome) priorWelcome = $('message').value.trim();
-    resetConsent();
-  };
+  $('time').oninput =
+    $('meet').oninput =
+    $('date').oninput =
+      () => {
+        if (welcomeContext !== contextKey() && !priorWelcome) priorWelcome = $('message').value.trim();
+        resetConsent();
+      };
   $('personalize').onchange = () => show('personal', $('personalize').checked);
   click('clearInvite', () => {
     if (!confirm('Clear the invitation form? Your personal plan will stay.')) return;
     priorWelcome = '';
-    for (const k of ['date', 'host', 'message', 'meet']) $(k).value = '';
+    for (const k of ['date', 'time', 'host', 'message', 'meet']) $(k).value = '';
     welcomeContext = contextKey();
     clearLeader();
     resetConsent();
@@ -809,7 +905,7 @@
     const pending = session.pending;
     $('copyLink').disabled = !!pending;
     $('send-view').disabled = !!pending;
-    $('send-view').textContent = pending ? 'Copying invitation…' : 'Share a view';
+    $('send-view').textContent = 'Share a view';
     const visible = pending ? 'Copy in progress. Wait before copying another link.' : message;
     for (const [id, pro] of [
       ['copy-state', !!$('copyLink').onclick],
@@ -870,10 +966,30 @@
       el('p', 'This outing was canceled. No codes to show.', dest);
       return;
     }
-    el('p', 'Check the names in MySSI before saving. Scanning a code doesn’t verify a dive.', dest);
-    codeCard(dest, 'Juniper Breaks · 916052', 'site;916052');
-    if (!owner) el('p', 'Example dive · Jason Barnett', dest);
-    showLeader(dest, owner ? owner.edition : standard);
+    const edition = owner?.edition ?? standard;
+    if (!owner) el('small', 'Example dive', dest);
+    if (edition.leader)
+      el(
+        'p',
+        'The buddy code includes ' + Outing.buddyName(edition) + '’s member ID and email.',
+        dest,
+        'fine',
+      );
+    const tabs = el('div', '', dest, 'code-tabs');
+    const panel = el('div', '', dest);
+    const site = el('button', 'Dive site', tabs);
+    const buddy = el('button', 'Dive buddy', tabs);
+    buddy.hidden = !edition.leader;
+    function select(person) {
+      panel.replaceChildren();
+      site.setAttribute('aria-pressed', !person);
+      buddy.setAttribute('aria-pressed', person);
+      if (person) codeCard(panel, Outing.buddyName(edition), Outing.buddyPayload(edition.leader));
+      else codeCard(panel, Juniper.name, 'site;' + Juniper.siteCode);
+    }
+    site.onclick = () => select(false);
+    buddy.onclick = () => select(true);
+    select(false);
   });
   function viewEdition(pro = false) {
     const owner = session.active;
@@ -968,6 +1084,7 @@
       }
       const outgoing = Outing.edition({
         date: $('date').value,
+        time: $('time').value || undefined,
         leader: $('add-leader').checked
           ? {
               first: $('first-name').value.trim(),
@@ -1062,6 +1179,8 @@
     }
     show('solo', !!scene);
     show('crew-view', !!scene?.hasCrew && flags.characters);
+    show('follow', !!scene?.hasCrew && flags.characters && !canceled);
+    show('dive', !$('swim').hidden);
     show('trip-open', !!journey && !!scene?.hasCrew && flags.characters);
     if (!flags.characters) journey?.exit();
     scene?.layers();
@@ -1118,23 +1237,9 @@
     };
   // JB-057. Original public divePlan and buddy code from 9f97cca. No date,
   // current conditions or implied assignment to a visiting guide's group.
-  const standard = {
-    goal: 'Truck & trailer',
-    system: 'US',
-    profile: {
-      altitude: ['4858', 'ft'],
-      depth: ['45', 'ft'],
-      duration: ['20', 'min'],
-      oxygen: ['21', '%'],
-      start: ['3000', 'psi'],
-      turn: ['1500', 'psi'],
-      reserve: ['500', 'psi'],
-    },
-    leader: { first: 'Jason', last: 'Barnett', id: '4567668', email: 'jason.lynn.barnett@gmail.com' },
-  };
   for (const id of ['standard-plan', 'standard-brief']) {
     const box = $(id);
-    el('p', 'Guide · Jason Barnett\nSweep · Rick Whitcomb', box, 'paper');
+    el('p', Juniper.crew, box, 'paper');
     el('div', Outing.details(standard), box, 'paper');
     const use = el('button', 'Use example in my draft', box, 'text');
     use.onclick = () => {
@@ -1142,9 +1247,34 @@
       if (id === 'standard-brief') briefing();
     };
   }
+  const guide = DiveGuide.mount(Juniper, $, el, () => pool.valueAsNumber);
+  click('home', () => {
+    if (session.active?.source === 'Received' && receivedHash) {
+      if (dirty || session.pending || all('#notes textarea').some((n) => n.value)) {
+        return report('Reopen the original link in a new tab to keep your draft here.');
+      }
+      try {
+        history.replaceState(null, '', location.pathname + receivedHash);
+      } catch {
+        return report('Open your original link to reload this outing.');
+      }
+    }
+    location.reload();
+  });
+  click('adventure-tab', () => startAdventure());
+  click('open-world', () => explore(-1));
+  click('create-link', compose);
   function activeBanner() {
     updateStoryteller();
     const owner = session.active;
+    guide.display(owner?.edition, owner?.source);
+    $('meet-pin').hidden = owner?.edition.status === 'Canceled';
+    $('meet-pin').textContent = owner
+      ? '📍 Lake parking · Picnic Road ↗'
+      : '📍 Meeting point · Picnic Road ↗';
+    $('adventure-tab').disabled = !canTour || owner?.edition.status === 'Canceled';
+    if (night !== DiveGuide.dark(Juniper, owner?.edition)) $('night').click();
+    document.body.dataset.month = owner?.edition.date.slice(5, 7) || '';
     show('standard-plan', !owner);
     show('standard-brief', !owner);
     show('received', !!owner);
@@ -1153,9 +1283,8 @@
     if (owner) {
       const canceled = owner.edition.status === 'Canceled';
       $('received').textContent =
-        (canceled ? 'Canceled' : owner.source === 'Your preview' ? 'Your preview' : 'View outing') +
-        ' · ' +
-        owner.edition.date;
+        (canceled ? 'Canceled · ' : owner.source === 'Your preview' ? 'Preview · ' : '') +
+        DiveGuide.when(owner.edition);
       $('received').classList.toggle('canceled', canceled);
       // A historical notice can interrupt a story far below the header.
       if (canceled && document.body.dataset.mode === 'explore') top();
@@ -1176,7 +1305,7 @@
         k,
       ),
     );
-    if (!raw && !legacy) return;
+    if (!raw && !legacy && !session.active) return;
     show('status', false);
     try {
       history.replaceState(null, '', location.pathname + (legacy ? '' : location.search));
@@ -1214,6 +1343,7 @@
     } catch {
       session.clear();
       activeBanner();
+      if (!raw && !legacy) return;
       const message = 'This link didn’t open. You’re viewing the example dive.';
       if (welcome.open) {
         $('link-error').textContent = message;
@@ -1223,19 +1353,26 @@
       return;
     }
     if (document.body.classList.contains('full')) expand(false);
+    receivedHash = raw;
     session.activate(next, 'Received');
     activeBanner();
     if (!welcome.open) return viewEdition();
     const canceled = next.status === 'Canceled';
-    el('small', next.date + ' · Mountain time', panel);
+    el('small', DiveGuide.when(next), panel);
     if (next.host) el('div', 'From ' + next.host, panel);
     if (canceled) el('p', Outing.cancellation, panel);
     else {
       if (next.message) el('p', next.message, panel);
-      el('div', next.meet ? 'Meet · ' + next.meet : 'Meeting details to come', panel);
+      el('div', next.meet || 'Meeting details to come', panel);
       if (next.leader) el('div', 'MySSI buddy · ' + Outing.buddyName(next), panel);
-      if (next.goal !== Outing.goals[0]) el('div', 'Objective · ' + next.goal, panel);
-      if (Object.keys(next.profile).length) {
+      if (next.goal !== Outing.goals[0])
+        el(
+          'div',
+          next.goal === 'Truck & trailer' ? 'Dive goal · Explore the wreck' : 'Dive goal · ' + next.goal,
+          panel,
+        );
+      if (Outing.issue(next.profile)) el('p', 'Ask for a corrected proposal.', panel);
+      else if (Object.keys(next.profile).length) {
         const more = el('details', '', panel);
         el('summary', 'View proposal', more);
         el('div', Outing.details(next), more, 'fine');
@@ -1265,6 +1402,7 @@
   const pins = [];
   Object.assign(pool, { min: Site.level.min, max: Site.level.max, step: 0.01, value: Site.level.reference });
   function changePool(value) {
+    scene?.resetMeasure?.();
     pool.value = value;
     const elevation = pool.valueAsNumber;
     const label = elevation.toFixed(2) + ' ft';
@@ -1377,6 +1515,7 @@
     t = Math.min(end, t + Math.min(now - prior, 180) / 55000);
     prior = now;
     draw();
+    if (t >= end && following && flags.motion) t = 0;
     if (t >= end) pause();
     else frame = requestAnimationFrame(tick);
   }
@@ -1405,7 +1544,10 @@
   );
   $('progress').oninput = () => manualSwim(Number($('progress').value) / 1000);
   function perspective(first, withCrew = false) {
-    following = withCrew;
+    flags.follow = following = withCrew;
+    $('follow').textContent = first ? 'Map' : 'Follow';
+    $('measure').hidden = first;
+    if (!first) show('player', false);
     $('layer-buddies').checked = following || flags.buddies;
     $('crew-view').setAttribute('aria-pressed', following);
     if (first) show('player', true);
@@ -1451,6 +1593,34 @@
     $('bubble-line').textContent = line;
     paintGuide();
   }
+  function drawer(open) {
+    document.body.classList.toggle('reading', open);
+    if (open) document.querySelector('aside').scrollTop = 0;
+  }
+  click('book', () => drawer(!document.body.classList.contains('reading')));
+  click('fold', () => {
+    drawer(false);
+    $('book').focus();
+  });
+  click('follow', () => {
+    scene?.resetMeasure?.();
+    if (scene && !diver) t = scene.progress();
+    drawer(false);
+    if (diver) {
+      pause();
+      perspective(false);
+      return;
+    }
+    previousDiver = false;
+    perspective(true, true);
+    play();
+  });
+  click('dive', () => {
+    drawer(false);
+    scene?.resetMeasure?.();
+    startAdventure(true);
+  });
+  $('display-units').onchange = () => scene?.layers();
   function freeMap() {
     document.body.classList.add('unlocked');
     show('own', false);
@@ -1458,7 +1628,7 @@
   }
   function daylight() {
     if (!scene) return;
-    if (night) $('night').click();
+    if (night !== DiveGuide.dark(Juniper, session.active?.edition)) $('night').click();
     if (clarity !== 0) {
       clarity = 2;
       $('water').click();
@@ -1475,7 +1645,7 @@
         if (shot?.eye && !done) scene?.returnHere(shot);
         updateStoryteller();
         if (done) $('intro').textContent = 'See anything you want to take another look at?';
-        const button = index >= 0 ? $('next') : $('walk');
+        const button = scene ? (index >= 0 ? $('fold') : $('book')) : $('places').querySelector('summary');
         if (!button.hidden) button.focus({ preventScroll: true });
       });
   function startAdventure(free = false) {
@@ -1485,15 +1655,14 @@
     journey?.exit();
     journal?.pause();
     if (document.body.dataset.mode !== 'explore') mode('explore');
+    scene?.resetMeasure?.();
     if (diver) perspective(false);
     if (document.body.classList.contains('full')) expand(false);
     adventure.start(scene, bookmark, free === true, !storyteller, pool.valueAsNumber, selected);
   }
   click('own', () => {
     explore(-1);
-    $('swim').hidden
-      ? $('places').querySelector('summary').focus()
-      : $('swim').focus({ preventScroll: true });
+    (scene ? $('book') : $('places').querySelector('summary')).focus({ preventScroll: true });
   });
   click('swim', () => startAdventure(true));
   function openView() {
@@ -1508,7 +1677,7 @@
     daylight();
     changePool(values[6]);
     for (let i = 0; i < values[7]; i++) $('water').click();
-    if (values[8]) $('night').click();
+    if (night !== !!values[8]) $('night').click();
     scene.restoreView(values);
   }
   click('send-view', () => {
@@ -1538,6 +1707,7 @@
     choices.onchange();
   });
   function focusStop(index) {
+    scene?.resetMeasure?.();
     flags.wall = false;
     flags.detail = null;
     pause();
@@ -1557,6 +1727,7 @@
     journal?.pause();
     show('journal', false);
     focusStop(index);
+    drawer(index >= 0);
     show('story', index >= 0);
     show('places', index < 0);
     document.querySelector('.hero').hidden = index >= 0;
@@ -1574,9 +1745,6 @@
       show('jump', index > 0 && !!scene);
     }
     top();
-    if (index >= 0 && mobile.matches && session.active?.edition.status !== 'Canceled') {
-      $('next').scrollIntoView({ block: 'nearest' });
-    }
   }
   Site.stops.forEach(([name, title, , , symbol], i) => {
     function place(parent) {
@@ -1619,6 +1787,7 @@
   });
   click('night', () => {
     night = !night;
+    document.body.classList.toggle('moonlit', night);
     scene?.lighting(night);
     $('night').setAttribute('aria-pressed', night);
     icon($('night'), night ? 'Sun' : 'Moon');
@@ -1671,6 +1840,7 @@
     const input = check('options', 'layer-' + k, name, flags[k]);
     input.onchange = () => {
       flags[k] = input.checked;
+      if (k === 'wreck') scene?.resetMeasure?.();
       if (k === 'buddies' && !flags.buddies && following) perspective(previousDiver);
       scene?.layers();
     };
@@ -1762,7 +1932,7 @@
   // a device cannot start WebGL. Offline editions already bundle these.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=6.0');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(
@@ -1814,6 +1984,18 @@
       if (typeof createJourney === 'function' && typeof visitShots === 'function')
         journey = createJourney($, scene, pause, reduced);
       if (pool.valueAsNumber !== Site.level.reference) scene.level(pool.valueAsNumber);
+      if (night) scene.lighting(true);
+      if (document.body.dataset.mode === 'dossier')
+        guide.display(session.active?.edition, session.active?.source);
+      pins.forEach((pin, i) => {
+        const path = globalThis.CoveCompass?.symbols?.[Site.stops[i][3]];
+        if (path) {
+          const svg =
+            '<svg class="glyph" viewBox="-11 -11 22 22" aria-hidden="true"><path d="' + path + '"/></svg>';
+          pin.firstChild.innerHTML = svg;
+          $('stops').children[i].firstChild.innerHTML = svg;
+        }
+      });
       document.body.classList.add('ready');
       $('map').addEventListener('painted', () => loaded(100), { once: true });
       updateStoryteller();
@@ -1835,6 +2017,7 @@
   if (welcome.open) {
     welcome.close();
     welcome.showModal();
+    $('welcome-title').focus({ preventScroll: true });
   }
   if (earlyNote) changed();
   welcome.oncancel = (e) => {
@@ -1846,8 +2029,7 @@
       document.querySelector('nav button').focus({ preventScroll: true });
   });
   window.addEventListener('hashchange', incoming);
-  mode(earlyNote ? 'brief' : 'explore');
-  if (earlyNote) earlyNote.focus();
+  mode('explore');
   activeBanner();
   incoming();
   welcome.scrollTop = 0;

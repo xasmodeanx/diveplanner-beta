@@ -16,18 +16,25 @@ globalThis.CoveCompass = (() => {
     [60, 52, 47],
   ];
   // Midpoints of the original guide's surface, 25 ft and 45+ ft ranges.
-  // Interpolate by displayed depth, then round once to whole degrees F.
-  function waterAt(feet, localMonth = month) {
+  // Interpolate from scene feet before rounding in the selected units.
+  function waterAt(feet, localMonth = month, metric = false) {
     const [top, middle, bottom] = profiles[Math.floor(((localMonth + 1) % 12) / 3)];
     const depth = Math.max(0, Math.min(45, feet));
-    return Math.round(
-      depth <= 25 ? top + ((middle - top) * depth) / 25 : middle + ((bottom - middle) * (depth - 25)) / 20,
-    );
+    const temp =
+      depth <= 25 ? top + ((middle - top) * depth) / 25 : middle + ((bottom - middle) * (depth - 25)) / 20;
+    return Math.round(metric ? ((temp - 32) * 5) / 9 : temp);
+  }
+  function labels(depth, metric) {
+    const dateMonth = Number(globalThis.document?.body?.dataset?.month);
+    const temperature = waterAt(depth, dateMonth ? dateMonth - 1 : month, metric);
+    const length = Math.round(Math.max(0, depth) * (metric ? 0.3048 : 1));
+    return [length + (metric ? ' m' : ' ft'), temperature + (metric ? '°C' : '°F')];
   }
   function reading(forward, north, depth) {
     const heading = (bearing(forward.x, forward.z) - north) / step;
     const feet = Math.max(0, Math.round(depth));
-    const water = waterAt(feet);
+    const dateMonth = Number(globalThis.document?.body?.dataset?.month);
+    const water = waterAt(feet, dateMonth ? dateMonth - 1 : month);
     return { heading, label: direction(Math.round(heading)), feet, water };
   }
 
@@ -110,16 +117,18 @@ globalThis.CoveCompass = (() => {
         if (x < 10 || x > width - 10 || pins.some((pin) => Math.abs(pin.x - x) < 21)) continue;
         pins.push({ ...p, x });
       }
+      const metric = $('display-units')?.value === 'SI';
+      const [depthLabel, temperature] = labels(depth, metric);
       const summary = [
         'View ' + label,
-        'about ' + feet + ' ft deep',
-        'water ' + water + '°F',
+        'about ' + depthLabel + ' deep',
+        'water ' + temperature,
         ...pins.map((p) => p.name),
       ].join(', ');
       if (root.getAttribute('aria-label') !== summary) {
         root.setAttribute('aria-label', summary);
-        $('view-depth').textContent = '≈' + feet + ' ft';
-        $('water-temp').textContent = water + '°F';
+        $('view-depth').textContent = '≈' + depthLabel;
+        $('water-temp').textContent = temperature;
       }
       draw(center, heading, pins);
     }
@@ -186,5 +195,5 @@ globalThis.CoveCompass = (() => {
     }
     return { fit, paint, hide };
   }
-  return { create, reading, offset, waterAt };
+  return { create, reading, offset, waterAt, symbols, labels };
 })();

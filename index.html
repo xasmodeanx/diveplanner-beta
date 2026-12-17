@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<title>Juniper Breaks · Beta 5.3 · Lake Pueblo</title>
+<title>Juniper Breaks · Beta 6.0 · Lake Pueblo</title>
 <link rel="icon" href="assets/flag.svg">
-<link rel="stylesheet" href="style.css?v=5.3">
+<link rel="stylesheet" href="style.css?v=6.0">
 </head>
 <body>
 <script>
@@ -23,16 +23,17 @@
 <dialog open id="welcome" aria-labelledby="welcome-title">
   <img class="panorama" src="assets/lake.svg" alt="Illustration of a boat flying the diver down flag between the bluffs at Lake Pueblo">
   <div class="pad">
-    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 5.3</span></small>
-    <h1 id="welcome-title">Juniper Breaks</h1>
+    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 6.0</span></small>
+    <h1 id="welcome-title" tabindex="-1">Juniper Breaks</h1>
     <div id="hello">
       <p class="plain-guide">Take a look around the cove before you meet your guide.</p>
       <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Hey, I’m Bubbles!</strong>Coming diving with us? I’ve got a favorite spot to show you before we meet at the lake.</span></p>
     </div>
     <div id="arrival" class="paper" hidden></div>
+    <a id="meet-pin" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&amp;destination=38.2714019,-104.7580870">📍 Meeting point · Picnic Road ↗</a>
     <div id="pending">Waiting for the guide to load. No invitation has opened yet.</div>
     <div class="notice" id="link-error" hidden role="alert"></div>
-    <p id="limits" class="fine">This is a site preview. Landmarks are approximate and conditions change. Your guide will brief you at the lake.</p>
+    <p id="limits" class="fine">Landmarks and temperatures are approximate. We’ll check conditions together at the lake.</p>
     <form method="dialog"><button class="primary wide" id="enter" autofocus><i id="loading" aria-hidden="true"></i><span id="load-label" role="status">Explore the site</span></button></form>
     </div>
 </dialog>
@@ -49,24 +50,24 @@
   }, 4000);
 </script>
 <header>
-  <button class="brand" data-tab="explore" aria-label="Juniper Breaks home"><img src="assets/flag.svg" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 5.3</small></span></button>
+  <button class="brand" id="home" aria-label="Juniper Breaks home"><img src="assets/flag.svg" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 6.0</small></span></button>
   <nav aria-label="Workspace">
-    <button data-tab="explore" aria-pressed="true"><span data-i="Compass"></span>Explore</button>
-    <button data-tab="plan" aria-pressed="false"><span data-i="Map"></span>Plan</button>
-    <button data-tab="brief" aria-pressed="false"><span data-i="ClipboardList"></span>Briefing</button>
+    <button id="adventure-tab" aria-pressed="false">Adventure</button>
+    <button data-tab="explore" id="open-world" aria-pressed="true">Explore</button>
+    <button data-tab="dossier" aria-pressed="false">Plan</button>
   </nav>
+  <button id="received" hidden></button>
   <div class="row tools">
     <details id="settings">
       <summary aria-label="Settings"><span aria-hidden="true">⚙</span> Settings</summary>
       <div class="menu">
         <details id="pro"><summary>Pro</summary>
+          <button class="text" data-tab="plan">Edit dive plan</button>
+          <button class="text" data-tab="brief">DM briefing</button>
           <button id="guide-desk" class="text">Prepare a group dive</button>
           <button id="share" class="text">Create an outing link</button>
         </details>
-        <button class="text" id="codes">MySSI codes</button>
-
-        <button id="help" class="text">Site info</button>
-        <button class="text" id="send-view">Share a view</button>
+        <label>Scene units<select id="display-units"><option value="US">Feet · °F</option><option value="SI">Metres · °C</option></select></label>
         <details id="mix"><summary>Adventure sound</summary>
           <label><input type="checkbox" id="listen"> Sound on</label>
           <label>Music <input id="music-volume" type="range" min="0" max="100" value="15"></label>
@@ -79,16 +80,18 @@
   </div>
 </header>
 <div id="status" role="alert" hidden><span></span><button class="icon" aria-label="Dismiss message" data-i="X"></button></div>
-<button id="received" hidden></button>
 <main>
   <aside aria-label="Dive guide">
     <section id="explore">
+      <div id="drawer"><button id="fold" class="text">Close guide ×</button></div>
       <div class="hero">
         <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Bubbles</strong><span id="intro">See that little V in the shore? That’s where our adventure starts. Want to meet my buddy?</span></span></p>
         <p class="plain-guide">Choose a guided adventure or explore the cove.</p>
         <button class="primary wide" id="walk"><span data-i="Footprints"></span><span id="tour-label">Take the guided tour</span> <span data-i="ArrowRight"></span></button>
         <button id="own" class="outline wide">Explore on my own</button>
         <button id="swim" class="primary wide" hidden>Free swim</button>
+        <button id="help" class="text">Site info</button>
+        <button class="text" id="send-view">Share a view</button>
         <details id="extras"><summary>More to discover</summary>
         <button id="levels" class="outline wide" hidden>Watch the shoreline move</button>
         <div id="books" class="row" hidden>
@@ -218,10 +221,14 @@
       </details>
       <button class="text" hidden id="resources"><span data-i="Info"></span>Access, conditions &amp; sources</button>
     </section>
+    <section id="dossier" hidden>
+      <div id="itinerary"></div>
+      <button class="primary wide" id="codes">MySSI codes</button>
+    </section>
     <section id="plan" hidden>
-      <small>Personal draft</small><h1>Plan a dive</h1>
-      <p>Bring your proposal to the briefing. Your dive team still needs to check the limits.</p>
-      <details id="standard-plan" hidden open><summary>Example dive · Jason &amp; Rick</summary></details>
+      <small>Pro · Private draft</small><h1>Plan a dive</h1>
+      <p>Set your group’s objective and proposed limits. Preview the link to see what guests will read.</p>
+      <details id="standard-plan" hidden><summary>Example dive · Jason &amp; Rick</summary></details>
       <div id="group-tools" hidden><button id="readGroup" class="outline wide">View outing</button><p id="group-issue" class="notice" hidden></p><details id="side-by-side" hidden>
         <summary>Compare with my draft</summary>
         <table id="proposals">
@@ -235,8 +242,11 @@
       <details id="preview-places" hidden><summary>Walk through the places</summary><div class="atlas" id="plan-places"></div></details>
       <button class="text" id="findGoal" hidden><span data-i="Focus"></span>Explore this objective</button>
       <div class="row spaced"><h3>Proposed profile</h3><select id="units" aria-label="Display units"><option value="US">ft / psi</option><option value="SI">m / bar</option></select></div>
+      <label>Breathing gas<select id="blend"><option value="21">Air</option><option value="32">EAN32</option><option value="36">EAN36</option><option value="custom">Custom O₂</option></select></label>
       <div id="numbers"></div>
+      <button id="restore-height" class="text" hidden>Use site elevation</button>
       <p class="notice" role="alert" hidden id="issue"></p>
+      <button class="primary wide" id="create-link">Create an outing link</button>
       <details id="differences">
         <summary>Compare my pressures</summary>
         <div id="comparison" aria-live="polite" aria-atomic="true"></div>
@@ -317,6 +327,10 @@
       <span id="pool-badge" hidden></span>
       <div class="zoom controls"><button class="icon" id="closer" aria-label="Zoom in" data-i="Plus"></button><button class="icon" id="farther" aria-label="Zoom out" data-i="Minus"></button></div>
     </div>
+    <div id="ocean">
+      <output id="gauge"></output>
+      <div class="dock"><button id="book">Guide</button><button id="dive">Free swim</button><button id="follow">Follow</button><button id="measure" aria-pressed="false">Measure</button></div>
+    </div>
     <div id="player" hidden>
       <div class="row spaced">
         <button class="primary icon" id="play" aria-label="Play swim" data-i="Play"></button>
@@ -365,9 +379,10 @@
     <div id="cue-lines"></div>
     <div id="cue-map" class="atlas"></div>
   </article>
+  <button id="show-group" class="outline wide" hidden>Show group</button>
   <div class="row"><button id="cue-back" class="outline">Back</button><button id="cue-next" class="primary">Next card</button><button class="outline" hidden id="return-private">Return to private briefing</button></div>
 </dialog>
-<img id="diver-cels" hidden alt="" width="1024" height="944" src="assets/divers.webp?v=5.3">
+<img id="diver-cels" hidden alt="" width="1024" height="944" src="assets/divers.webp?v=6.0">
 <dialog id="cinema" aria-label="Explore Juniper Breaks">
   <div id="vista"></div>
   <canvas id="foreground" aria-hidden="true"></canvas>
@@ -406,14 +421,15 @@
   <div class="row spaced"><small>Juniper Breaks</small><button class="icon" id="close" aria-label="Close" data-i="X"></button></div>
   <h2 id="title"></h2>
   <section id="testing" hidden>
-    <a id="offline-guide" hidden download="Juniper-Breaks-Beta-5.3.html">Download the offline guide</a>
+    <a id="offline-guide" hidden download="Juniper-Breaks-Beta-6.0.html">Download the offline guide</a>
   </section>
   <div id="content"></div>
   <div id="composer" hidden>
     <button class="text" id="clearInvite">Clear form</button>
     <div id="compose-state" role="status" hidden></div>
     <label>Outing date · Mountain time<input id="date" type="date" required></label>
-    <label id="meeting">Meeting details<input id="meet" autocomplete="off" maxlength="70" placeholder="Picnic Road at 9 AM MT"></label>
+    <label>Meeting time · Mountain time (optional)<input type="time" id="time"></label>
+    <label id="meeting">Meeting details<input id="meet" autocomplete="off" maxlength="70" placeholder="Picnic Road pullout or the shop address"></label>
     <label class="check"><input type="checkbox" id="personalize"><span id="personal-label">Include a name and welcome</span></label>
     <div id="personal" hidden>
       <label>Display name<input id="host" maxlength="40" autocomplete="off"></label>
@@ -428,7 +444,7 @@
       <label>Email<input id="mail" autocomplete="off" type="email" maxlength="80"></label>
     </div>
     <label class="check" id="proposal"><input type="checkbox" id="include">Include my objective and proposed values</label>
-    <p>Anyone with the link can read and forward it. Your private notes and checklist stay here.</p>
+    <p>Anyone with the link can read and forward it. It may stay in browser history. Your private notes and checklist stay here.</p>
     <p class="fine">Preview sets the group briefing. Email your group if plans change.</p>
     <button id="preview" class="primary wide">Preview link <span data-i="ArrowRight"></span></button>
   </div>
@@ -446,14 +462,17 @@
 <script id="scene-modules" type="application/json">["grid","terrain","geography","shore","lake","wreck","habitat","scenery","crew","journey","compass","lens","scene"]</script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/icons.js"></script>
-<script src="src/outing.js"></script>
+<script src="src/outing.js?v=6.0"></script>
+<script src="src/juniper.js?v=6.0"></script>
+<script src="src/guide.js?v=6.0"></script>
+<script src="src/world.js?v=6.0"></script>
 <script src="src/session.js"></script>
 <script src="src/worksheet.js"></script>
 <script src="src/site.js"></script>
 <script src="src/sound.js"></script>
-<script src="src/pixels.js?v=5.3"></script>
-<script src="src/adventure.js?v=5.3"></script>
+<script src="src/pixels.js?v=6.0"></script>
+<script src="src/adventure.js?v=6.0"></script>
 <script src="src/atlas.js"></script>
-<script src="src/app.js?v=5.3"></script>
+<script src="src/app.js?v=6.0"></script>
 </body>
 </html>

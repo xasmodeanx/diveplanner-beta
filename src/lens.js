@@ -16,6 +16,8 @@ globalThis.createCoveLens = function ({
   free,
   reduced,
   plain,
+  night = false,
+  moonlight,
   pool,
   anchor,
   release,
@@ -244,13 +246,16 @@ globalThis.createCoveLens = function ({
       } catch {
         canvas.hidden = true;
       }
+      const metric = $('display-units').value === 'SI';
+      const scale = metric ? 0.3048 : 1;
+      const unit = metric ? ' m' : ' ft';
       $('pocket-reading').textContent =
         (canvas.hidden ? 'Map unavailable. ' : '') +
-        (depth <= 0 ? 'At the surface' : 'About ' + Math.round(depth) + ' ft down') +
+        (depth <= 0 ? 'At the surface' : 'About ' + Math.round(depth * scale) + unit + ' down') +
         (label ? ' · Facing ' + label : '') +
         ' · Lake elevation ' +
-        pool.toFixed(2) +
-        ' ft';
+        (pool * scale).toFixed(2) +
+        unit;
       $('with-buddies').hidden = plain || !globalThis.CoveCels?.ready;
       chart.showModal();
       chart.scrollTop = 0;
@@ -449,7 +454,8 @@ globalThis.createCoveLens = function ({
       lakeWater = wet && wetMode;
     if (free) $('lamp').disabled = !wet;
     const fog = wet ? (lakeWater ? 0x184438 : 0x358697) : 0x88cddc;
-    scene.background.setHex(fog);
+    moonlight?.(lens, night && !wet);
+    scene.background.setHex(night ? (wet ? 0x071e29 : 0x091632) : fog);
     scene.fog.color.copy(scene.background);
     scene.fog.density = wet ? (lakeWater ? (key === 'shadow' ? 0.302 : 0.129) : 0.011) : 0.0009;
     // Preserve the light spot as the ambient exposure falls on the drop.
@@ -460,8 +466,9 @@ globalThis.createCoveLens = function ({
         : lit
           ? Math.max(0.94, daylight)
           : daylight;
-    canvas.style.filter = lakeWater ? 'brightness(' + exposure + ')' : '';
-    lake.light(lakeWater || !wet ? 1 : 0, wet && lit, wet, false, !free);
+    canvas.style.filter =
+      night && !wet ? 'brightness(.76) saturate(.75)' : lakeWater ? 'brightness(' + exposure + ')' : '';
+    lake.light(lakeWater || !wet ? 1 : 0, wet ? lit : night, wet, false, !free);
     // Allow enough light to read the silhouette during the cinematic orbit.
     if (!free && ['joke', 'axle', 'circle', 'trailer'].includes(key)) lake.uniforms.natural.value = 0.27;
     scenery.update(
@@ -479,8 +486,8 @@ globalThis.createCoveLens = function ({
           ? 0.58
           : Math.min(3.1, 0.55 * aim.distanceTo(eye))
         : 0;
-    ambient.intensity = wet ? 0.75 : 0.63;
-    sun.intensity = wet ? 0.48 : 0.76;
+    ambient.intensity = night ? (wet ? 0.44 : 0.38) : wet ? 0.75 : 0.63;
+    sun.intensity = night ? 0.16 : wet ? 0.48 : 0.76;
     scenery.boats.visible = !wet;
     scenery.treesLayerGroup.visible = !wet;
     wreck.visible = free || ['beam', 'tire', 'axle', 'joke', 'circle', 'trailer'].includes(key);

@@ -219,9 +219,11 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     // Project both ends of the outing and the far end of the swim.
     // Keep the camera centered between the top controls and the player.
     const top = w < 540 ? 110 : 126;
-    const bottom = (getComputedStyle(player).position === 'absolute' ? player.offsetHeight + 31 : 0) + 10;
+    const bottom = document.body.classList.contains('unlocked')
+      ? 165
+      : (getComputedStyle(player).position === 'absolute' ? player.offsetHeight + 31 : 0) + 10;
     const usable = Math.max(90, h - top - bottom);
-    const halfWidth = Math.max(85, w / 2 - (w < 540 ? 52 : 82));
+    const halfWidth = Math.max(78, w / 2 - (w < 540 ? 65 : 82));
     const points = [stopPoint(0), stopPoint(4), v(...sample(0.75)), v(...sample(0.66))];
     const right = v(Math.cos(angle), 0, Math.sin(angle));
     const up = v().crossVectors(offset, right);
@@ -352,7 +354,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     const occupied = Array.from(
       container.parentElement.querySelectorAll('.controls > button, #pool-badge, #options'),
     )
-      .concat(document.getElementById('player'))
+      .concat(document.getElementById('player'), document.getElementById('ocean'))
       .map((node) => node.getBoundingClientRect())
       .filter((b) => b.width && b.height);
     const sizes = pins.map((pin) => [pin.offsetWidth, pin.offsetHeight]);
@@ -363,33 +365,73 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       const x = Math.round(((p.x + 1) * w) / 2),
         y = Math.round(((1 - p.y) * h) / 2) - 15;
       const [width, height] = sizes[i];
-      const left = bounds.left + x - width / 2,
-        right = left + width;
-      const top = bounds.top + y - height,
-        bottom = bounds.top + y + 21;
-      const hidden =
-        (focusIndex >= 0 && focusIndex !== i) ||
-        (i === 4 && !flags.wreck) ||
-        Math.abs(p.z) > 1 ||
-        left < bounds.left + 3 ||
-        right > bounds.right - 3 ||
-        top < bounds.top ||
-        bottom > bounds.bottom ||
-        occupied.some(
-          (b) => left < b.right + 5 && right > b.left - 5 && top < b.bottom + 5 && bottom > b.top - 5,
-        );
       const pin = pins[i];
-      pin.style.visibility = hidden ? 'hidden' : 'visible';
-      if (!hidden) {
-        occupied.push({ left, right, top, bottom });
-        pin.style.left = x + 'px';
-        pin.style.top = y + 'px';
-      }
+      const open = document.body.classList.contains('unlocked');
+      const onScreen = x >= 0 && x <= w && y >= -15 && y < h - 14 && Math.abs(p.z) <= 1;
+      const visible = onScreen && (focusIndex < 0 || focusIndex === i) && (i !== 4 || flags.wreck);
+      let placed = false;
+      // Move the caption into an open row while its leader still ends at the landmark.
+      const offsets =
+        i === 3
+          ? [100, 144, 56, 0, -42, -86, -130]
+          : i === 5
+            ? [56, 100, 0, -42, -86, -130]
+            : [0, -42, 56, -86, 100, -130, 144];
+      if (visible)
+        for (const dy of open && focusIndex < 0 ? offsets : [0]) {
+          const shift = (i === 3 || i === 1) && focusIndex < 0 ? -width * 0.32 : 0;
+          const cx = open ? Math.max(width / 2 + 4, Math.min(w - width / 2 - 4, x + shift)) : x;
+          const left = bounds.left + cx - width / 2,
+            right = left + width;
+          const top = bounds.top + y + dy - height,
+            bottom = top + height;
+          if (
+            left < bounds.left + 3 ||
+            right > bounds.right - 3 ||
+            top < bounds.top ||
+            bottom > bounds.bottom ||
+            occupied.some(
+              (b) => left < b.right + 4 && right > b.left - 4 && top < b.bottom + 4 && bottom > b.top - 4,
+            )
+          )
+            continue;
+          occupied.push({ left, right, top, bottom });
+          pin.style.left = cx + 'px';
+          pin.style.top = y + dy + 'px';
+          pin.style.setProperty('--dx', x - cx + 'px');
+          pin.style.setProperty('--dy', -dy + 'px');
+          pin.style.setProperty('--lead', Math.max(0, Math.abs(15 - dy) - (dy > 0 ? height : 0)) + 'px');
+          pin.classList.toggle('below', dy > 0);
+          placed = true;
+          break;
+        }
+      pin.style.visibility = placed ? 'visible' : 'hidden';
     }
   }
   let redraw = true,
     previous = -100;
   controls.addEventListener('change', () => (redraw = true));
+  // A distant full moon is occluded by the ridge and clipped below the horizon.
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(45, 32, 24),
+    new THREE.MeshBasicMaterial({ color: 0xe6f5ff, fog: false }),
+  );
+  moon.visible = false;
+  scene.add(moon);
+  function moonlight(view, visible) {
+    moon.visible = visible;
+    if (visible) moon.position.copy(view.position).add(v(925, 380, 1330));
+  }
+  const world = globalThis.DiveWorld?.mount({
+    camera,
+    grid,
+    canvas: renderer.domElement,
+    north: geo.north,
+    flags,
+    $: (id) => document.getElementById(id),
+    surface: () => pool - Site.level.origin,
+    projection: () => pair.position,
+  });
   let painted = false;
   function frame(now) {
     if (!alive) return;
@@ -402,8 +444,18 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       (!flags.motion || now - previous < 40 || document.querySelector('dialog[open]'))
     )
       return;
-    previous = now;
     const project = redraw || !!flight;
+    if (
+      !first &&
+      flags.motion &&
+      flags.buddies &&
+      !flags.reading &&
+      document.body.matches('.unlocked[data-mode="explore"]') &&
+      !document.querySelector('dialog[open]')
+    ) {
+      seek((t + Math.min(120, now - previous) / 55000) % 1);
+    }
+    previous = now;
     redraw = false;
     const time = flags.motion ? now / 1000 : 0;
 
@@ -441,7 +493,9 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     const depth = pool - Site.level.origin - camera.position.y;
     const brightness = first && waterMode === 1 && !night ? Site.daylight(depth) : 1;
     renderer.domElement.style.filter = brightness < 1 ? 'brightness(' + brightness + ')' : '';
+    moonlight(camera, night && camera.position.y > pool - Site.level.origin);
     renderer.render(scene, camera);
+    world?.paint();
     crew?.project(camera, renderer.domElement, grid.surface, wreck, night);
     if (project) labelPoints();
     if (!painted) {
@@ -647,6 +701,8 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
                 free,
                 reduced: motion,
                 plain,
+                night,
+                moonlight,
                 pool: level,
                 anchor,
                 release,
@@ -667,6 +723,8 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       return !!crew;
     },
     seek,
+    progress: () => t,
+    resetMeasure: world?.reset,
     focus,
     overview,
     northUp() {

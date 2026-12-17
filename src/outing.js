@@ -160,6 +160,24 @@ const Outing = (() => {
     if (!legacy && input.status !== undefined) throw Error('Use the invitation form to create a link.');
     const { date, host, message, meet, goal, system, profile } = input;
     const result = { date, host, message, meet, goal, system, profile: structuredClone(profile) };
+    if (input.time !== undefined) {
+      if (legacy || typeof input.time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time))
+        throw Error('Check the meeting time.');
+      // Denver changes between UTC−6 and UTC−7. A unique instant must
+      // round-trip to this local minute even on the two transition days.
+      const utc = Date.parse(date + 'T' + input.time + 'Z');
+      const local = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'America/Denver',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      if (
+        !validDate(date) ||
+        [6, 7].filter((h) => local.format(utc + h * 3600000) === input.time).length !== 1
+      )
+        throw Error('Choose a time outside the Mountain clock change.');
+      result.time = input.time;
+    }
     if (
       !validDate(date) ||
       !plain(host, 40) ||
@@ -213,11 +231,16 @@ const Outing = (() => {
     return (value >>> 0).toString(36);
   }
   function encode(input) {
-    const { date, host, message, meet, goal, system, profile, leader } = edition(input);
+    const { date, host, message, meet, goal, system, profile, leader, time } = edition(input);
     const data = [date, meet, host, message, goal, system, profile];
     if (leader) data.push([leader.first, leader.last, leader.id, leader.email]);
+    // JB-B6-2. Preserve the exact untimed v1 bytes. Timed links reserve the buddy slot.
+    if (time) {
+      if (!leader) data.push(null);
+      data.push(time);
+    }
     const body = pack(data);
-    const hash = '#invite=1.' + body + '.' + checksum(body);
+    const hash = (time ? '#invite=2.' : '#invite=1.') + body + '.' + checksum(body);
     if (hash.length > 4800) throw Error('Shorten the message and try again.');
     return hash;
   }
@@ -249,10 +272,11 @@ const Outing = (() => {
   function decode(hash) {
     if (typeof hash !== 'string' || hash.length > 4800) throw Error('Unknown invitation');
     if (/^#jb[12]=[A-Za-z0-9_-]+$/.test(hash)) return historical(hash);
-    const match = /^#invite=1\.([A-Za-z0-9_-]+)\.([a-z0-9]{1,7})$/.exec(hash);
+    const match = /^#invite=[12]\.([A-Za-z0-9_-]+)\.([a-z0-9]{1,7})$/.exec(hash);
     if (!match || checksum(match[1]) !== match[2]) throw Error('Damaged invitation');
-    const [date, meet, host, message, goal, system, profile, buddy] = unpack(match[1]);
+    const [date, meet, host, message, goal, system, profile, buddy, time] = unpack(match[1]);
     const e = { date, meet, host, message, goal, system, profile };
+    if (time !== undefined) e.time = time;
     if (buddy) {
       const [first, last, id, email] = buddy;
       e.leader = { first, last, id, email };
@@ -269,7 +293,7 @@ const Outing = (() => {
     return [issue(e.profile) || 'Proposed dive', ...rows(e.profile, e.system)].join('\n');
   }
   function describe(e) {
-    const lines = [e.date + ' · Mountain time'];
+    const lines = [e.date + (e.time ? ' · ' + e.time : '') + ' · Mountain time'];
     if (e.host) lines.push('From ' + e.host);
     if (e.status === 'Canceled') lines.push(cancellation);
     else {
