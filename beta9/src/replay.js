@@ -1,17 +1,20 @@
-// JB-071–072, JB-075–076. Render fixed profiles into the shared Pro dialog. The returned
+// JB-071–072, JB-075–076. Render timed profiles into the shared Pro dialog. The returned
 // disposer cancels the clock and document listener when its audience changes.
-function showDiveReplay(host, el, system, team) {
+function showDiveReplay(host, el, system, team, draftMinutes) {
   'use strict';
   const box = el('section', '', host, 'replay');
   const dialog = host.closest('dialog');
   el(
     'p',
     team
-      ? 'Example swim · Each gauge starts at the pressure you entered. No gas sharing or reserve.'
-      : 'Example dive · Two divers breathe at the same rate. Watch their pressure at the stop.',
+      ? 'Your team · Example swim without gas sharing or reserves.'
+      : 'Same swim, same breathing rate. Two different tanks.',
     box,
     'fine',
   );
+  const selectors = el('div', '', box, 'replay-selectors');
+  const timing = el('p', '', box, 'fine replay-timing');
+  timing.setAttribute('role', 'status');
   const board = el('div', '', box, 'replay-board');
   const top = el('div', '', board, 'replay-line');
   const stage = el('strong', '', top);
@@ -20,9 +23,15 @@ function showDiveReplay(host, el, system, team) {
   const gauge = el('strong', '', depth);
   const temp = el('span', '', depth);
   const countdown = el('div', '', board, 'replay-stop');
+  const map = replayTrack(el, board);
+  const refreshMap = () => {
+    if (!closed && box.isConnected && dialog.open && profile?.track) map.set(profile.track);
+  };
+  document.addEventListener('cove-relief', refreshMap);
   const plot = el('div', '', board, 'replay-plot');
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 320 92');
+  svg.setAttribute('preserveAspectRatio', 'none');
   svg.setAttribute('aria-hidden', 'true');
   plot.append(svg);
   function shape(name, attrs) {
@@ -42,8 +51,17 @@ function showDiveReplay(host, el, system, team) {
   const seek = el('input', '', board);
   Object.assign(seek, { id: 'replay-time', type: 'range', min: 0, step: 'any', value: 0 });
   seek.setAttribute('aria-label', 'Elapsed dive time');
+  const play = el('button', '', board, 'primary wide');
+  play.id = 'replay-play';
   const tanks = el('div', '', board, 'gas-pair');
-  const members = team || [12, 10].map((size) => ({ title: size + ' L cylinder', diver: { startBar: 200 } }));
+  // A stale 9.1 dependency can still run its original examples.
+  const examples = DiveProfile.examplePair?.();
+  const members =
+    team ||
+    (examples || [12, 10].map((waterL) => ({ tank: { waterL }, startBar: 200 }))).map((diver) => ({
+      title: diver.tank.waterL + ' L cylinder',
+      diver,
+    }));
   if (team) {
     tanks.classList.add('team-tanks');
     if (team.length > 2) {
@@ -65,8 +83,6 @@ function showDiveReplay(host, el, system, team) {
   const info = el('div', '', board, 'replay-line');
   const po2 = el('span', '', info),
     water = el('span', '', info);
-  const play = el('button', '', box, 'primary wide');
-  play.id = 'replay-play';
   const jumps = el('div', '', box, 'replay-jump');
   const pick = el('label', 'Jump to', jumps);
   const select = el('select', '', pick);
@@ -76,19 +92,36 @@ function showDiveReplay(host, el, system, team) {
   summary.setAttribute('role', 'status');
   el('h3', 'Change the example', box);
   const controls = el('div', '', box, 'gas-controls');
-  function choose(name, id, items) {
-    const field = el('label', name, controls),
+  function choose(name, id, items, parent = controls) {
+    const field = el('label', name, parent),
       control = el('select', '', field);
     control.id = 'replay-' + id;
     for (const [value, label] of items) control.add(new Option(label, value));
-    control.onchange = () => reset(control === route);
+    control.onchange = () => reset(control === route || control === runtime);
     return control;
   }
-  const route = choose('Profile', 'route', [
-    ['wall', 'Wall'],
-    ['45', '45 ft'],
-    ['60', '60 ft'],
-  ]);
+  // JB-080. The team may borrow just the draft duration. Example choices
+  // are local to this dialog and never write back to the editor.
+  const hasCove = typeof CoveProfile !== 'undefined' && !!examples && Array.isArray(Site.circuitExtrema);
+  const fromDraft = team && hasCove && CoveProfile.fits(draftMinutes);
+  const route = choose(
+    'Profile',
+    'route',
+    [...(hasCove ? [['cove', 'Cove']] : []), ['wall', 'Wall'], ['45', '45 ft'], ['60', '60 ft']],
+    selectors,
+  );
+  const runtime = choose(
+    'Total time',
+    'runtime',
+    [
+      ...(fromDraft ? [['draft', 'Draft · ' + draftMinutes + ' min']] : []),
+      ...Array.from({ length: 26 }, (_, i) => [20 + i, 20 + i + ' min']),
+    ],
+    selectors,
+  );
+  runtime.value = '30';
+  runtime.setAttribute('aria-describedby', 'replay-timing');
+  timing.id = 'replay-timing';
   const units = choose('Units', 'units', [
     ['US', 'ft / psi'],
     ['SI', 'm / bar'],
@@ -115,7 +148,7 @@ function showDiveReplay(host, el, system, team) {
   el('summary', 'How this dive works', notes);
   const assumptions = el('div', '', notes, 'fine');
   let profile,
-    names,
+    stages,
     now = 0,
     frame = null,
     origin,
@@ -134,19 +167,29 @@ function showDiveReplay(host, el, system, team) {
   function reset(restart) {
     pause();
     if (restart) now = 0;
-    profile = team
-      ? DiveProfile.onRoute(
-          route.value,
-          +mix.value,
-          +surface.value,
-          team.map((m) => m.diver),
-        )
-      : DiveProfile.example(route.value, +mix.value, +surface.value);
+    const cove = route.value === 'cove';
+    const useDraft = runtime.value === 'draft';
+    runtime.parentElement.hidden = !cove;
+    timing.hidden = !cove;
+    let note = 'Descent to surface · 5 min around the truck and a 3 min stop included.';
+    if (team) {
+      if (useDraft) note += ' Only time comes from your draft. Depth and mix follow the example.';
+      else if (fromDraft) note += ' Choose Draft under Total time for ' + draftMinutes + ' min.';
+      else note += ' Draft time needs 20–45 min with no fractions of a second.';
+    }
+    timing.textContent = cove ? note : '';
+    const divers = members.map((m) => m.diver);
+    profile = cove
+      ? CoveProfile.compile(useDraft ? draftMinutes : +runtime.value, +mix.value, +surface.value, divers)
+      : team
+        ? DiveProfile.onRoute(route.value, +mix.value, +surface.value, divers)
+        : DiveProfile.example(route.value, +mix.value, +surface.value);
+    map.set(profile.track);
     if (team)
       team.forEach((m, i) => {
         pair[i].start.textContent = m.tankName + ' · ' + psi(m.diver.startBar) + ' start';
       });
-    names =
+    const names =
       route.value === 'wall'
         ? [
             'Descent',
@@ -161,11 +204,18 @@ function showDiveReplay(host, el, system, team) {
             'Surface',
           ]
         : ['Descent', 'At the bottom', 'Rise to stop', 'Safety stop', 'Final ascent', 'Surface'];
+    stages =
+      profile.stages ||
+      profile.points.map(({ min }, i) => ({
+        min,
+        name: names[i],
+        kind: i === names.length - 3 ? 'hold' : undefined,
+      }));
     select.replaceChildren();
-    for (const i of profile.points.keys()) select.add(new Option(names[i], i));
+    stages.forEach((s, i) => select.add(new Option((cove ? time(s.min) + ' · ' : '') + s.name, i)));
     seek.max = profile.end;
     line.setAttribute('d', 'M' + profile.points.map((p) => position(p.min, p.m).join(',')).join(' L'));
-    for (const opt of Array.from(route.options).slice(1))
+    for (const opt of Array.from(route.options).filter((o) => Number(o.value)))
       opt.textContent = length(Number(opt.value) * 0.3048);
     assumptions.replaceChildren();
     const hold = length(15 * 0.3048);
@@ -189,6 +239,12 @@ function showDiveReplay(host, el, system, team) {
       'PO₂ is the oxygen partial pressure at your current depth. These examples are separate from your dive plan.',
     ])
       el('p', note, assumptions);
+    if (cove)
+      el(
+        'p',
+        'The swim follows the cove at the reference lake level. Five minutes take you around the truck. Changing total time changes the pace along the wall. Entry, the circuit, the stop and final ascent keep their timing.',
+        assumptions,
+      );
     if (team)
       for (const member of team) {
         el('strong', member.title, assumptions);
@@ -201,12 +257,14 @@ function showDiveReplay(host, el, system, team) {
   }
   function draw(announce = false) {
     const data = profile.at(now);
-    const index = now === profile.end ? names.length - 1 : data.index;
-    stage.textContent = names[index];
-    countdown.hidden = names[index] !== 'Safety stop';
+    const index = stages.findLastIndex((s) => now >= s.min);
+    if (profile.track) map.move(data);
+
+    stage.textContent = stages[index].name;
+    countdown.hidden = stages[index].kind !== 'hold';
     if (!countdown.hidden)
       countdown.textContent =
-        time(Math.ceil((profile.points[index + 1].min - now) * 60 - 1e-8) / 60) + ' left at the stop';
+        time(Math.ceil((stages[index + 1].min - now) * 60 - 1e-8) / 60) + ' left at the stop';
     clock.textContent = time(now) + ' / ' + time(profile.end);
     gauge.textContent = length(data.metres);
     const feet = data.metres / 0.3048;
@@ -220,9 +278,12 @@ function showDiveReplay(host, el, system, team) {
     dot.setAttribute('cx', x);
     dot.setAttribute('cy', y);
     seek.value = now;
-    seek.setAttribute('aria-valuetext', time(now) + ' elapsed, ' + names[index] + ', ' + gauge.textContent);
+    seek.setAttribute(
+      'aria-valuetext',
+      time(now) + ' elapsed, ' + stages[index].name + ', ' + gauge.textContent,
+    );
     select.selectedIndex = index;
-    next.textContent = index === names.length - 1 ? 'Start over' : 'Next stage';
+    next.textContent = index === stages.length - 1 ? 'Start over' : 'Next stage';
     data.divers.forEach((d, i) => {
       const pct = (d.remainingBar / members[i].diver.startBar) * 100;
       const shortage = d.shortfallL > 0;
@@ -232,7 +293,7 @@ function showDiveReplay(host, el, system, team) {
             ? '< 0.1 bar'
             : '< 1 psi'
           : psi(d.remainingBar);
-      pair[i].remaining.textContent = team && !d.remainingBar ? 'Empty' : pressure;
+      pair[i].remaining.textContent = !d.remainingBar ? 'Empty' : pressure;
       pair[i].fill.style.width = pct + '%';
       pair[i].used.classList.toggle('shortfall', shortage);
       pair[i].used.textContent = volume(d.usedL - d.shortfallL) + ' used';
@@ -251,7 +312,7 @@ function showDiveReplay(host, el, system, team) {
     play.textContent = frame !== null ? 'Pause' : now === profile.end ? 'Play again · 30×' : 'Play · 30×';
     if (announce)
       summary.textContent = [
-        names[index],
+        stages[index].name,
         time(now) + ' elapsed',
         countdown.hidden ? '' : countdown.textContent,
         gauge.textContent,
@@ -293,18 +354,103 @@ function showDiveReplay(host, el, system, team) {
     draw();
   };
   seek.oninput = () => jump(seek.valueAsNumber);
-  select.onchange = () => jump(profile.points[select.selectedIndex].min);
-  next.onclick = () => jump(profile.points[(select.selectedIndex + 1) % names.length].min);
+  select.onchange = () => jump(stages[select.selectedIndex].min);
+  next.onclick = () => jump(stages[(select.selectedIndex + 1) % stages.length].min);
   function hidden() {
     if (document.hidden && frame !== null) jump(now);
   }
   document.addEventListener('visibilitychange', hidden);
   function dispose() {
     closed = true;
+    document.removeEventListener('cove-relief', refreshMap);
     if (team) box.remove();
     pause();
     document.removeEventListener('visibilitychange', hidden);
   }
   reset(true);
   return dispose;
+}
+
+// JB-079. The route and amber marker share local coordinates with the atlas.
+// The backdrop is optional. A missing survey leaves the complete line drawing.
+function replayTrack(el, board) {
+  const frame = el('div', '', board, 'replay-map');
+  frame.setAttribute('aria-hidden', 'true');
+  const canvas = el('canvas', '', frame);
+  canvas.width = 720;
+  canvas.height = 320;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '-190 -25 240 106.666667');
+  frame.append(svg);
+  function shape(tag, attrs, text = '') {
+    const node = document.createElementNS(svg.namespaceURI, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    node.textContent = text;
+    svg.append(node);
+    return node;
+  }
+  const border = shape('path', { stroke: '#062233', 'stroke-width': 4, fill: 'none' });
+  const line = shape('path', {
+    stroke: '#caf9ea',
+    'stroke-width': 2,
+    'stroke-dasharray': '4 2',
+    fill: 'none',
+  });
+  const labels = shape('g', {});
+  const marker = shape('circle', {
+    id: 'replay-marker',
+    r: 5,
+    fill: '#ffdb90',
+    stroke: '#061d32',
+    'stroke-width': 2,
+  });
+  function set(track) {
+    frame.hidden = !track;
+    if (!track) return;
+    const path = 'M' + track.map((p) => p.x + ',' + p.z).join(' L');
+    for (const n of [line, border]) n.setAttribute('d', path);
+    if (!labels.childElementCount) {
+      for (const [x, y, title] of [
+        [-145, -7, 'The V'],
+        [-46, 15, 'East wall'],
+        [Site.wreck.x, Site.wreck.z + 3, 'Truck'],
+      ]) {
+        const text = shape(
+          'text',
+          {
+            x,
+            y,
+            fill: 'white',
+            stroke: '#062233',
+            'stroke-width': 3,
+            'stroke-linejoin': 'round',
+            'paint-order': 'stroke',
+            'font-size': 9,
+            'font-weight': 700,
+            'text-anchor': title === 'The V' ? 'start' : 'middle',
+          },
+          title,
+        );
+        labels.append(text);
+      }
+    }
+    if (globalThis.JuniperGeography) {
+      // Rotate the two layers together around their common centre.
+      const north = 'rotate(' + -JuniperGeography.north + 'rad) scale(1.02)';
+      canvas.style.transform = svg.style.transform = north;
+    }
+    if (!canvas.dataset.ready && globalThis.CoveAtlas) {
+      try {
+        CoveAtlas.replayRelief(canvas);
+        canvas.dataset.ready = 'true';
+      } catch {
+        /* The route also works before terrain arrives. */
+      }
+    }
+  }
+  function move({ x, z }) {
+    marker.setAttribute('cx', x);
+    marker.setAttribute('cy', z);
+  }
+  return { set, move };
 }

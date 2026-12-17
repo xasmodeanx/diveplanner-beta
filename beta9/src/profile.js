@@ -106,9 +106,11 @@ const DiveProfile = ((gas) => {
     return Object.freeze({ points, end, at });
   }
   // Closed presets keep the public replay independent of all draft inputs.
+  function examplePair() {
+    return [12, 10].map((waterL) => ({ tank: { waterL }, startBar: 200, rate: { litresMin: 18 } }));
+  }
   function example(route, oxygen, stationBar) {
-    const divers = [12, 10].map((waterL) => ({ tank: { waterL }, startBar: 200, rate: { litresMin: 18 } }));
-    return onRoute(route, oxygen, stationBar, divers);
+    return onRoute(route, oxygen, stationBar, examplePair());
   }
   // JB-075. Same three time/depth paths, optionally with validated private rows.
   function onRoute(route, oxygen, stationBar, divers) {
@@ -147,7 +149,7 @@ const DiveProfile = ((gas) => {
           ];
     return compile({ knots, unit: 'ft', stationBar, oxygen, divers });
   }
-  return { compile, example, onRoute, breathing, path, psiBar, cubicFoot };
+  return { compile, examplePair, example, onRoute, breathing, path, psiBar, cubicFoot };
 })(
   typeof module !== 'undefined' ? require('./gas.js') : typeof GasExample === 'undefined' ? null : GasExample,
 );

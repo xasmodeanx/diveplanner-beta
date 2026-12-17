@@ -1383,7 +1383,7 @@ body:not(.interactive) aside {
   height: 86px;
   flex: none;
   margin-left: -0.55rem;
-  background: url('assets/bubbles.webp?v=9.1') no-repeat calc(200% / 3) 0 / 400% 100%;
+  background: url('assets/bubbles.webp?v=9.2') no-repeat calc(200% / 3) 0 / 400% 100%;
   image-rendering: pixelated;
 }
 .guide-tools {
@@ -4279,4 +4279,46 @@ body[data-mode='plan'] aside {
 .team-scroll {
   max-height: 36dvh;
   overflow: auto;
+}
+
+/* JB-079, JB-080. Both views use the same elapsed time control. */
+.replay-selectors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.replay-selectors label {
+  flex: 1 1 7rem;
+  min-width: 0;
+}
+.replay-selectors select {
+  width: 100%;
+  min-width: 0;
+}
+.replay-timing {
+  margin: 0.45rem 0;
+}
+.replay-map {
+  position: relative;
+  background: linear-gradient(155deg, #246c7b, #092e49);
+  border-radius: 0.55rem;
+  overflow: hidden;
+  margin-top: 0.35rem;
+}
+.replay-map canvas {
+  display: block;
+  width: 100%;
+}
+.replay-map svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.replay:has(.replay-map:not([hidden])) .replay-plot svg {
+  width: 100%;
+  height: 4.25rem;
+}
+#replay-play {
+  margin-bottom: 0.65rem;
 }

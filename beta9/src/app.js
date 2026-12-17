@@ -242,7 +242,9 @@
   const runTeam =
     !$('dive-replay').hidden && typeof TeamPrep !== 'undefined'
       ? (team) => {
-          disposeReplay = showDiveReplay(modal('Team replay'), el, system, team);
+          const duration = profile.duration;
+          const minutes = duration && !Outing.issue({ duration }) ? Number(duration[0]) : undefined;
+          disposeReplay = showDiveReplay(modal('Team replay'), el, system, team, minutes);
         }
       : null;
   const planner = typeof ProPlanner === 'undefined' ? null : ProPlanner.mount($, el, runTeam);
@@ -2064,7 +2066,7 @@
   }
   // Do not make the tour, notes or invitation wait for optional reading.
   async function fieldGuide() {
-    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=9.1');
+    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=9.2');
     journal = createFieldGuide(
       $,
       (index) => {
@@ -2083,7 +2085,7 @@
   // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=9.1');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=9.2');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(
@@ -2091,6 +2093,7 @@
       if (globalThis.CoveAtlas) {
         try {
           CoveAtlas.ready();
+          document.dispatchEvent(new Event('cove-relief'));
           guide.refreshMap();
           show('levels', true);
           paintPlaces?.();

@@ -4,20 +4,22 @@ const Site = (() => {
   const wreck = Object.freeze({ x: -2.5, z: 37.5 });
   // Progress, x, y above local origin at reference pool, z. The camera
   // rises and falls near the surface and stays fixed over the deeper bed.
+  const tilt = 0.395;
   const knots = [
     [0, -153, 53, -7],
     [0.065, -144, 48, 12],
     [0.14, -110, 37, 29],
     [0.245, -67, 30, 43],
     [0.312, -32, 24, 59],
-    [0.36, wreck.x, 23.46 - 10 * Math.cos(0.395), wreck.z + 19.5],
+    [0.36, wreck.x, 23.46 - 10 * Math.cos(tilt), wreck.z + 19.5],
   ];
   // Travel the exact same curve home. The tilted circle follows the model slope.
+  const circuitExtrema = Object.freeze([0.36, 0.5].map((t) => t + (0.28 * tilt) / (2 * Math.PI)));
   function route(t) {
     if (t <= 0.36) return interpolate(t);
     if (t >= 0.64) return interpolate(1 - t);
     const a = Math.PI / 2 - (2 * Math.PI * (t - 0.36)) / 0.28;
-    return [wreck.x + 19.5 * Math.cos(a), 23.46 - 10 * Math.sin(a + 0.395), wreck.z + 19.5 * Math.sin(a)];
+    return [wreck.x + 19.5 * Math.cos(a), 23.46 - 10 * Math.sin(a + tilt), wreck.z + 19.5 * Math.sin(a)];
   }
   function facing(t, pool) {
     const start = position(Math.max(0, t - 0.009), pool);
@@ -160,6 +162,19 @@ const Site = (() => {
     if (!Number.isFinite(feet)) return 1;
     return Math.pow(1 - Math.min(60, Math.max(0, feet)) / 60, 1.25);
   }
-  return { level, wreck, position, facing, stops, chapter, knots, daylight, safety, stopAt, advanceSwim };
+  return {
+    level,
+    wreck,
+    position,
+    facing,
+    stops,
+    chapter,
+    knots,
+    circuitExtrema,
+    daylight,
+    safety,
+    stopAt,
+    advanceSwim,
+  };
 })();
 if (typeof module !== 'undefined') module.exports = Site;

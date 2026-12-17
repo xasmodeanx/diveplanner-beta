@@ -85,6 +85,22 @@ globalThis.CoveAtlas = (() => {
     paint.putImageData(img, 0, 0);
     ctx.drawImage(canvas, 0, 0, 720, 576);
   }
+  // JB-079. Crop the same north-up relief for the replay track. A third
+  // cache key keeps this projection independent of both pocket maps.
+  function replayRelief(canvas) {
+    ready();
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.translate(0, -128);
+    relief(
+      ctx,
+      { local: (x, y) => [x / 3 - 190, (y - 128) / 3 - 25] },
+      'replay',
+      Site.level.reference,
+      false,
+    );
+    ctx.restore();
+  }
   function draw(
     canvas,
     elevation,
@@ -267,5 +283,5 @@ globalThis.CoveAtlas = (() => {
     const stop = ['inlet', 'wreck', 'wall', 'rocks', 'inlet'][Outing.goals.indexOf(goal)];
     return Math.max(0, sequence(goal).indexOf(stop));
   }
-  return { sequence, destination, projection, draw, tour, ready };
+  return { sequence, destination, projection, replayRelief, draw, tour, ready };
 })();
