@@ -2066,7 +2066,7 @@
   }
   // Do not make the tour, notes or invitation wait for optional reading.
   async function fieldGuide() {
-    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=9.6');
+    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=9.7');
     journal = createFieldGuide(
       $,
       (index) => {
@@ -2085,7 +2085,7 @@
   // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=9.6');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=9.7');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(
