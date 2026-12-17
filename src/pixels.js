@@ -3,7 +3,7 @@ globalThis.CoveCels = (() => {
   const image = document.getElementById('diver-cels');
   const ready = () => image.complete && image.naturalWidth === 1024 && image.naturalHeight === 944;
   const land = (wink, col) => [128 * col, wink ? 172 : 0, 128, 172];
-  const surface = (wink) => (wink ? land(true, 0) : [512, 0, 136, 172]);
+  const surface = (wink) => (wink ? pose('entry') : [512, 0, 136, 172]);
   const signal = (stop) => [stop ? 768 : 512, 172, 256, 152];
   const ascent = (wink) => (wink ? [768, 344, 256, 152] : [648, 0, 256, 152]);
   const guest = (key) => [256 * (key === 'tire' ? 1 : key === 'beam' ? 2 : 0), 344, 256, 256];
@@ -28,10 +28,48 @@ globalThis.CoveCels = (() => {
     }
     return kicks.get(sx);
   }
-  function frame(ctx, [sx, sy, sw, sh], x, y, height) {
+  // JB-G9. Compose at native resolution once, before scaling. The cut lines
+  // follow the cuffs, keeping the original sleeves, hoses and masks intact.
+  const poses = new Map();
+  function pose(name) {
+    if (poses.has(name)) return poses.get(name);
+    const [sx, sy, w, h] = name === 'entry' ? land(true, 2) : ascent(name === 'winkWait');
+    const cel = document.createElement('canvas');
+    cel.width = w;
+    cel.height = h;
+    const ctx = cel.getContext('2d');
+    ctx.translate(-sx, -sy);
+    ctx.drawImage(image, sx, sy, w, h, sx, sy, w, h);
+    if (name === 'entry') {
+      // Replace the waving glove with Wink’s underwater OK, aligned at the red band.
+      ctx.clearRect(262, 203, 26, 28);
+      ctx.clearRect(288, 216, 5, 9);
+      ctx.drawImage(image, 530, 239, 26, 31, 263, 200, 26, 31);
+    } else if (name === 'winkWait') {
+      // Relax the far hand alongside the computer, below the regulator.
+      ctx.clearRect(785, 410, 24, 31);
+      ctx.clearRect(790, 441, 16, 2);
+      ctx.drawImage(image, 28, 267, 17, 18, 788, 442, 17, 18);
+      ctx.clearRect(788, 442, 4, 2);
+      ctx.clearRect(801, 442, 4, 2);
+    } else {
+      ctx.clearRect(864, 70, 20, 13);
+      ctx.clearRect(860, 83, 24, 19);
+      if (name === 'bubblesOK') {
+        ctx.drawImage(image, 348, 42, 25, 20, 859, 82, 25, 20);
+        ctx.drawImage(image, 356, 35, 15, 7, 867, 75, 15, 7);
+      } else {
+        ctx.drawImage(image, 85, 76, 18, 15, 861, 102, 18, 15);
+      }
+    }
+    const crop = [0, 0, w, h, cel];
+    poses.set(name, crop);
+    return crop;
+  }
+  function frame(ctx, [sx, sy, sw, sh, cel], x, y, height) {
     const width = Math.round((height * sw) / sh);
     const patch = sy === 600 && sx % 256 === 128;
-    const source = patch ? kick(sx) : image;
+    const source = patch ? kick(sx) : cel || image;
     ctx.drawImage(
       source,
       patch ? 0 : sx,
@@ -49,16 +87,21 @@ globalThis.CoveCels = (() => {
     if (!ready()) return false;
     const ctx = canvas.getContext('2d');
     if (!ctx) return false;
-    const pose = wink ? ({ meet: 2, laugh: 3, punch: 3 }[key] ?? 0) : ['pair', 'okay'].includes(key) ? 2 : 0;
-    const [x, y] = land(wink, pose);
+    const col = wink ? ({ meet: 2, laugh: 3, punch: 3 }[key] ?? 0) : ['pair', 'okay'].includes(key) ? 2 : 0;
+    const [x, y] = land(wink, col);
     let crop = [x + 4, y, 120, 86];
     if (key === 'float' && !wink) crop = [surface(false)[0], 0, 136, 104];
+    let source = image;
     if (key === 'sun' && !wink) crop = [ascent(false)[0] + 140, 34, 104, 98];
-    if (wink && ['check', 'okay', 'rise', 'shadow'].includes(key))
+    if (key === 'rise' && !wink) {
+      source = pose('bubblesOK')[4];
+      crop = [140, 34, 104, 98];
+    }
+    if (wink && ['check', 'okay', 'shadow'].includes(key))
       crop = [signal(key === 'shadow')[0] + 12, 210, 104, 96];
     canvas.width = crop[2];
     canvas.height = crop[3];
-    ctx.drawImage(image, ...crop, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(source, ...crop, 0, 0, canvas.width, canvas.height);
     return true;
   }
   return {
@@ -66,6 +109,7 @@ globalThis.CoveCels = (() => {
       return ready();
     },
     frame,
+    pose,
     land,
     surface,
     signal,
@@ -270,25 +314,24 @@ function createPixels(canvas, plain) {
         frame(ctx, ascent(wink), x, y, height);
       }
     }
-    if (['check', 'okay', 'rise', 'shadow'].includes(key)) {
-      const stop = key === 'shadow';
-      const wide = w > room;
-      const height = stop
-        ? Math.min(w * 0.37, room * 0.39)
-        : Math.min(
-            w * 0.56,
-            wide
-              ? Math.min(room * 0.8, span - (key === 'okay' ? glove : 0))
-              : span * (key === 'okay' ? 0.52 : 0.7),
-            320,
-          );
-      const x = stop ? mid + w * 0.175 : mid - (key === 'okay' ? height * 0.08 : 0);
-      const y =
-        stop || wide
-          ? Math.max(insetTop, room * 0.045)
-          : top + (span - height - (key === 'okay' ? glove : 0)) * 0.4;
-      if (stop) ctx.globalAlpha = 0.91;
-      frame(ctx, signal(stop), x, y, height);
+    if (['check', 'okay', 'rise'].includes(key)) {
+      // The speaker comes forward. Keep both buddies above the guest's reply.
+      const returning = key === 'rise';
+      const space = room - insetTop - (key === 'okay' ? glove : 0);
+      const height = Math.min(w * 0.32, space * 0.89, 260);
+      const left = returning ? height : height * 0.78;
+      const right = returning ? height * 0.78 : height;
+      const y = insetTop + (space - height) * 0.43;
+      const gap = height * 0.02;
+      const bubbles = CoveCels.pose(returning ? 'bubblesOK' : 'bubblesWait');
+      const wink = returning ? CoveCels.pose('winkWait') : signal(false);
+      frame(ctx, bubbles, mid - right * 0.84 - gap, y + (height - left) * 0.26, left);
+      frame(ctx, wink, mid + left * 0.84 + gap, y + (height - right) * 0.26, right);
+    }
+    if (key === 'shadow') {
+      ctx.globalAlpha = 0.91;
+      const height = Math.min(w * 0.37, room * 0.39);
+      frame(ctx, signal(true), mid + w * 0.175, Math.max(insetTop, room * 0.045), height);
       ctx.globalAlpha = 1;
     }
     if (['okay', 'sun', 'tire'].includes(key)) {
