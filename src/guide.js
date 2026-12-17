@@ -43,7 +43,17 @@ const DiveGuide = (() => {
     const root = $('itinerary');
     const pin = directions(site.latitude + ',' + site.longitude);
     $('meet-pin').href = pin;
-    let units;
+    let repaint;
+    function refreshMap() {
+      repaint?.();
+    }
+    function shortcut(id, target) {
+      target.tabIndex = -1;
+      $(id).onclick = () => {
+        target.scrollIntoView({ block: 'start' });
+        target.focus({ preventScroll: true });
+      };
+    }
     function link(parent, title, url) {
       Object.assign(el('a', title + ' ↗', parent), {
         href: url,
@@ -51,72 +61,93 @@ const DiveGuide = (() => {
         rel: 'noopener noreferrer',
       });
     }
-    function chapter(title, copy) {
-      const block = el('article', '', root, 'stop-card');
-      el('h2', title, block);
-      if (copy) el('p', copy, block);
-      return block;
-    }
+    // JB-060. Keep every section readable in order. Hashes belong to the outing.
     function display(received, source) {
       const e = received || site.standard;
       const canceled = e.status === 'Canceled';
       root.replaceChildren();
+      repaint = null;
+      for (const id of ['to-meet', 'to-gear', 'to-dive']) $(id).onclick = null;
+      $('plan-jumps').hidden = canceled;
       $('codes').hidden = canceled;
-      el(
-        'small',
-        canceled
-          ? 'Canceled · ' + when(e)
-          : !received
-            ? 'Example dive'
-            : (source === 'Your preview' ? 'Preview · ' : '') + when(e),
-        root,
-      );
-      el(
-        'h1',
-        canceled ? 'This dive was canceled' : dark(site, e) ? 'Our night at the lake' : 'Our day at the lake',
-        root,
-      );
       if (canceled) {
+        el('small', 'Canceled · ' + when(e), root);
+        el('h1', 'This dive was canceled', root);
         if (e.host) el('strong', e.host, root);
         el('p', Outing.cancellation, root);
         return;
       }
-      if (e.host || e.message) {
-        const welcome = el('blockquote', '', root);
-        if (e.host) el('strong', e.host, welcome);
-        if (e.message) el('p', e.message, welcome);
+      const night = dark(site, e);
+      const cover = el('div', '', root, 'plan-cover');
+      Object.assign(el('img', '', cover), { src: 'assets/lake.svg?v=7.3' + (night ? '#moon' : ''), alt: '' });
+      el(
+        'small',
+        !received
+          ? 'Example dive'
+          : (source === 'Your preview' ? 'Preview · ' : '') + (e.time ? 'Meet · ' : '') + when(e),
+        cover,
+      );
+      el(
+        'h1',
+        night
+          ? 'Our night at the lake'
+          : received && !e.time
+            ? 'Our dive at the lake'
+            : 'Our day at the lake',
+        cover,
+      );
+      shortcut('to-meet', cover);
+      function chapter(label, title, copy) {
+        const block = el('article', '', root, 'stop-card');
+        el('small', label, block);
+        el('h2', title, block);
+        if (copy) el('p', copy, block);
+        return block;
       }
       const meet = chapter(
         'Meet the group',
         received ? e.meet || 'Check with your guide for the meeting point.' : site.meeting,
       );
-      if (!received) el('p', site.crew, meet);
-      if (!received || !e.meet) link(meet, 'Directions to lake parking', pin);
+      if (received && !e.time) el('p', 'Check with your guide for the meeting time.', meet);
+      if (!received) {
+        el('p', site.crew, meet);
+        link(meet, 'Directions to lake parking', pin);
+      }
+      if (e.host || e.message) {
+        const welcome = el('blockquote', '', meet);
+        if (e.host) el('strong', e.host, welcome);
+        if (e.message) el('p', e.message, welcome);
+      }
       const kit = chapter(
-        'Pick up gear & tanks',
-        'Stop at ' +
-          site.shop +
-          ' before heading to the lake. Call ahead to reserve rentals and confirm pickup.',
+        'Need gear or tanks?',
+        site.shop,
+        'Call ahead to reserve your gear. Pick it up before you head to the lake.',
       );
+      shortcut('to-gear', kit);
       el('p', site.address, kit);
       link(kit, 'Directions to the shop', directions(site.shop + ', ' + site.address));
       el('a', site.phone, kit).href = 'tel:+1' + site.phone.replaceAll('-', '');
-      const park = chapter('At the park', site.access);
+      const park = chapter('At the park', 'Passes & parking', site.access);
+      if (received) link(park, 'Lake parking · ' + site.meeting, pin);
       link(park, site.passLabel, site.park);
-      if (received && e.meet) link(park, 'Parking · ' + site.meeting, pin);
-      const route = chapter(e.goal === 'To discuss' ? 'At the water' : e.goal, site.route[e.goal]);
-      el('p', dark(site, e) ? site.afterDark : site.conditions, route);
-      const chart = el('div', '', route, 'atlas');
-      globalThis.CoveAtlas?.tour(chart, e.goal, level());
+      const route = chapter(
+        'At the water',
+        e.goal === 'To discuss' ? 'Choosing a route' : e.goal,
+        site.route[e.goal],
+      );
+      shortcut('to-dive', route);
+      const goal = e.goal;
+      if (goal !== 'Shore orientation') el('p', night ? site.afterDark : site.conditions, route);
       const values = chapter(
+        'At the briefing',
         'Proposed dive',
         'We’ll review conditions and agree on our limits together at the lake.',
       );
-      units = e.system;
+      let units = e.system;
       const conflict = Outing.issue(e.profile);
       if (conflict) el('p', conflict + ' Ask your guide for a corrected link.', values, 'notice');
       const grid = el('dl', '', values);
-      grid.hidden = !!conflict;
+      grid.hidden = !!conflict || !Object.keys(e.profile).length;
       const toggle = el('button', '', values, 'outline');
       function redraw() {
         grid.replaceChildren();
@@ -136,26 +167,34 @@ const DiveGuide = (() => {
         }
         toggle.textContent = units === 'US' ? 'Show m / bar' : 'Show ft / psi';
       }
-      toggle.hidden = !!conflict;
-      if (!conflict) redraw();
+      toggle.hidden = grid.hidden;
+      if (!grid.hidden) redraw();
       toggle.onclick = () => {
         if (conflict) return;
         units = units === 'US' ? 'SI' : 'US';
         redraw();
       };
+      const landmarks = chapter('Around the cove', 'Get your bearings', site.landmarks);
+      const chart = el('div', '', landmarks, 'atlas');
+      repaint = globalThis.CoveAtlas?.tour(chart, goal, level());
       const team = chapter(
+        'Buddy check',
         'Before we get wet',
         'We’ll pair up, check our gear and practice signals. Speak up if anything feels off. Anyone can call the dive.',
       );
       el('p', site.safety, team);
       link(team, site.rulesLabel, site.rules);
-      chapter(
+      const after = chapter(
         'After the dive',
+        'Back on shore',
         'Back at the cars, we’ll count everyone in and get warm. Open MySSI to log the site' +
-          (e.leader ? ' and add ' + Outing.buddyName(e) + ' as a buddy.' : '.'),
+          (received && e.leader ? ' and add ' + Outing.buddyName(e) + ' as a buddy.' : '.'),
       );
+      if (!received && e.leader) el('p', 'Example buddy · ' + Outing.buddyName(e), after, 'fine');
+      const log = el('button', 'MySSI codes', after, 'primary wide');
+      log.onclick = () => $('codes').click();
     }
-    return { display };
+    return { display, refreshMap };
   }
 
   // Prompts for the guide only. Never interpolate a guest message into spoken copy.

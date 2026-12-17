@@ -282,9 +282,18 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     const y = i === 4 ? 10 : basin.surface(x, z);
     return v(x, y, z);
   }
+  // Keep the subject above a phone guide or beside it in landscape.
+  function frameStop() {
+    camera.clearViewOffset();
+    const w = container.clientWidth,
+      h = container.clientHeight;
+    if (w && h && w < 1060 && document.body.classList.contains('unlocked')) {
+      if (w > 560) camera.setViewOffset(w, h, -w * 0.26, 0, w, h);
+      else camera.setViewOffset(w, h, 0, h * 0.275, w, h);
+    }
+  }
   function focus(i, instant = false) {
     overhead = false;
-    camera.clearViewOffset();
     focusIndex = i;
     layers();
     const { x, y, z } = stopPoint(i);
@@ -300,15 +309,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     const floating =
       !document.getElementById('player').hidden &&
       getComputedStyle(document.getElementById('player')).position === 'absolute';
-    // Lift the two surface waypoints clear of the phone guide.
-    if (i === 0 || i === 6) {
-      const w = container.clientWidth,
-        h = container.clientHeight;
-      if (w && h && w < 820 && document.body.classList.contains('unlocked')) {
-        if (w > 560) camera.setViewOffset(w, h, -w * 0.26, 0, w, h);
-        else camera.setViewOffset(w, h, 0, h * 0.275, w, h);
-      }
-    }
+    frameStop();
     const delta = v(...offset).multiplyScalar(Math.max(1, 0.94 / camera.aspect));
     if (floating && i === 4) delta.multiplyScalar(1.14);
     fly(v(x, y - (floating ? 0.12 * delta.length() : 0), z), delta, instant);
@@ -357,13 +358,21 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     }
   }
   // Keep the optical center above a floating player while the diver looks at the wreck.
+  document.getElementById('profile-toggle').addEventListener('toggle', () => {
+    if (first && !visitor) {
+      frameView();
+      redraw = true;
+    }
+  });
   function frameView() {
     const w = container.clientWidth,
       h = container.clientHeight;
     const player = document.getElementById('player');
     camera.clearViewOffset();
     if (first && w && h && getComputedStyle(player).position === 'absolute') {
-      camera.setViewOffset(w, h, 0, player.offsetHeight / 2, w, h);
+      const dock = document.body.classList.contains('unlocked') ? 85 : 0;
+      if (h < 400 && w > 560) camera.setViewOffset(w, h, -w * 0.12, h * 0.08, w, h);
+      else camera.setViewOffset(w, h, 0, Math.min(h * 0.28, (player.offsetHeight + dock) / 2), w, h);
     }
   }
   function resize() {
@@ -747,7 +756,8 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     },
     restoreView(values) {
       flight = null;
-      camera.clearViewOffset();
+      if (focusIndex >= 0) frameStop();
+      else camera.clearViewOffset();
       camera.position.fromArray(values);
       controls.target.fromArray(values, 3);
       controls.update();

@@ -138,7 +138,7 @@ function createFieldGuide(byId, visit, leave) {
     byId('caption').textContent = entry.text;
     byId('journal').querySelector('.plate').style.backgroundPositionY = (entry.art * 100) / 6 + '%';
     byId('earlier').disabled = index === 0;
-    byId('later').textContent = last ? 'All places' : tales ? 'Next story →' : 'Next sketch →';
+    byId('later').textContent = last ? 'Back to Discover' : tales ? 'Next story →' : 'Next sketch →';
     turn.hidden = !tales;
     if (timer === undefined) pause();
     bonus.hidden = !entry.clue;

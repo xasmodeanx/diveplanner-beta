@@ -16,12 +16,28 @@ globalThis.DiveWorld = (() => {
     line.id = 'tape';
     line.setAttribute('aria-hidden', 'true');
     const path = document.createElementNS(line.namespaceURI, 'path');
-    line.append(path);
+    const marks = [0, 1].map(() => {
+      const dot = document.createElementNS(line.namespaceURI, 'circle');
+      dot.setAttribute('r', '6');
+      return dot;
+    });
+    line.append(path, ...marks);
+    const cursor = document.createElement('span');
+    cursor.id = 'measure-cursor';
+    cursor.hidden = true;
+    cursor.setAttribute('aria-hidden', 'true');
+    stage.append(cursor);
+    let u = 0.5,
+      v = 0.5;
     stage.append(line);
     function reset(active = false) {
       measuring = active;
       missed = false;
       start = end = pressed = null;
+      output.setAttribute('aria-live', active ? 'polite' : 'off');
+      cursor.hidden = true;
+      $('restart-measure').hidden = !active;
+      u = v = 0.5;
       button.setAttribute('aria-pressed', active);
       button.textContent = active ? 'Done' : 'Measure';
       stage.classList.toggle('measuring', active);
@@ -29,6 +45,31 @@ globalThis.DiveWorld = (() => {
       paint();
     }
     button.onclick = () => reset(!measuring);
+    $('restart-measure').onclick = () => {
+      reset(true);
+      button.focus({ preventScroll: true });
+    };
+    // JB-059. A keyboard and a tap use the same CSS-pixel ray and bed.
+    button.addEventListener('keydown', (event) => {
+      if (!measuring) return;
+      if (event.key === 'Enter' && !cursor.hidden) {
+        event.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        mark(rect.left + u * rect.width, rect.top + v * rect.height);
+        return;
+      }
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+      event.preventDefault();
+      const step = event.shiftKey ? 1 : 10;
+      const clamp = (n) => Math.max(0.04, Math.min(0.96, n));
+      u = clamp(
+        u + (step * ((event.key === 'ArrowRight') - (event.key === 'ArrowLeft'))) / canvas.clientWidth,
+      );
+      v = clamp(v + (step * ((event.key === 'ArrowDown') - (event.key === 'ArrowUp'))) / canvas.clientHeight);
+      cursor.hidden = false;
+      cursor.style.left = 100 * u + '%';
+      cursor.style.top = 100 * v + '%';
+    });
     // Find the first bed intersection inside the survey. Refine the first
     // sign change. Ignore the water plane and decorative geometry.
     function pick(x, y) {
@@ -71,7 +112,12 @@ globalThis.DiveWorld = (() => {
         Math.hypot(e.clientX - pressed.clientX, e.clientY - pressed.clientY) > 6
       )
         return;
-      const p = pick(e.clientX, e.clientY);
+      pressed = null;
+      cursor.hidden = true;
+      mark(e.clientX, e.clientY);
+    });
+    function mark(x, y) {
+      const p = pick(x, y);
       missed = !p;
       if (missed) return paint();
       if (!start || end) {
@@ -79,7 +125,7 @@ globalThis.DiveWorld = (() => {
         end = null;
       } else end = p;
       paint();
-    });
+    }
     function paint() {
       const metric = $('display-units').value === 'SI';
       const length = (ft) => Math.round(ft * (metric ? 0.3048 : 1)) + (metric ? ' m' : ' ft');
@@ -87,10 +133,14 @@ globalThis.DiveWorld = (() => {
         if (output.textContent !== text) output.textContent = text;
       };
       if (measuring) {
-        if (missed) return set('Measure closer to the cove');
-        if (!start) return set('Tap two points on the lake bed or shore');
+        if (!start)
+          return set(missed ? 'Start closer to the cove' : 'Pick two points on the lake bed or shore');
         const points = [start, end || start].map((p) => p.clone().project(camera));
         line.style.display = points.some((p) => Math.abs(p.z) > 1) ? 'none' : '';
+        marks.forEach((dot, i) => {
+          dot.setAttribute('cx', ((1 + points[i].x) * canvas.clientWidth) / 2);
+          dot.setAttribute('cy', ((1 - points[i].y) * canvas.clientHeight) / 2);
+        });
         path.setAttribute(
           'd',
           'M' +
@@ -100,13 +150,17 @@ globalThis.DiveWorld = (() => {
               )
               .join(' L'),
         );
+        if (missed)
+          return set(
+            end ? 'Pick a new start closer to the cove' : 'First point kept · Pick closer to the cove',
+          );
         return set(
           end
             ? 'Straight line ≈ ' +
                 length(start.distanceTo(end)) +
                 ' · Δ height ' +
                 length(Math.abs(start.y - end.y))
-            : 'Bed depth ≈ ' + length(Math.max(0, surface() - start.y)) + ' · Tap again',
+            : 'Bed depth ≈ ' + length(Math.max(0, surface() - start.y)) + ' · Pick a second point',
         );
       }
       if (!globalThis.CoveCompass) return set('Explore the cove');

@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<title>Juniper Breaks · Beta 7.2 · Lake Pueblo</title>
+<title>Juniper Breaks · Beta 7.3 · Lake Pueblo</title>
 <link rel="icon" href="assets/flag.svg">
-<link rel="stylesheet" href="style.css?v=7.2">
+<link rel="stylesheet" href="style.css?v=7.3">
 </head>
 <body>
 <script>
@@ -21,9 +21,9 @@
   });
 </script>
 <dialog open id="welcome" aria-labelledby="welcome-title">
-  <img class="panorama" src="assets/lake.svg?v=7.2" alt="Illustration of a boat flying the diver down flag between the bluffs at Lake Pueblo">
+  <img class="panorama" src="assets/lake.svg?v=7.3" alt="Illustration of a boat flying the diver down flag between the bluffs at Lake Pueblo">
   <div class="pad">
-    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 7.2</span></small>
+    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 7.3</span></small>
     <h1 id="welcome-title" tabindex="-1">Juniper Breaks</h1>
     <div id="hello">
       <p class="plain-guide">Take a look around the cove before you meet your guide.</p>
@@ -50,13 +50,14 @@
   }, 4000);
 </script>
 <header>
-  <button class="brand" id="home" aria-label="Juniper Breaks home"><img src="assets/flag.svg" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 7.2</small></span></button>
+  <button class="brand" id="home" aria-label="Juniper Breaks home"><img src="assets/flag.svg" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 7.3</small></span></button>
   <nav aria-label="Workspace">
     <button id="adventure-tab" aria-pressed="false">Adventure</button>
     <button data-tab="explore" id="open-world" aria-pressed="true">Explore</button>
     <button data-tab="dossier" aria-pressed="false">Plan</button>
   </nav>
   <button id="received" hidden></button>
+  <small id="sample-label">Example dive</small>
   <div class="row tools">
     <details id="settings">
       <summary aria-label="Settings"><span aria-hidden="true">⚙</span> Settings</summary>
@@ -83,33 +84,38 @@
 <main>
   <aside aria-label="Dive guide">
     <section id="explore">
-      <div id="drawer"><button id="fold" class="text">Close guide ×</button></div>
+      <div id="drawer">
+        <button class="icon" id="guide-up" aria-label="Back to guide" hidden><span data-i="ArrowLeft"></span></button>
+        <button id="back" hidden class="icon" aria-label="Back to map locations"><span data-i="ArrowLeft"></span></button>
+        <button id="shelf" hidden class="icon" aria-label="Back to Discover"><span data-i="ArrowLeft"></span></button>
+        <h2 id="guide-heading" tabindex="-1">Cove guide</h2>
+        <button id="fold" class="icon" aria-label="Close guide"><span data-i="X"></span></button>
+      </div>
+      <details id="places"><summary><span data-i="MapPinned"></span><span>All map locations<em>From the pullout to the lake bed</em></span><span data-i="ChevronRight"></span></summary><div id="stops"></div></details>
       <div class="hero">
         <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Bubbles</strong><span id="intro">See that little V in the shore? That’s where our adventure starts. Want to meet my buddy?</span></span></p>
         <p class="plain-guide">Choose a guided adventure or explore the cove.</p>
         <button class="primary wide" id="walk"><span data-i="Footprints"></span><span id="tour-label">Take the guided tour</span> <span data-i="ArrowRight"></span></button>
         <button id="own" class="outline wide">Explore on my own</button>
         <button id="swim" class="primary wide" hidden>Free swim</button>
-        <button id="help" class="text">Site info</button>
-        <button class="text" id="send-view">Share a view</button>
-        <details id="extras"><summary>More to discover</summary>
-        <button id="levels" class="outline wide" hidden>Watch the shoreline move</button>
+        <details id="extras"><summary><span data-i="Binoculars"></span><span>Discover<em>Things to try and stories to share</em></span><span data-i="ChevronRight"></span></summary>
+        <button id="levels" class="outline wide" hidden><span data-i="Waves"></span>Watch the shoreline move</button>
         <div id="books" class="row" hidden>
           <button id="spot" class="outline"><span data-i="Fish"></span>Spotter’s guide</button>
           <button id="tales" class="outline"><span data-i="BookOpen"></span>Cove stories</button>
         </div>
-        <button class="outline wide" id="trip-open" hidden><span data-i="Waves"></span>Play the wreck hunt</button>
-        <button class="outline wide" id="solo" hidden>Diver’s view</button>
+        <button class="outline wide" id="trip-open" hidden><span data-i="Search"></span>Play the wreck hunt</button>
+        <button class="outline wide" id="solo" hidden><span data-i="Route"></span>Swim the route</button>
         <button class="outline wide" id="crew-view" hidden aria-pressed="false"><span data-i="Eye"></span>Swim with Bubbles &amp; Wink</button>
         <div class="row spaced guide-tools">
-          <button id="dive-log" class="text" aria-expanded="false" aria-controls="memory" hidden><span data-i="BookOpen"></span>Meet my buddy</button>
+          <button id="dive-log" class="text" aria-expanded="false" aria-controls="memory" hidden><span data-i="Users"></span>Meet my buddy</button>
 
         </div>
         <article id="memory" hidden>
           <small>From Bubbles’ dive log</small>
           <h2>Meet Wink</h2>
           <div class="buddy-portrait">
-            <img id="buddies" width="1536" height="1024" src="assets/buddies.webp?v=7.2" alt="Pip watches a crayfish from above.">
+            <img id="buddies" width="1536" height="1024" src="assets/buddies.webp?v=7.3" alt="Pip watches a crayfish from above.">
             <canvas id="log-pair" hidden width="600" height="400" role="img" aria-label="Bubbles and Wink shine their lights on the crayfish."></canvas>
             <canvas id="log-wink" hidden width="600" height="400" aria-hidden="true"></canvas>
           </div>
@@ -157,7 +163,7 @@
       </div>
       <div id="journal" hidden>
         <div class="row spaced">
-          <button class="text" id="shelf"><span data-i="ArrowLeft"></span>All places</button>
+
           <button class="outline" hidden id="story-play"></button>
         </div>
         <article aria-live="polite" aria-atomic="true">
@@ -173,9 +179,8 @@
         <details id="bonus"><summary></summary><p></p></details>
         <a id="credit" target="_blank" rel="noopener"></a>
       </div>
-      <details id="places"><summary>All map locations</summary><div id="stops"></div></details>
       <div id="story" hidden>
-        <div class="row spaced"><button id="back" class="text"><span data-i="ArrowLeft"></span>Explore freely</button></div>
+
         <article aria-live="polite">
           <small id="step"></small><h2 id="place"></h2>
           <p class="plain-guide" id="storytext"></p>
@@ -183,11 +188,12 @@
         </article>
         <a id="directions" hidden href="https://www.google.com/maps/dir/?api=1&amp;destination=38.2714019,-104.7580870" target="_blank" rel="noopener noreferrer">Directions to parking · Google Maps ↗</a>
         <button type="button" id="across-loop" class="outline wide" hidden></button>
+        <button id="reveal-layer" class="primary wide" hidden></button>
         <div id="actions" class="row"><button id="previous" class="outline" aria-label="Previous chapter"><span data-i="ChevronLeft"></span></button><button id="next" class="primary">Next</button></div>
         <button id="jump" hidden class="outline wide"><span data-i="Eye"></span>See this part of the swim</button>
         <button class="text" id="inspect" hidden>Look around</button>
       </div>
-      <details id="field"><summary><span data-i="BookOpen"></span>Field notes</summary>
+      <details id="field"><summary><span data-i="NotebookPen"></span><span>Field notes<em>Shoreline, dive log and local terms</em></span><span data-i="ChevronRight"></span></summary>
         <h3>A lake with two watersheds</h3>
         <p>Pueblo Reservoir stores water on the Arkansas River. Some of it crossed the Continental Divide to get here.</p>
         <a href="https://www.usbr.gov/gp/ecao/pueblo/pueblo.html" target="_blank" rel="noopener">Reservoir history ↗</a>
@@ -196,11 +202,20 @@
         <h3>How I first found it</h3><p>Wink found the pickup and sent up a marker buoy. I lined it up with the point and followed the line down. I still miss that truck sometimes. <em>— Bubbles</em></p>
         <h3>Talk like a local</h3><p>A pullout is the parking area beside the road. The inlet is the V in the shore. A ledge is a shelf in the wall. A sweep is the person assigned to the back of a guided group.</p>
       </details>
+      <div id="guide-tools">
+        <button id="help" class="text"><span data-i="Info"></span>Site info</button>
+        <button class="text" id="send-view"><span data-i="Send"></span>Share a view</button>
+      </div>
       <button class="text" hidden id="resources"><span data-i="Info"></span>Access, conditions &amp; sources</button>
     </section>
     <section id="dossier" hidden>
+      <div id="plan-jumps" role="group" aria-label="Jump to a part of the plan">
+        <button id="to-meet">Meet</button>
+        <button id="to-gear">Gear &amp; park</button>
+        <button id="to-dive">Dive</button>
+        <button id="codes" aria-label="MySSI codes">MySSI</button>
+      </div>
       <div id="itinerary"></div>
-      <button class="primary wide" id="codes">MySSI codes</button>
     </section>
     <section id="plan" hidden>
       <small>Pro · Private draft</small><h1>Plan a dive</h1>
@@ -266,22 +281,32 @@
   <section id="viewer" aria-label="Site illustration">
     <div id="stage">
       <div id="map"></div><div id="pins"></div>
-      <div id="fallback"><img src="assets/lake.svg?v=7.2" alt=""><p id="scene-status" role="status">Opening the cove…</p></div>
+      <div id="fallback"><img src="assets/lake.svg?v=7.3" alt=""><p id="scene-status" role="status">Opening the cove…</p></div>
       <div class="row top-left controls"><button id="overview"><span data-i="Focus"></span>Overview</button><button id="water"><span data-i="Waves"></span><span>Clear water</span></button></div>
       <div class="top-right controls">
         <button class="icon" id="expand" aria-label="Expand view" title="Expand view" data-i="Maximize2"></button>
-        <button class="icon" id="layers" aria-expanded="false" aria-label="View options" title="View options" data-i="Layers"></button>
+        <button class="icon" id="layers" aria-controls="options" aria-expanded="false" aria-label="View options" title="View options" data-i="Layers"></button>
         <button class="icon" id="night" aria-label="Night view" title="Night view" data-i="Moon" aria-pressed="false"></button>
-        <div id="options" hidden>
-          <label class="season">Explore by season<select id="season" aria-describedby="layer-band"></select></label>
+        <div id="options" role="region" aria-label="View options" hidden>
+          <div class="view-tabs">
+            <button id="water-tab" aria-controls="water-settings" aria-pressed="true">Water</button>
+            <button id="map-tab" aria-controls="map-settings" aria-pressed="false">Map layers</button>
+            <button class="icon" id="close-options" aria-label="Close view options"><span data-i="X"></span></button>
+          </div>
+          <div id="water-settings">
+          <label class="season">Season<select id="season" aria-describedby="layer-band"></select></label>
           <div class="water-layer fine" id="layer-band" aria-live="polite"></div>
           <div class="pool-control">
-            <label for="pool">Lake elevation <output id="pool-value" for="pool"></output></label>
-            <input type="range" id="pool" aria-describedby="pool-note">
-            <div id="pool-note" class="fine">Simulated · feet NGVD 29</div>
-            <button id="pool-reset" class="outline wide">Reset to Nov 11, 2026</button>
+            <div>
+              <label for="pool">Lake elevation</label>
+              <output id="pool-value" for="pool"></output>
+              <div id="pool-note" class="fine">Model level · NGVD 29</div>
+              <button id="pool-reset" class="outline" aria-label="Reset lake elevation to Nov 11, 2026"><span data-i="RotateCcw"></span>Reset level</button>
+            </div>
+            <input type="range" id="pool" aria-orientation="vertical" aria-describedby="pool-note">
           </div>
-          <small>Show on map</small>
+          </div>
+          <div id="map-settings" hidden></div>
         </div>
       </div>
       <div class="controls orientation">
@@ -300,16 +325,17 @@
       <div class="zoom controls"><button class="icon" id="closer" aria-label="Zoom in" data-i="Plus"></button><button class="icon" id="farther" aria-label="Zoom out" data-i="Minus"></button></div>
     </div>
     <div id="ocean">
-      <output id="gauge"></output>
-      <div class="dock"><button id="book">Guide</button><button id="dive">Free swim</button><button id="follow">Follow</button><button id="measure" aria-pressed="false">Measure</button></div>
+      <span id="measure-keys" hidden>While measuring, use the arrows to move the cursor and Enter to mark a point. Escape finishes.</span>
+      <output id="gauge" aria-live="off"></output>
+      <div class="dock"><button id="book" aria-expanded="false" aria-controls="explore">Guide</button><button id="dive">Free swim</button><button id="follow">Follow</button><button id="restart-measure" hidden><span data-i="RotateCcw"></span>Start over</button><button id="measure" aria-pressed="false" aria-describedby="measure-keys">Measure</button></div>
     </div>
     <div id="player" hidden>
       <div class="row spaced">
         <button class="primary icon" id="play" aria-label="Play swim" data-i="Play"></button>
-        <div class="track"><small>Virtual swim</small><strong id="chapter">The inlet</strong></div>
+        <div class="track"><small id="swim-view">Diver’s view</small><strong id="chapter">The inlet</strong></div>
         <button id="perspective" class="outline"><span data-i="Eye"></span><span>Diver view</span></button>
       </div>
-      <details id="profile-toggle"><summary>Depth profile</summary><div id="scrub">
+      <details id="profile-toggle"><summary><span data-i="ChartNoAxesCombined"></span>Depth profile<span data-i="ChevronDown"></span></summary><div id="scrub">
         <svg viewBox="0 0 500 40" preserveAspectRatio="none" aria-hidden="true">
           <path id="profile" fill="#d0ebe4" stroke="#197c73" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
           <line id="cursor" y1="0" y2="40" stroke="#e95626" stroke-width="2"/>
@@ -354,7 +380,7 @@
   <button id="show-group" class="outline wide" hidden>Show group</button>
   <div class="row"><button id="cue-back" class="outline">Back</button><button id="cue-next" class="primary">Next card</button><button class="outline" hidden id="return-private">Return to private briefing</button></div>
 </dialog>
-<img id="diver-cels" hidden alt="" width="1024" height="944" src="assets/divers.webp?v=7.2">
+<img id="diver-cels" hidden alt="" width="1024" height="944" src="assets/divers.webp?v=7.3">
 <dialog id="cinema" aria-label="Explore Juniper Breaks">
   <div id="vista"></div>
   <canvas id="foreground" aria-hidden="true"></canvas>
@@ -385,8 +411,8 @@
   <div class="atlas">
     <canvas id="pocket-chart"></canvas>
     <p id="pocket-reading"></p>
-    <div class="atlas-bar"><button class="outline" id="reset-v">Back to the V</button><button class="outline" id="find">Surprise me</button></div>
-    <label class="season">Swim by season<select id="swim-season" aria-describedby="swim-band season-tip"></select></label>
+    <div class="atlas-bar"><button class="outline" id="reset-v"><span data-i="Locate"></span>Back to the V</button><button class="outline" id="find"><span data-i="Sparkles"></span>Surprise me</button></div>
+    <label class="season">Season<select id="swim-season" aria-describedby="swim-band season-tip"></select></label>
     <div class="water-layer fine" id="swim-band" aria-live="polite"></div>
     <p id="season-tip" class="fine">Switch to Lake water to see the difference in visibility.</p>
     <label id="with-buddies"><input type="checkbox" id="swim-pair"> Swim with Bubbles and Wink</label>
@@ -434,16 +460,16 @@
 <script id="scene-modules" type="application/json">["grid","basin","terrain","geography","shore","conditions","lake","wreck","habitat","scenery","crew","journey","compass","lens","scene"]</script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/icons.js"></script>
-<script src="src/outing.js?v=7.2"></script>
-<script src="src/juniper.js?v=7.2"></script>
-<script src="src/guide.js?v=7.2"></script>
-<script src="src/world.js?v=7.2"></script>
+<script src="src/outing.js?v=7.3"></script>
+<script src="src/juniper.js?v=7.3"></script>
+<script src="src/guide.js?v=7.3"></script>
+<script src="src/world.js?v=7.3"></script>
 <script src="src/session.js"></script>
-<script src="src/site.js?v=7.2"></script>
+<script src="src/site.js?v=7.3"></script>
 <script src="src/sound.js"></script>
-<script src="src/pixels.js?v=7.2"></script>
-<script src="src/adventure.js?v=7.2"></script>
-<script src="src/atlas.js"></script>
-<script src="src/app.js?v=7.2"></script>
+<script src="src/pixels.js?v=7.3"></script>
+<script src="src/adventure.js?v=7.3"></script>
+<script src="src/atlas.js?v=7.3"></script>
+<script src="src/app.js?v=7.3"></script>
 </body>
 </html>

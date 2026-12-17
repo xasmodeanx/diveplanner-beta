@@ -345,6 +345,11 @@ globalThis.createCoveLens = function ({
     });
     labels();
     function labels() {
+      $('lamp').setAttribute('aria-pressed', lit);
+      $('wet').setAttribute(
+        'aria-label',
+        wetMode ? 'Lake water · Switch to clear water' : 'Clear water · Switch to lake water',
+      );
       $('wet').textContent = wetMode ? 'Lake water' : 'Clear water';
       $('lamp').textContent = lit ? 'Light on' : 'Light off';
       dirty = true;

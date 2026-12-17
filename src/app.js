@@ -95,12 +95,14 @@
   });
   function top() {
     document.querySelector('aside').scrollTop = 0;
+    document.querySelector('main').scrollTop = 0;
     window.scrollTo(0, 0);
   }
   function mode(tab) {
     if (document.body.classList.contains('full')) expand(false);
     scene?.resetMeasure?.();
-    document.body.classList.remove('reading');
+    drawer(false);
+    options(false);
     document.body.dataset.mode = tab;
     if (tab === 'dossier') guide.display(session.active?.edition, session.active?.source);
     for (const id of ['explore', 'plan', 'brief', 'dossier']) show(id, tab === id);
@@ -190,11 +192,7 @@
       dest,
     );
     el('h3', 'Before you leave', dest);
-    el(
-      'p',
-      'Open your guide’s latest link while you have service. Keep the tab open at the lake.',
-      dest,
-    );
+    el('p', 'Open your guide’s latest link while you have service. Keep the tab open at the lake.', dest);
   }
   click('help', help);
   click('resources', help);
@@ -1023,6 +1021,7 @@
     if (canceled) {
       show('story', false);
       show('journal', false);
+      guidePage();
       document.querySelector('.hero').hidden = false;
       show('places', true);
     }
@@ -1148,7 +1147,11 @@
     location.reload();
   });
   click('adventure-tab', () => startAdventure());
-  click('open-world', () => explore(-1));
+  click('open-world', () => {
+    // The workspace tab has already restored Explore. Keep a paused story in place.
+    if (!$('journal').hidden) drawer(true);
+    else explore(-1);
+  });
   click('create-link', compose);
   // Scene-only preview. Rebuild both controls on an outing change so a
   // previous guest's selection cannot override the next outing's month.
@@ -1183,15 +1186,12 @@
       line = 'About ' + temp(5) + ' in the shallows. We haven’t pinned down a thermocline.';
     } else if (name === 'Spring') {
       line = 'Gradual cooling from ' + temp(5) + ' to ' + temp(55) + '. No clear break.';
-    } else line = 'We don’t have a winter thermocline reading yet.';
+    } else line = 'Winter is an estimate. We don’t have a winter thermocline reading yet.';
     for (const id of ['layer-band', 'swim-band']) $(id).textContent = line;
   }
   function seasonOptions() {
     if (!globalThis.CoveWater) return;
-    const title = (month) => {
-      const name = CoveWater.sample(0, month).name;
-      return name === 'Winter' ? 'Winter · imagined' : name;
-    };
+    const title = (month) => CoveWater.sample(0, month).name;
     const normal = title(CoveWater.month());
     for (const id of ['season', 'swim-season']) {
       const select = $(id);
@@ -1356,7 +1356,7 @@
     const label = elevation.toFixed(2) + ' ft';
     $('pool-value').textContent = label;
     pool.setAttribute('aria-valuetext', label + ' NGVD 29');
-    $('pool-badge').textContent = 'Simulated · ' + label;
+    $('pool-badge').textContent = 'Preview · ' + label;
     show('pool-badge', elevation !== Site.level.reference);
     // This strip depicts the camera only. It never reads worksheet quantities.
     const trace = Array.from({ length: 201 }, (_, i) => {
@@ -1494,6 +1494,8 @@
   function perspective(first, withCrew = false) {
     flags.follow = following = withCrew;
     $('follow').textContent = first ? 'Map' : 'Follow';
+    $('swim-view').textContent = withCrew ? 'Buddy swim' : 'Diver’s view';
+    if (!first) $('profile-toggle').open = false;
     $('measure').hidden = first;
     if (!first) show('player', false);
     $('layer-buddies').checked = following || flags.buddies;
@@ -1508,8 +1510,10 @@
   click('perspective', () => {
     pause();
     perspective(!diver);
+    if (!diver) $('book').focus({ preventScroll: true });
   });
   click('solo', () => {
+    drawer(false);
     pause();
     perspective(true);
     top();
@@ -1541,11 +1545,55 @@
     $('bubble-line').textContent = line;
     paintGuide();
   }
+  // JB-059. Keep one branch of the guide open. Back changes the page,
+  // Close exposes the map, and Overview alone resets the camera.
+  const guideSections = { places: 'Map locations', extras: 'Discover', field: 'Field notes' };
+  function guidePage(page = 'home') {
+    const root = $('explore');
+    root.dataset.page = page;
+    for (const key of Object.keys(guideSections)) $(key).open = key === page;
+    const heading = $('guide-heading');
+    heading.textContent =
+      guideSections[page] ||
+      (page === 'stop' ? 'Map locations' : page === 'journal' ? 'Discover' : 'Cove guide');
+    show('guide-up', page in guideSections);
+    show('back', page === 'stop');
+    show('shelf', page === 'journal');
+    top();
+  }
+  function guideFocus(node) {
+    if (document.body.classList.contains('reading')) node.focus({ preventScroll: true });
+  }
+  for (const key of Object.keys(guideSections)) {
+    $(key)
+      .querySelector('summary')
+      .addEventListener('click', (event) => {
+        if (!scene) return;
+        event.preventDefault();
+        guidePage(key);
+        guideFocus($('guide-heading'));
+      });
+  }
+  click('guide-up', () => {
+    const section = $($('explore').dataset.page);
+    guidePage();
+    section.querySelector('summary').focus();
+  });
   function drawer(open) {
     document.body.classList.toggle('reading', open);
-    if (open) document.querySelector('aside').scrollTop = 0;
+    $('book').setAttribute('aria-expanded', open);
+    if (!open) return;
+    options(false);
+    document.querySelector('aside').scrollTop = 0;
   }
-  click('book', () => drawer(!document.body.classList.contains('reading')));
+  click('book', () => {
+    if (document.body.classList.contains('reading')) return $('fold').click();
+    scene?.resetMeasure?.();
+    pause();
+    drawer(true);
+    guideFocus($('guide-heading'));
+  });
+  $('measure').addEventListener('click', () => drawer(false));
   click('fold', () => {
     drawer(false);
     $('book').focus();
@@ -1562,6 +1610,7 @@
     previousDiver = false;
     perspective(true, true);
     play();
+    $('play').focus({ preventScroll: true });
   });
   click('dive', () => {
     drawer(false);
@@ -1685,25 +1734,55 @@
     show('journal', false);
     focusStop(index);
     drawer(index >= 0);
+    guidePage(index >= 0 ? 'stop' : 'home');
     show('story', index >= 0);
     show('places', index < 0);
     document.querySelector('.hero').hidden = index >= 0;
     if (index >= 0) {
-      const [name, title, description, , , line] = Site.stops[index];
+      const [name, title] = Site.stops[index];
       $('step').textContent = name;
       $('place').hidden = false;
       $('place').textContent = title;
-      $('storytext').textContent = description;
+
       show('directions', index === 0);
       show('across-loop', index === 0 || index === restroom);
       $('across-loop').textContent = index === 0 ? 'Show restroom' : 'Show parking';
-      tell(index === 3 ? 'Wink' : 'Bubbles', line);
+      describeStop();
       show('previous', false);
       show('inspect', false);
       $('next').textContent = bookmark ? 'Resume adventure' : 'Start the adventure';
       show('jump', swimStarts[index] != null && !!scene);
     }
     top();
+    if (index >= 0) guideFocus($('guide-heading'));
+  }
+  // A guest can deliberately hide the object a buddy would point to.
+  const subjects = {
+    3: ['animals', 'Turn wildlife on and look between the boulders.', 'Show wildlife'],
+    4: ['wreck', 'Here’s the bare slope. Want to see where the pickup sits?', 'Show wreck'],
+  };
+  function describeStop() {
+    const stop = Site.stops[selected];
+    const subject = subjects[selected];
+    const hidden = !!(scene && subject && !flags[subject[0]]);
+    show('reveal-layer', hidden);
+    if (hidden) $('reveal-layer').textContent = subject[2];
+    $('storytext').textContent = hidden ? subject[1] : stop[2];
+    tell(selected === 3 ? 'Wink' : 'Bubbles', hidden ? subject[1] : stop[5]);
+  }
+  click('reveal-layer', () => {
+    $('layer-' + subjects[selected][0]).click();
+    guideFocus($('guide-heading'));
+  });
+  function returnToGuide(section) {
+    show('journal', false);
+    show('story', false);
+    show('places', true);
+    document.querySelector('.hero').hidden = false;
+    flags.reading = false;
+    scene?.layers();
+    drawer(true);
+    guidePage(section);
   }
   Site.stops.forEach(([name, title, , , symbol], i) => {
     function place(parent) {
@@ -1724,12 +1803,16 @@
     pins.push(pin);
   });
   click('walk', startAdventure);
-  click('back', () => explore(-1));
+  click('back', () => {
+    returnToGuide('places');
+    $('stops').children[selected].focus();
+  });
   click('jump', () => {
     const location = selected;
     explore(-1);
     t = swimStarts[location];
     perspective(true);
+    $('play').focus({ preventScroll: true });
     top();
   });
   click('next', startAdventure);
@@ -1770,28 +1853,55 @@
     top();
   }
   click('expand', () => expand(!document.body.classList.contains('full')));
-  function options(active) {
-    show('options', active);
+  // Both controls change the same live scene. Keep the lake visible while editing.
+  function viewPage(map) {
+    show('map-settings', map);
+    show('water-settings', !map);
+    $('water-tab').setAttribute('aria-pressed', !map);
+    $('map-tab').setAttribute('aria-pressed', map);
+    $('options').scrollTop = 0;
     scene?.layers();
+  }
+  click('water-tab', () => viewPage(false));
+  click('map-tab', () => viewPage(true));
+  click('close-options', () => {
+    options(false);
+    $('layers').focus({ preventScroll: true });
+  });
+  function options(active) {
+    if (active) {
+      drawer(false);
+      viewPage(false);
+    }
+    show('options', active);
     $('layers').setAttribute('aria-expanded', active);
+    scene?.layers();
+    if (active) $('water-tab').focus({ preventScroll: true });
   }
   click('layers', () => options($('options').hidden));
   document.addEventListener('click', (e) => {
     if (!$('options').hidden && !e.target.closest('.top-right')) options(false);
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
+    if (
+      e.key === 'Escape' &&
+      !e.target.closest('#settings') &&
+      !e.defaultPrevented &&
+      !document.querySelector('dialog[open]')
+    ) {
       if (!$('options').hidden) {
         options(false);
         $('layers').focus({ preventScroll: true });
-      } else if (document.body.classList.contains('full')) expand(false);
+      } else if (document.body.matches('.ready.reading')) $('fold').click();
+      else if ($('measure').getAttribute('aria-pressed') === 'true') $('measure').click();
+      else if (document.body.classList.contains('full')) expand(false);
     }
   });
   for (const [k, name] of Object.entries({
-    wreck: 'Wreck reconstruction',
+    wreck: 'Truck & trailer',
     labels: 'Landmarks',
     route: 'Swim path',
-    buddies: 'Buddy pair',
+    buddies: 'Divers',
     contours: 'Contours',
     trees: 'Trees',
     boats: 'Boats',
@@ -1799,11 +1909,15 @@
     motion: 'Ambient motion',
   })) {
     flags[k] = k !== 'motion' || !reduced.matches;
-    const input = check('options', 'layer-' + k, name, flags[k]);
+    const input = check('map-settings', 'layer-' + k, name, flags[k]);
     input.onchange = () => {
       flags[k] = input.checked;
       if (k === 'wreck') scene?.resetMeasure?.();
-      if (k === 'buddies' && !flags.buddies && following) perspective(previousDiver);
+      if (!$('story').hidden && subjects[selected]?.[0] === k) describeStop();
+      if (k === 'buddies' && !flags.buddies && following) {
+        pause();
+        perspective(previousDiver);
+      }
       scene?.layers();
     };
   }
@@ -1876,7 +1990,7 @@
   }
   // Do not make the tour, notes or invitation wait for optional reading.
   async function fieldGuide() {
-    if (typeof createFieldGuide === 'undefined') await script('src/field.js');
+    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=7.3');
     journal = createFieldGuide(
       $,
       (index) => {
@@ -1884,17 +1998,18 @@
         show('places', false);
         show('story', false);
         show('journal', true);
+        guidePage('journal');
         focusStop(index);
         top();
       },
-      () => explore(-1),
+      () => returnToGuide('extras'),
     );
   }
   // Start the survey independently so the pocket atlas also works when
   // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=7.2');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=7.3');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(
@@ -1902,6 +2017,7 @@
       if (globalThis.CoveAtlas) {
         try {
           CoveAtlas.ready();
+          guide.refreshMap();
           show('levels', true);
           previewPlaces();
         } catch {}
@@ -1948,8 +2064,6 @@
         journey = createJourney($, scene, pause, reduced);
       if (pool.valueAsNumber !== Site.level.reference) scene.level(pool.valueAsNumber);
       if (night) scene.lighting(true);
-      if (document.body.dataset.mode === 'dossier')
-        guide.display(session.active?.edition, session.active?.source);
       pins.forEach((pin, i) => {
         const path = globalThis.CoveCompass?.symbols?.[Site.stops[i][3]];
         if (path) {

@@ -260,6 +260,7 @@ globalThis.CoveAtlas = (() => {
       }
     }
     paint();
+    return paint;
   }
   function destination(goal) {
     const stop = ['inlet', 'wreck', 'wall', 'rocks', 'inlet'][Outing.goals.indexOf(goal)];
