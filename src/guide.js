@@ -79,7 +79,7 @@ const DiveGuide = (() => {
       }
       const night = dark(site, e);
       const cover = el('div', '', root, 'plan-cover');
-      Object.assign(el('img', '', cover), { src: 'assets/lake.svg?v=7.3' + (night ? '#moon' : ''), alt: '' });
+      Object.assign(el('img', '', cover), { src: 'assets/lake.svg?v=8.2' + (night ? '#moon' : ''), alt: '' });
       el(
         'small',
         !received
@@ -207,18 +207,20 @@ const DiveGuide = (() => {
     return [
       {
         title: 'Welcome',
-        think: 'Smile. Take a breath. Look up and give everyone a moment.',
+        think: 'Smile. Breathe. Introduce yourself and your team.',
         say:
           'Hey everyone, welcome to ' +
           site.name +
-          '! I’m your guide today. Let’s go around the group. What’s your name, and what are you hoping to see?',
-        hype: 'Look closely between the rocks. Sometimes the first thing you see is a pair of whiskers.',
+          '! Let’s go around. What’s your name, and what would make this a great dive for you?',
+        hype:
+          plan.goal === 'Truck & trailer'
+            ? 'If you see four wheels pointing up, you’ve beaten me to it!'
+            : 'Look closely between the rocks. Sometimes the first thing you see is a pair of whiskers.',
       },
       {
         title: 'Get our bearings',
-        think:
-          'Point out the entry and exit. Turn the screen toward the group only after tapping Show group.',
-        say: site.landmarks + ' ' + site.route[plan.goal],
+        think: 'Point out the entry and exit. Tap Show group before turning the phone.',
+        say: site.landmarks + ' ' + site.route[plan.goal] + ' Can somebody trace our way back on the map?',
         visual: 'objective',
       },
       {
@@ -240,7 +242,7 @@ const DiveGuide = (() => {
             title: 'Our limits',
             think:
               'Confirm the proposal with the team. Resolve every blank. Check altitude settings, gas analysis, computers and the team’s limits before continuing.',
-            say: 'Let’s compare our plan with what each of us is carrying. What could make us turn sooner?',
+            say: 'Let’s compare the proposal with what each of us is carrying. I’ll read through the numbers. If one of yours is different, stop me there. What might make us turn sooner?',
             plan: values,
           },
       {
@@ -248,20 +250,33 @@ const DiveGuide = (() => {
         think:
           team === 'With a sweep'
             ? 'Introduce the sweep. Check their position and handoff.'
-            : 'Identify the last pair and who will account for them.',
+            : team === 'No sweep'
+              ? 'Identify the last pair and who will account for them.'
+              : 'Decide whether to assign a sweep. Confirm who will account for the last pair.',
         say: 'Let’s name each buddy pair and walk through our order in the water. Who’s beside you? Who’s ahead of you? Anyone can call the dive at any time.',
+      },
+      {
+        title: 'Check in',
+        think: 'Pause. Look around the group. Give people a chance to speak to you privately.',
+        say: 'Before we gear up, is there anything you’d like to go over one on one? I’ll stick around after the briefing.',
+        hype: 'You know what I like about limited visibility? You slow down enough to notice the little stuff.',
       },
       {
         title: 'Signals & separation',
         think:
           'Demonstrate signals and wait for each person to repeat them. Explain the agreed separation procedure and rally point.',
-        say: 'Show me OK, stop, turn and up. How will you tell your buddy how much gas you have? Let’s talk through what we’ll do if we lose sight of each other.',
+        say: 'Show me OK, stop, turn and up. How will you tell your buddy how much gas you have? Now walk me through our separation plan. If you lose sight of your buddy, what will you do first? Where will we meet?',
       },
       {
         title: 'The turn',
         think: 'Confirm light signals, dive flag coverage, gas checks and the plan for an early return.',
         say: 'When we turn, how will we let everyone know? If one pair heads back early, who stays with each part of the group?',
         visual: 'objective',
+      },
+      {
+        title: 'Coming back up',
+        think: 'Agree on the ascent, stop and exit for this dive. Check the plan with each buddy pair.',
+        say: 'Let’s talk through the trip back up. Where are we stopping, for how long, and how will we stay together? Who can point out our way out and the backup exit?',
       },
       {
         title: 'Recall & emergency plan',
@@ -277,5 +292,8 @@ const DiveGuide = (() => {
       },
     ];
   }
-  return { when, dark, mount, script };
+  function cueLabel(key) {
+    return { say: 'SAY', think: 'THINK / DO', plan: 'CHECK TOGETHER', hype: 'OPTIONAL · SAY' }[key];
+  }
+  return { when, dark, mount, script, cueLabel };
 })();

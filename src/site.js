@@ -112,6 +112,36 @@ const Site = (() => {
       'From the pullout, follow the loop west. The restroom’s on the lake side of the bend.',
     ],
   ];
+  // JB-067. Distances in feet, playback in seconds. Locate the final
+  // ascent on the unchanged route so its tangent remains well defined.
+  const safety = Object.freeze({ feet: 15, seconds: 180, speed: 30 });
+  function stopAt(pool) {
+    if (!Number.isFinite(pool) || pool < level.min || pool > level.max) return null;
+    const depth = (t) => pool - level.origin - position(t, pool)[1];
+    let a = 0.64,
+      b = 1;
+    if (!(depth(a) > safety.feet && depth(b) < safety.feet)) return null;
+    for (let i = 0; i < 36; i++) {
+      const mid = (a + b) / 2;
+      if (depth(mid) > safety.feet) a = mid;
+      else b = mid;
+    }
+    return b;
+  }
+  function advanceSwim(t, elapsed, delta, stop) {
+    // Bound camera travel on a slow frame. Once the stop is visible,
+    // count all active playback time until the clock finishes.
+    const maxTravel = 0.18;
+    if (t !== stop) delta = Math.min(delta, maxTravel);
+    if (stop !== null && t <= stop && elapsed < safety.seconds && t + delta / 55 >= stop) {
+      const seconds = elapsed + (delta - (stop - t) * 55) * safety.speed;
+      if (seconds < safety.seconds) return { t: stop, elapsed: Math.max(0, seconds) };
+      t = stop;
+      delta = (seconds - safety.seconds) / safety.speed;
+      elapsed = safety.seconds;
+    }
+    return { t: Math.min(1, t + Math.min(delta, maxTravel) / 55), elapsed };
+  }
   const chapters = [
     [0, 'The V'],
     [0.085, 'Below the surface'],
@@ -130,6 +160,6 @@ const Site = (() => {
     if (!Number.isFinite(feet)) return 1;
     return Math.pow(1 - Math.min(60, Math.max(0, feet)) / 60, 1.25);
   }
-  return { level, wreck, position, facing, stops, chapter, knots, daylight };
+  return { level, wreck, position, facing, stops, chapter, knots, daylight, safety, stopAt, advanceSwim };
 })();
 if (typeof module !== 'undefined') module.exports = Site;

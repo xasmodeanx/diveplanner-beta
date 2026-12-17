@@ -63,6 +63,10 @@ globalThis.createCoveLens = function ({
   const rock = [-90, f + 0.26, 34],
     crab = [-92, c + 0.055, 35];
   const approach = JuniperGeography.approach(grid, surface, i);
+  const stopAt = Site.stopAt(pool);
+  const stopEye = Site.position(stopAt, pool);
+  const direction = Site.facing(stopAt, pool);
+  const stopView = [stopEye, [stopEye[0] + direction[0], stopEye[1] + 1, stopEye[2] + direction[2]]];
   const cliff = [
     [-76, surface + 6, 31],
     [-47, (grid.surface(-46, -25) + surface) / 2 + 2, -24],
@@ -132,10 +136,8 @@ globalThis.createCoveLens = function ({
       [-90.1, grid.surface(-90, 39) + 0.18, 38.92],
     ],
     friend: [[-91.82, c + 0.73, 35.94], crab],
-    rise: [
-      [-122, 36, 7],
-      [-129, 38, -2],
-    ],
+    hover: stopView,
+    rise: stopView,
     sun: approach.ascent,
     oct: approach.back,
     punch: approach.back,

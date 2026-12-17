@@ -206,9 +206,10 @@ const CoveStory = [
     null,
     'The crayfish is still there.',
   ],
+  ['hover', 1, 'Wink', 'Best seat in the lake.', '3 minutes later', null, 'The three of you hover together.'],
   [
     'rise',
-    5,
+    1,
     'Bubbles',
     'All good back there?',
     'I’m OK',
@@ -302,6 +303,7 @@ const divePhase = {
   buddy: 'Return',
   return: 'Return',
   friend: 'Return',
+  hover: 'Safety stop',
   rise: 'Ascent',
   sun: 'Ascent',
   oct: 'Surface',
@@ -352,6 +354,11 @@ function createAdventure($, reduced, onLeave) {
   const canceled = () => !dialog.open;
   function dialogue() {
     const [key, , speaker, line, , , alt] = CoveStory[index];
+    if (key === 'hover') {
+      const depth = $('display-units').value === 'SI' ? 'about 5 m' : Site.safety.feet + ' ft';
+      const hold = 'We’ll stay at ' + depth + ' for ' + Site.safety.seconds / 60 + ' minutes.';
+      return { key, speaker, line: plain ? hold : hold + ' ' + line, alt, moon: false };
+    }
     const moon = key === 'sun' && document.body.classList.contains('moonlit');
     return { key, speaker, line: moon ? 'I can see moonlight again!' : line, alt, moon };
   }
@@ -379,7 +386,9 @@ function createAdventure($, reduced, onLeave) {
     $('speech').textContent = plain
       ? moon
         ? 'Moonlight ripples overhead.'
-        : neutral[key] || alt || line
+        : key === 'hover'
+          ? line
+          : neutral[key] || alt || line
       : spoken;
     $('visual-cue').textContent = !describe && alt && !plain ? alt : '';
     const next =
@@ -389,7 +398,7 @@ function createAdventure($, reduced, onLeave) {
           ? 'Another angle'
           : action;
     $('advance').textContent =
-      (plain && key !== 'sweep' && index < CoveStory.length - 1 ? 'Next' : next) + ' ›';
+      (plain && key !== 'sweep' && key !== 'hover' && index < CoveStory.length - 1 ? 'Next' : next) + ' ›';
     $('prev-beat').disabled = !index;
     if (!index && document.activeElement === $('prev-beat')) $('advance').focus();
     driver?.go(key, restore);

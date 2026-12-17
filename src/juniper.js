@@ -36,7 +36,7 @@ const Juniper = (() => {
     rules: 'https://cpw.state.co.us/activities/water-activities',
     route: {
       'Truck & trailer':
-        'We’ll enter at the V and follow the East Wall out toward the pickup. If we find it, we’ll take a close look and follow the wall back.',
+        'We’ll enter at the V and follow the East Wall to the wreck area. We’ll look for the upside-down truck and follow the wall back.',
       'East wall': 'We’ll start at the V, follow the East Wall and retrace our path to the inlet.',
       Wildlife:
         'We’ll take our time among the rocks. Look for crayfish in the gaps and dark clam shells on the bottom.',

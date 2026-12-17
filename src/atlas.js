@@ -210,7 +210,7 @@ globalThis.CoveAtlas = (() => {
   }
   // One synchronous drawing per step. Detaching a card removes all its
   // children and handlers. An absent canvas or survey leaves text controls.
-  function tour(host, goal, elevation, start = 0) {
+  function tour(host, goal, elevation, start = 0, onPlace) {
     host.replaceChildren();
     const steps = sequence(goal);
     let page = Math.max(0, Math.min(start, steps.length - 1));
@@ -234,6 +234,7 @@ globalThis.CoveAtlas = (() => {
       b.type = 'button';
       b.onclick = () => {
         page = (page + steps.length + delta) % steps.length;
+        onPlace?.(page);
         paint();
       };
       bar.append(b);

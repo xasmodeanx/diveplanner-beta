@@ -439,7 +439,7 @@ function createPixels(canvas, plain) {
         profile(wink, ascent(wink), x, y, height);
       }
     }
-    if (['check', 'okay', 'rise'].includes(key)) {
+    if (['check', 'okay', 'rise', 'hover'].includes(key)) {
       // The speaker comes forward. Keep both buddies above the guest's reply.
       const returning = key === 'rise';
       const space = room - insetTop - (key === 'okay' ? glove : 0);
@@ -449,7 +449,7 @@ function createPixels(canvas, plain) {
       const y = insetTop + (space - height) * 0.43;
       const gap = height * 0.02;
       const bubbles = CoveCels.pose(returning ? 'bubblesOK' : 'bubblesWait');
-      const wink = returning ? CoveCels.pose('winkWait') : signal(false);
+      const wink = returning || key === 'hover' ? CoveCels.pose('winkWait') : signal(false);
       profile(false, bubbles, mid - right * 0.84 - gap, y + (height - left) * 0.26, left);
       profile(true, wink, mid + left * 0.84 + gap, y + (height - right) * 0.26, right);
     }
