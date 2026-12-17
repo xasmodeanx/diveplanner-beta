@@ -6,35 +6,18 @@ globalThis.CoveCompass = (() => {
   const step = Math.PI / 8;
   const direction = (i) => names[((i % 16) + 16) % 16];
   const bearing = (x, z) => Math.atan2(x, -z);
-  // Snapshot the local calendar once. Both lenses reuse it through a
-  // midnight rollover. February ends winter, May spring, August summer.
-  const month = new Date().getMonth();
-  const profiles = [
-    [42, 41, 40],
-    [56, 48, 44.5],
-    [76, 62, 54],
-    [60, 52, 47],
-  ];
-  // Midpoints of the original guide's surface, 25 ft and 45+ ft ranges.
-  // Interpolate from scene feet before rounding in the selected units.
-  function waterAt(feet, localMonth = month, metric = false) {
-    const [top, middle, bottom] = profiles[Math.floor(((localMonth + 1) % 12) / 3)];
-    const depth = Math.max(0, Math.min(45, feet));
-    const temp =
-      depth <= 25 ? top + ((middle - top) * depth) / 25 : middle + ((bottom - middle) * (depth - 25)) / 20;
-    return Math.round(metric ? ((temp - 32) * 5) / 9 : temp);
+  function waterAt(feet, localMonth = CoveWater.month(), metric = false) {
+    return CoveWater.temperature(feet, localMonth, metric);
   }
-  function labels(depth, metric) {
-    const dateMonth = Number(globalThis.document?.body?.dataset?.month);
-    const temperature = waterAt(depth, dateMonth ? dateMonth - 1 : month, metric);
+  function labels(depth, metric, month = CoveWater.month()) {
+    const temperature = waterAt(depth, month, metric);
     const length = Math.round(Math.max(0, depth) * (metric ? 0.3048 : 1));
     return [length + (metric ? ' m' : ' ft'), temperature + (metric ? '°C' : '°F')];
   }
-  function reading(forward, north, depth) {
+  function reading(forward, north, depth, month = CoveWater.month()) {
     const heading = (bearing(forward.x, forward.z) - north) / step;
     const feet = Math.max(0, Math.round(depth));
-    const dateMonth = Number(globalThis.document?.body?.dataset?.month);
-    const water = waterAt(feet, dateMonth ? dateMonth - 1 : month);
+    const water = waterAt(depth, month);
     return { heading, label: direction(Math.round(heading)), feet, water };
   }
 
@@ -97,11 +80,20 @@ globalThis.CoveCompass = (() => {
       root.removeAttribute('aria-label');
       last = null;
     }
-    function paint(camera, depth, discovered) {
+    function paint(camera, depth, discovered, month) {
       if (width < 64) return hide();
       camera.getWorldDirection(forward);
-      const { heading, label, feet, water } = reading(forward, JuniperGeography.north, depth);
-      const signature = [heading, forward.y, ...camera.position.toArray(), discovered].join('/');
+      const { heading, label } = reading(forward, JuniperGeography.north, depth, month);
+      const metric = $('display-units')?.value === 'SI';
+      const signature = [
+        heading,
+        forward.y,
+        ...camera.position.toArray(),
+        discovered,
+        depth,
+        metric,
+        month,
+      ].join('/');
       if (last === signature) return;
       last = signature;
       root.hidden = false;
@@ -117,8 +109,7 @@ globalThis.CoveCompass = (() => {
         if (x < 10 || x > width - 10 || pins.some((pin) => Math.abs(pin.x - x) < 21)) continue;
         pins.push({ ...p, x });
       }
-      const metric = $('display-units')?.value === 'SI';
-      const [depthLabel, temperature] = labels(depth, metric);
+      const [depthLabel, temperature] = labels(depth, metric, month);
       const summary = [
         'View ' + label,
         'about ' + depthLabel + ' deep',

@@ -83,6 +83,97 @@ globalThis.CoveCels = (() => {
     );
   }
 
+  // Source pixels about the closed glove. Wink's grip passes under the
+  // knuckles with the lamp on top. Bubbles wraps his fingers round the barrel.
+  // The returned coordinates are the lens centre in the caller's pixels.
+  function torch(ctx, wink, x, y, scale, tilt) {
+    const side = wink ? -1 : 1;
+    const dx = wink ? 16 : 18,
+      dy = wink ? -9 : 0;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(side * scale, scale);
+    ctx.rotate(tilt);
+    function block(left, top, width, height, ink) {
+      ctx.fillStyle = ink;
+      ctx.fillRect(left, top, width, height);
+    }
+    if (wink) {
+      block(-8, -7, 3, 12, '#080e1c');
+      block(6, -7, 3, 12, '#080e1c');
+      block(-8, 4, 17, 3, '#0a101b');
+      block(-7, -6, 1, 11, '#889aab');
+      block(-7, 5, 15, 1, '#596a79');
+      block(7, -6, 1, 10, '#adbaca');
+    }
+    ctx.translate(dx, dy);
+    // Keep the original curled glove pixels in front of the grip.
+    const tail = wink ? -27 : -13;
+    block(tail, -4, -tail - 3, 9, '#050b18');
+    block(tail + 1, -3, -tail - 5, 6, '#233047');
+    block(tail + 1, -2, -tail - 6, 1, '#78889e');
+    for (let i = tail + 3; i < -7; i += 3) block(i, -3, 1, 7, '#09101d');
+    block(-10, -5, 10, 11, '#071022');
+    block(-7, -6, 8, 13, '#071022');
+    block(-8, -3, 6, 7, '#394b69');
+    block(-6, -4, 5, 2, '#93abc2');
+    block(-4, -5, 2, 11, wink ? '#fa433a' : '#92ed3a');
+    block(-1, -4, 3, 9, '#77defb');
+    block(0, -3, 2, 7, '#f3ffff');
+    ctx.restore();
+    return [
+      x + side * scale * (dx * Math.cos(tilt) - dy * Math.sin(tilt)),
+      y + scale * (dx * Math.sin(tilt) + dy * Math.cos(tilt)),
+    ];
+  }
+  // One set of glove anchors for the map and story, even in close-up.
+  function litProfile(ctx, wink, cell, x, y, height, tilt) {
+    frame(ctx, cell, x, y, height);
+    const scale = height / 152;
+    const waiting = cell[4] && wink;
+    const gripX = x + scale * (wink ? (waiting ? -100 : -66) : 69);
+    const gripY = y + scale * (wink && waiting ? 107 : 121);
+    return torch(ctx, wink, gripX, gripY, scale, tilt);
+  }
+  // Meet Wink uses only the story sheet for divers. The background holds Pip and the crayfish.
+  function logPair(canvas, reaction) {
+    const ctx = canvas.getContext('2d'),
+      eyes = reaction.getContext('2d');
+    if (!ctx || !eyes) return;
+    ctx.clearRect(0, 0, 600, 400);
+    eyes.clearRect(0, 0, 600, 400);
+    ctx.imageSmoothingEnabled = false;
+    const cone = (x, y) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.atan2(322 - y, 247 - x));
+      const reach = Math.hypot(247 - x, 322 - y);
+      ctx.globalCompositeOperation = 'screen';
+      for (let i = 1; i <= 8; i++) {
+        const half = i * 3.5;
+        const g = ctx.createLinearGradient(0, 0, reach, 0);
+        g.addColorStop(0, '#ecffff19');
+        g.addColorStop(0.78, '#ceffff08');
+        g.addColorStop(1, '#dfffff00');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(0, -3);
+        ctx.lineTo(0, 3);
+        ctx.lineTo(reach, half);
+        ctx.lineTo(reach, -half);
+        ctx.fill();
+      }
+      ctx.restore();
+    };
+    cone(...litProfile(ctx, false, pose('bubblesWait'), 137, 40, 152, 1.3));
+    cone(...litProfile(ctx, true, pose('winkWait'), 459, 95, 152, 0.82));
+    // A wink and a laugh stay on the original mask pixels.
+    eyes.drawImage(image, 438, 202, 12, 10, 395, 164, 12, 10);
+    eyes.drawImage(image, 444, 27, 29, 11, 187, 106, 29, 11);
+    canvas.hidden = false;
+    // A missing stylesheet must never leave a detached pair of eyes.
+    reaction.hidden = getComputedStyle(reaction).position !== 'absolute';
+  }
   function portrait(canvas, wink, key) {
     if (!ready()) return false;
     const ctx = canvas.getContext('2d');
@@ -117,13 +208,16 @@ globalThis.CoveCels = (() => {
     guest,
     swim,
     portrait,
+    litProfile,
+    logPair,
   };
 })();
 
 function createPixels(canvas, plain) {
   const ctx = canvas.getContext('2d');
-  let w, h, room, clearance;
-  function fit(width, height, deck, strip = 0) {
+  let w, h, room, clearance, focal;
+  function fit(width, height, deck, strip = 0, focalPixels = width) {
+    focal = focalPixels;
     clearance = strip;
     const factor = Math.min(2, devicePixelRatio);
     // Reassigning an unchanged canvas dimension erases the first painted cel.
@@ -180,7 +274,8 @@ function createPixels(canvas, plain) {
   // The artist's bezel centre in CSS pixels and the same point in camera
   // coordinates. The beam and sprite share this placement, including the lift.
   function bezel(key, elapsed, still) {
-    if (!w || !room || !['', 'sink', 'wall', 'dim', 'beam'].includes(key)) return null;
+    if (!w || !room || !['', 'sink', 'wall', 'pass', 'dim', 'beam', 'sweep', 'loose', 'buddy'].includes(key))
+      return null;
     const reveal = key === 'beam';
     const size = reveal ? gloveSize() : Math.min(gloveSize() * 0.82, room * 0.29);
     const raised = lift(elapsed, still);
@@ -189,7 +284,20 @@ function createPixels(canvas, plain) {
     const y = room + 9 + size * (44 / 256 - (reveal ? raised : 0.82 + 0.18 * raised));
     return { x, y, size, source: [(2 * x) / w - 1, 1 - (2 * y) / h, (size * 0.089) / h] };
   }
-  function cast(key, t, u, still) {
+  // JB-L3. Project the existing broadside cels as 4 ft high rectangles.
+  // A nearby face fits at the edge even when the rest of the diver does
+  // not. Register the mask, rather than shrinking the fins to fit.
+  function companion(key, wink) {
+    const span = room - clearance;
+    const range = key === 'tire' ? 4 : key === 'axle' ? 13 : 5.6;
+    const height = (focal * 4) / range;
+    const margin = key === 'axle' ? 0.27 : w > h ? 0.24 : 0.16;
+    const mask = wink ? w * (w > h ? 0.76 : 0.86) : w * margin;
+    const x = mask + (wink ? 0.47 : -0.47) * height;
+    const y = clearance + span * (wink ? 0.34 : key === 'tire' ? 0.29 : 0.21) - height * 0.49;
+    return { x, y, height };
+  }
+  function cast(key, t, u, still, project) {
     if (!CoveCels.ready || !room || (plain && key !== 'tire')) return;
     const { frame, land, surface, signal, ascent, guest, swim } = CoveCels;
     const size = Math.min(w, room),
@@ -259,16 +367,33 @@ function createPixels(canvas, plain) {
         ctx.restore();
       }
     }
+    // Preserve the signaling hand. The light stays on the other glove.
+    function profile(wink, cell, x, y, height) {
+      const tilt =
+        key === 'tire' ? -0.18 : w > h && (key === 'loose' || key === 'buddy') ? 0.08 : wink ? 0.49 : 0.32;
+      const [px, py] = CoveCels.litProfile(ctx, wink, cell, x, y, height, tilt);
+      project(wink, px / w, py / h, wink ? -1 : 1, tilt, false);
+    }
+    function ahead(wink, x, y, height) {
+      // From behind the hands are out of sight, beyond the shoulders.
+      frame(ctx, swim(wink, Math.floor(t * 8 + wink * 3) % 8), x, y, height);
+      project(wink, x / w, (y + height * 0.23) / h, wink ? 1 : -1, -0.48, true);
+    }
+    if (key === 'pass') {
+      ahead(true, mid + size * 0.24, top + span * 0.06, focal * 0.44);
+    }
+    if (!plain && ['tire', 'axle', 'loose', 'buddy'].includes(key)) {
+      const { x, y, height } = companion(key, false);
+      profile(false, CoveCels.pose('bubblesWait'), x, y, height);
+    }
+    if (key === 'loose' || key === 'buddy') {
+      const { x, y, height } = companion(key, true);
+      profile(true, CoveCels.pose('winkWait'), x, y, height);
+    }
     if (key === 'buddies') {
       const height = Math.min(size * 0.32, span * 0.44);
       for (const i of [0, 1]) {
-        frame(
-          ctx,
-          swim(i, Math.floor(t * 8 + i * 3) % 8),
-          mid + (i ? 1 : -1) * size * 0.31,
-          top + span * (i ? 0.08 : 0.16),
-          height,
-        );
+        ahead(!!i, mid + (i ? 1 : -1) * size * 0.31, top + span * (i ? 0.08 : 0.16), height);
       }
     }
     if (['sink', 'wall', 'dim'].includes(key)) {
@@ -281,7 +406,7 @@ function createPixels(canvas, plain) {
             Math.min(top + span * (i ? 0.44 : 0.56) - height * 0.5, room * 0.7 - height * 0.95),
           );
         ctx.globalAlpha = (key === 'dim' ? 0.55 : 1) * (i ? 0.94 : 0.72);
-        frame(ctx, swim(i, Math.floor(t * 8 + i * 3) % 8), x, y, height);
+        ahead(!!i, x, y, height);
         for (let j = 0; j < 6; j++) {
           const a = (t * 0.65 + j / 6) % 1;
           ctx.globalAlpha = (1 - a) * 0.56;
@@ -311,7 +436,7 @@ function createPixels(canvas, plain) {
       for (const side of [-1, 1]) {
         const wink = side > 0;
         const x = mid + side * height * 0.81;
-        frame(ctx, ascent(wink), x, y, height);
+        profile(wink, ascent(wink), x, y, height);
       }
     }
     if (['check', 'okay', 'rise'].includes(key)) {
@@ -325,20 +450,20 @@ function createPixels(canvas, plain) {
       const gap = height * 0.02;
       const bubbles = CoveCels.pose(returning ? 'bubblesOK' : 'bubblesWait');
       const wink = returning ? CoveCels.pose('winkWait') : signal(false);
-      frame(ctx, bubbles, mid - right * 0.84 - gap, y + (height - left) * 0.26, left);
-      frame(ctx, wink, mid + left * 0.84 + gap, y + (height - right) * 0.26, right);
+      profile(false, bubbles, mid - right * 0.84 - gap, y + (height - left) * 0.26, left);
+      profile(true, wink, mid + left * 0.84 + gap, y + (height - right) * 0.26, right);
     }
     if (key === 'shadow') {
       ctx.globalAlpha = 0.91;
       const height = Math.min(w * 0.37, room * 0.39);
-      frame(ctx, signal(true), mid + w * 0.175, Math.max(insetTop, room * 0.045), height);
+      profile(true, signal(true), mid + w * 0.175, Math.max(insetTop, room * 0.045), height);
       ctx.globalAlpha = 1;
     }
     if (['okay', 'sun', 'tire'].includes(key)) {
       frame(ctx, guest(key), mid + glove * 0.47, room + 9 - u * glove, glove);
     }
   }
-  function paint(key, t, elapsed, wet, lit, still, lamp) {
+  function paint(key, t, elapsed, wet, lit, still, lamp, project, night) {
     ctx.clearRect(0, 0, w, h);
     const size = Math.min(w, h),
       u = lift(elapsed, still);
@@ -356,14 +481,21 @@ function createPixels(canvas, plain) {
       ctx.fillStyle = shade;
       ctx.fillRect(0, 0, w, h);
       if (key === 'sun') {
-        const glow = ctx.createLinearGradient(0, 0, 0, h * 0.65);
-        glow.addColorStop(0, 'rgba(190,255,232,.77)');
-        glow.addColorStop(1, 'rgba(80,200,154,0)');
+        const glow = ctx.createLinearGradient(0, 0, 0, h * (night ? 0.37 : 0.65));
+        glow.addColorStop(0, night ? 'rgba(90,143,200,.19)' : 'rgba(190,255,232,.77)');
+        glow.addColorStop(1, night ? 'rgba(40,74,138,0)' : 'rgba(80,200,154,0)');
         ctx.fillStyle = glow;
         ctx.fillRect(0, 0, w, h);
         for (let k = 0; k < 23; k++) {
           const x = (k * 73.4 + Math.sin(k + t) * 8) % w;
-          box(x, (k * 37.7) % (h * 0.23), size * 0.1, 2, 'rgba(222,255,245,.27)');
+          const y = night ? (0.045 + 0.15 * ((k * k * 0.618) % 1)) * h : (k * 37.7) % (h * 0.23);
+          box(
+            x,
+            y,
+            size * (night ? 0.017 + (k % 6) * 0.009 : 0.1),
+            2,
+            night ? 'rgba(185,225,255,.14)' : 'rgba(222,255,245,.27)',
+          );
         }
       }
       for (let j = 0; j < 130; j++) {
@@ -374,7 +506,7 @@ function createPixels(canvas, plain) {
       }
       ctx.globalAlpha = 1;
     }
-    cast(key, t, u, still);
+    cast(key, t, u, still, project);
     if (lamp && CoveCels.ready) {
       // The barrel runs 134 pixels across and 75 down from its bezel.
       const { x, y, size, angle } = lamp;

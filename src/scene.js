@@ -127,11 +127,11 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   const lead = swimmer(0xfbb631),
     buddy = swimmer(0xe34f24);
   let crew, savedMap;
-  const plate = document.getElementById('buddies');
+  const plate = document.getElementById('diver-cels');
   function attach() {
-    if (!alive || crew || plate.naturalWidth !== 1536 || plate.naturalHeight !== 1024) return;
+    if (!alive || crew || !globalThis.CoveCels?.ready) return;
     try {
-      crew = globalThis.createSwimPair?.(THREE, plate);
+      crew = globalThis.createSwimPair?.(THREE, CoveCels);
       if (!crew) return;
       scene.add(crew.root);
       if (crew.overlay) container.after(crew.overlay);
@@ -280,7 +280,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     pair.lookAt(point.clone().add(forward));
     ring.position.copy(point);
     buddy.position.set(-3.1, -0.45, 3.6);
-    crew?.place(t, point, forward, first && !following);
+    crew?.place(t, point, forward, first && !following, following);
     if (first && !following) layers();
     if (following) {
       camera.position.copy(crew.lens(pool - Site.level.origin));
@@ -411,16 +411,48 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   let redraw = true,
     previous = -100;
   controls.addEventListener('change', () => (redraw = true));
-  // A distant full moon is occluded by the ridge and clipped below the horizon.
-  const moon = new THREE.Mesh(
-    new THREE.SphereGeometry(45, 32, 24),
-    new THREE.MeshBasicMaterial({ color: 0xe6f5ff, fog: false }),
+  // Frame the full moon over the V when the guests surface. Keep one
+  // direction in world space as they look around or leave the story.
+  const moonDirection = v(marks.inlet.x + 144, 0, marks.inlet.z + 7).normalize();
+  moonDirection.y = 0.42;
+  const disk = document.createElement('canvas');
+  disk.width = disk.height = 256;
+  const sky = disk.getContext('2d');
+  const glow = sky.createRadialGradient(128, 128, 35, 128, 128, 127);
+  glow.addColorStop(0, '#c5e6ffa8');
+  glow.addColorStop(0.27, '#7fc5ff38');
+  glow.addColorStop(1, '#94aaff00');
+  sky.fillStyle = glow;
+  sky.fillRect(0, 0, 256, 256);
+  function crater(x, y, r, ink) {
+    sky.fillStyle = ink;
+    sky.beginPath();
+    sky.arc(x, y, r, 0, 2 * Math.PI);
+    sky.fill();
+  }
+  crater(128, 128, 36, '#f3fcff');
+  for (const [x, y, r] of [
+    [113, 111, 8],
+    [107, 118, 6],
+    [142, 119, 6],
+    [146, 125, 9],
+    [139, 133, 5],
+    [121, 145, 5],
+  ])
+    crater(x, y, r, '#cbe6f4');
+  const moon = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: new THREE.CanvasTexture(disk),
+      fog: false,
+      depthWrite: false,
+    }),
   );
+  moon.scale.setScalar(465);
   moon.visible = false;
   scene.add(moon);
   function moonlight(view, visible) {
     moon.visible = visible;
-    if (visible) moon.position.copy(view.position).add(v(925, 380, 1330));
+    if (visible) moon.position.copy(view.position).addScaledVector(moonDirection, 1300);
   }
   const world = globalThis.DiveWorld?.mount({
     camera,
@@ -480,6 +512,33 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       torch.target.position.copy(controls.target);
     }
     camera.getWorldDirection(lake.uniforms.beam.value);
+    // Follow looks past two swimmers. Keep the guest beam between them.
+    if (first && camera.position.y < pool - Site.level.origin) {
+      camera.updateMatrixWorld();
+      const origin = v(0.28, -0.85, 0)
+        .unproject(camera)
+        .sub(camera.position)
+        .normalize()
+        .add(camera.position);
+      const hit = camera.getWorldDirection(v()).multiplyScalar(8).add(camera.position);
+      lake.projectLamp(origin, hit, 0.035);
+      torch.position.copy(origin);
+      torch.target.position.copy(hit);
+      torch.intensity = 1.2;
+    } else {
+      lake.clearLamp();
+      torch.intensity = night ? 3 : 0;
+    }
+    const sample =
+      first && waterMode === 1
+        ? CoveWater.sample(pool - Site.level.origin - camera.position.y, CoveWater.month(true), night)
+        : null;
+    lake.conditions(sample);
+    if (sample) {
+      scene.fog.density = sample.haze;
+      scene.background.copy(lake.uniforms.waterTint.value);
+      scene.fog.color.copy(scene.background);
+    }
     lake.update(time, camera.position.y);
     drive(time);
     scenery.update(time, pool - Site.level.origin);
@@ -488,12 +547,13 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       const angle = geo.north - Math.atan2(facing.x, -facing.z);
       needle.style.transform = 'rotate(' + angle + 'rad)';
     }
-    // Apply the same daylight loss to the complete rendered image, including
-    // custom shaders, animals and particles. Text and controls are separate.
+    // The daylight study can fade all the way to black. In Follow keep
+    // the nearby pair and their torch beams visible in the dark water.
     const depth = pool - Site.level.origin - camera.position.y;
-    const brightness = first && waterMode === 1 && !night ? Site.daylight(depth) : 1;
+    const brightness = sample && !night ? Math.max(following ? 0.68 : 0, Site.daylight(depth)) : 1;
     renderer.domElement.style.filter = brightness < 1 ? 'brightness(' + brightness + ')' : '';
     moonlight(camera, night && camera.position.y > pool - Site.level.origin);
+    crew?.lights(camera, lake, pool - Site.level.origin);
     renderer.render(scene, camera);
     world?.paint();
     crew?.project(camera, renderer.domElement, grid.surface, wreck, night);
@@ -579,6 +639,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       drive(0);
       scenery.update(0, pool - Site.level.origin);
       crew.root.visible = page === 3 && wet;
+      crew.lights(lens, lake, pool - Site.level.origin);
       renderer.render(scene, lens);
       crew.project(lens, canvas, grid.surface, wreck, false);
     }

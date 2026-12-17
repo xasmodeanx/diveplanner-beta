@@ -112,10 +112,12 @@ globalThis.DiveWorld = (() => {
       if (!globalThis.CoveCompass) return set('Explore the cove');
       const p = projection();
       const depth = surface() - p.y;
-      const { label } = CoveCompass.reading(camera.getWorldDirection(forward), north, depth);
-      const [distance, temp] = CoveCompass.labels(depth, metric);
+      const month = CoveWater.month(true);
+      const { label } = CoveCompass.reading(camera.getWorldDirection(forward), north, depth, month);
+      const [distance, temp] = CoveCompass.labels(depth, metric, month);
       set(
-        'View ' +
+        ($('season').value ? CoveWater.sample(depth, month).name + ' · ' : '') +
+          'View ' +
           label +
           (flags.buddies || flags.follow ? '   /   Divers ≈ ' + distance + '   /   ' + temp : ''),
       );

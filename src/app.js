@@ -152,7 +152,7 @@
     const dest = modal('Site info · ' + version);
     show('testing', true);
     if (location.protocol === 'https:' && location.pathname.startsWith('/diveplanner-beta/')) {
-      $('offline-guide').href = 'offline.html?v=6.0';
+      $('offline-guide').href = 'offline.html?v=7.0';
       show('offline-guide', true);
     }
     el('h3', 'At the lake', dest);
@@ -196,7 +196,7 @@
     );
     el(
       'p',
-      'The compass follows your view. In Explore, the depth follows the buddies. In the water it follows you. Temperatures are seasonal estimates for the outing month or the month you open the guide. The ruler measures a straight line across the model.',
+      'The compass follows your view. In Explore, the depth follows the buddies. In the water it follows you. The outing month sets the temperature. Without a date, we use this month. Try a different season in View options or the swim map. Summer cools off below the warm layer. In late fall it can feel the same all the way down. We’re still guessing about winter. Visibility varies on every dive. The ruler measures a straight line across the model.',
       dest,
     );
     el('h3', 'Taking it with you', dest);
@@ -1214,17 +1214,15 @@
     portrait.parentElement.append(document.createTextNode(portrait.alt));
   }
   function preparePortrait() {
-    // The expressions fit only this illustration. A different aspect or a
-    // failed animation decode leaves the normal image and the dialogue intact.
-    if (!portrait.naturalWidth) return missingPortrait();
-    if (portrait.naturalWidth !== 1536 || portrait.naturalHeight !== 1024) return;
-    portrait.decode?.().then(
-      () => portrait.classList.add('decoded'),
-      () => {},
-    );
+    if (!portrait.naturalWidth || !globalThis.CoveCels?.ready) return;
+    CoveCels.logPair($('log-pair'), $('log-wink'));
   }
-  if (portrait.complete) preparePortrait();
-  else {
+  const sheet = $('diver-cels');
+  if (!sheet.complete) sheet.addEventListener('load', preparePortrait, { once: true });
+  if (portrait.complete) {
+    if (portrait.naturalWidth) preparePortrait();
+    else missingPortrait();
+  } else {
     portrait.onload = preparePortrait;
     portrait.onerror = missingPortrait;
   }
@@ -1264,6 +1262,65 @@
   click('adventure-tab', () => startAdventure());
   click('open-world', () => explore(-1));
   click('create-link', compose);
+  // Scene-only preview. Rebuild both controls on an outing change so a
+  // previous guest's selection cannot override the next outing's month.
+  function showWaterLayer() {
+    if (!globalThis.CoveWater) return;
+    const month = CoveWater.month(true),
+      bands = CoveWater.thermoclines(month);
+    const metric = $('display-units').value === 'SI';
+    const depth = (ft) => Math.round(ft * (metric ? 0.3048 : 1));
+    const temp = (ft) => CoveWater.temperature(ft, month, metric) + (metric ? '°C' : '°F');
+    const name = CoveWater.sample(0, month).name;
+    let line;
+    if (bands.length) {
+      const label = bands.length === 1 ? 'Estimated thermocline' : 'Estimated thermoclines';
+      line = [
+        label,
+        ...bands.map(
+          ({ top, bottom }) =>
+            depth(top) +
+            '–' +
+            depth(bottom) +
+            (metric ? ' m' : ' ft') +
+            ' · ' +
+            temp(top) +
+            ' to ' +
+            temp(bottom),
+        ),
+      ].join('\n');
+    } else if (name === 'Late fall') {
+      line = 'About ' + temp(5) + ' all the way down. No distinct thermocline on those dives.';
+    } else if (name === 'Early fall') {
+      line = 'About ' + temp(5) + ' in the shallows. We haven’t pinned down a thermocline.';
+    } else if (name === 'Spring') {
+      line = 'Gradual cooling from ' + temp(5) + ' to ' + temp(55) + '. No clear break.';
+    } else line = 'We don’t have a winter thermocline reading yet.';
+    for (const id of ['layer-band', 'swim-band']) $(id).textContent = line;
+  }
+  function seasonOptions() {
+    if (!globalThis.CoveWater) return;
+    const title = (month) => {
+      const name = CoveWater.sample(0, month).name;
+      return name === 'Winter' ? 'Winter · imagined' : name;
+    };
+    const normal = title(CoveWater.month());
+    for (const id of ['season', 'swim-season']) {
+      const select = $(id);
+      select.replaceChildren(new Option('Auto · ' + normal, ''));
+      for (const month of [4, 7, 10, 11, 1]) {
+        select.add(new Option(title(month - 1), month));
+      }
+      select.value = '';
+      select.onchange = () => {
+        $('season').value = $('swim-season').value = select.value;
+        showWaterLayer();
+        scene?.layers();
+      };
+    }
+    showWaterLayer();
+    scene?.layers();
+  }
   function activeBanner() {
     updateStoryteller();
     const owner = session.active;
@@ -1275,6 +1332,7 @@
     $('adventure-tab').disabled = !canTour || owner?.edition.status === 'Canceled';
     if (night !== DiveGuide.dark(Juniper, owner?.edition)) $('night').click();
     document.body.dataset.month = owner?.edition.date.slice(5, 7) || '';
+    seasonOptions();
     show('standard-plan', !owner);
     show('standard-brief', !owner);
     show('received', !!owner);
@@ -1620,7 +1678,10 @@
     scene?.resetMeasure?.();
     startAdventure(true);
   });
-  $('display-units').onchange = () => scene?.layers();
+  $('display-units').onchange = () => {
+    showWaterLayer();
+    scene?.layers();
+  };
   function freeMap() {
     document.body.classList.add('unlocked');
     show('own', false);
@@ -1788,6 +1849,9 @@
   click('night', () => {
     night = !night;
     document.body.classList.toggle('moonlit', night);
+    for (const art of all('.panorama, #fallback img')) {
+      art.src = art.src.split('#')[0] + (night ? '#moon' : '');
+    }
     scene?.lighting(night);
     $('night').setAttribute('aria-pressed', night);
     icon($('night'), night ? 'Sun' : 'Moon');
@@ -1932,7 +1996,7 @@
   // a device cannot start WebGL. Offline editions already bundle these.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=6.0');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=7.0');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(
@@ -1981,6 +2045,7 @@
       scene = createScene($('map'), pins, flags, pause, unavailable, reduced.matches, () => {
         if (scene) updateStoryteller();
       });
+      seasonOptions();
       if (typeof createJourney === 'function' && typeof visitShots === 'function')
         journey = createJourney($, scene, pause, reduced);
       if (pool.valueAsNumber !== Site.level.reference) scene.level(pool.valueAsNumber);

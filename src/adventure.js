@@ -57,15 +57,7 @@ const CoveStory = [
     'dive',
     'You hold a flashlight in your black glove and follow Wink’s red fins.',
   ],
-  [
-    'check',
-    5,
-    'Wink',
-    'All good?',
-    'I’m OK',
-    null,
-    'Wink gives you the OK sign. Bubbles waits beside him.',
-  ],
+  ['check', 5, 'Wink', 'All good?', 'I’m OK', null, 'Wink gives you the OK sign. Bubbles waits beside him.'],
   [
     'okay',
     5,
@@ -130,6 +122,15 @@ const CoveStory = [
     'The catfish turns away.',
   ],
   [
+    'pass',
+    5,
+    'Wink',
+    'See where the rock drops away?',
+    'Follow the wall',
+    null,
+    'You pass a dark curve tucked against the rock on your left.',
+  ],
+  [
     'dim',
     5,
     'Bubbles',
@@ -147,7 +148,15 @@ const CoveStory = [
     null,
     'A curved shape breaks the outline of the rocks.',
   ],
-  ['tire', 4, 'Bubbles', 'Is that a tire?', 'Follow the axle', null, 'You point at the wheel.'],
+  [
+    'tire',
+    4,
+    'Bubbles',
+    'Is that a tire?',
+    'Follow the axle',
+    null,
+    'You point at the wheel. Bubbles looks over.',
+  ],
   ['axle', 4, 'Bubbles', 'Wait a minute. That’s a whole truck!', 'Next', 'fanfare', 'Four wheels face up.'],
   ['joke', 4, 'Wink', 'Now THAT’S a parking job.', 'Take a closer look', null, 'The wheels are facing up.'],
   [
@@ -168,6 +177,17 @@ const CoveStory = [
     null,
     'The light picks out the cab beneath the trailer.',
   ],
+  ['sweep', 5, '', 'A second light crosses yours and circles twice on the wall.', 'Turn around'],
+  [
+    'loose',
+    5,
+    'Bubbles',
+    'How did I swim right past that?!',
+    'Next',
+    null,
+    'You and Bubbles dip back down. Wink shines his light on a loose tire leaning against the rock.',
+  ],
+  ['buddy', 5, 'Wink', 'Good thing you brought a buddy!', 'Look down the slope'],
   [
     'return',
     3,
@@ -269,6 +289,7 @@ const divePhase = {
   shadow: 'Bottom',
   fish: 'Bottom',
   away: 'Bottom',
+  pass: 'Bottom',
   dim: 'Bottom',
   beam: 'Bottom',
   tire: 'Bottom',
@@ -276,6 +297,9 @@ const divePhase = {
   joke: 'The truck',
   trailer: 'The truck',
   circle: 'The turn',
+  sweep: 'Return',
+  loose: 'Return',
+  buddy: 'Return',
   return: 'Return',
   friend: 'Return',
   rise: 'Ascent',
@@ -298,6 +322,7 @@ function createAdventure($, reduced, onLeave) {
     rise: 'The shoreline is getting closer.',
     dim: 'The light fades with depth.',
     beam: 'Something catches the edge of your light.',
+    loose: 'Back down the slope, a loose tire leans against the rock.',
     tire: 'A tire rests on the slope.',
     axle: 'An upside-down pickup comes into view.',
     oct: 'Back in the inlet.',
@@ -316,6 +341,7 @@ function createAdventure($, reduced, onLeave) {
     'joke',
     'rise',
     'punch',
+    'buddy',
   ]);
   let driver,
     scene,
@@ -324,6 +350,11 @@ function createAdventure($, reduced, onLeave) {
     plain = false,
     saved = null;
   const canceled = () => !dialog.open;
+  function dialogue() {
+    const [key, , speaker, line, , , alt] = CoveStory[index];
+    const moon = key === 'sun' && document.body.classList.contains('moonlit');
+    return { key, speaker, line: moon ? 'I can see moonlight again!' : line, alt, moon };
+  }
   function advance(n, restore) {
     if (n < 0) return;
     if (n === CoveStory.length) return exit(true);
@@ -332,17 +363,24 @@ function createAdventure($, reduced, onLeave) {
       while (guideOnly.has(CoveStory[n][0])) n += step;
     }
     index = n;
-    const [key, , speaker, line, action, sfx, alt] = CoveStory[index];
+    const { key, speaker, line, alt, moon } = dialogue();
+    const [, , , , action, sfx] = CoveStory[index];
     const voice = plain ? '' : speaker;
     $('talker').textContent = voice;
     $('dive-phase').textContent = divePhase[key];
     $('face').hidden = !voice || !globalThis.CoveCels?.portrait($('face'), voice === 'Wink', key);
     // Let the guest see the wreck in silence. Keep the description for audio
     // and reading. Let Bubbles make the discovery before the fish is named.
+    // The second lamp stops moving. Its unspeaking caption must still
+    // explain the turn after resume or a change to reduced motion.
     $('lines').classList.toggle('quiet', !!driver && key === 'circle');
     const describe = !driver || !globalThis.CoveCels?.ready;
     const spoken = describe && alt ? (key === 'fish' ? line + ' ' + alt : alt + ' ' + line) : line;
-    $('speech').textContent = plain ? neutral[key] || alt || line : spoken;
+    $('speech').textContent = plain
+      ? moon
+        ? 'Moonlight ripples overhead.'
+        : neutral[key] || alt || line
+      : spoken;
     $('visual-cue').textContent = !describe && alt && !plain ? alt : '';
     const next =
       (reduced.matches || !driver) && key === 'fish'
@@ -350,7 +388,8 @@ function createAdventure($, reduced, onLeave) {
         : (reduced.matches || !driver) && key === 'trailer'
           ? 'Another angle'
           : action;
-    $('advance').textContent = (plain && index < CoveStory.length - 1 ? 'Next' : next) + ' ›';
+    $('advance').textContent =
+      (plain && key !== 'sweep' && index < CoveStory.length - 1 ? 'Next' : next) + ' ›';
     $('prev-beat').disabled = !index;
     if (!index && document.activeElement === $('prev-beat')) $('advance').focus();
     driver?.go(key, restore);
@@ -359,7 +398,7 @@ function createAdventure($, reduced, onLeave) {
   // A late sheet should refresh this line without replaying sound or resetting the camera.
   $('diver-cels').addEventListener('load', () => {
     if (!dialog.open || free || plain || !driver || !globalThis.CoveCels?.ready) return;
-    const [key, , speaker, line, , , alt] = CoveStory[index];
+    const { key, speaker, line, alt } = dialogue();
     $('face').hidden = !speaker || !CoveCels.portrait($('face'), speaker === 'Wink', key);
     $('speech').textContent = line;
     $('visual-cue').textContent = alt || '';

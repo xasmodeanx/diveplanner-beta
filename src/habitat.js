@@ -1,5 +1,5 @@
-// Close-up models share the terrain's local feet. Only the guest story stages
-// loose finds. The free camera and map keep the actual surveyed ground.
+// Close-up models share the terrain's local feet. Loose finds rest on
+// the rendered surface and leave survey elevations unchanged.
 globalThis.createHabitat = function createHabitat(T, scene, animals, grid) {
   const v = (...a) => new T.Vector3(...a),
     color = (n) => new T.Color(n);
@@ -131,6 +131,76 @@ globalThis.createHabitat = function createHabitat(T, scene, animals, grid) {
     );
     parent.add(mesh);
   }
+  // JB-L2. A loose casing on the way home, separate from the pickup's wheels.
+  // Cross-section in radial/axial feet. The axle points out from the wall.
+  const rubber = batch(root, matte);
+  const section = [
+    [0.76, -0.28],
+    [0.73, -0.33],
+    [0.76, -0.38],
+    [0.88, -0.41],
+    [1.09, -0.43],
+    [1.27, -0.38],
+    [1.33, -0.32],
+    [1.34, 0.32],
+    [1.27, 0.38],
+    [1.09, 0.43],
+    [0.88, 0.41],
+    [0.76, 0.38],
+    [0.73, 0.33],
+    [0.76, 0.28],
+    [1.12, 0.3],
+    [1.21, 0.23],
+    [1.21, -0.23],
+    [1.12, -0.3],
+    [0.76, -0.28],
+  ];
+  rubber.add(
+    new T.LatheGeometry(
+      section.map(([r, y]) => new T.Vector2(r, y)),
+      64,
+    ),
+    (x, y, z) =>
+      color(Math.abs(y) < 0.31 ? 0x151b18 : 0x2d322d).lerp(
+        color(0x645b43),
+        Math.max(0, z - 0.65) * (0.62 + 0.31 * sin(21 * x)),
+      ),
+    0,
+    0,
+    0,
+    PI / 2,
+  );
+  for (const s of [-1, 1]) {
+    rubber.ring(0x49473b, 0, 0, s * 0.397, 0.84, 0.021);
+    rubber.ring(0x222827, 0, 0, s * 0.414, 1.15, 0.016);
+  }
+  for (let k = 0; k < 44; k++) {
+    for (let lane = -1; lane <= 1; lane++) {
+      const a = (tau * (k + (lane ? 0.32 : 0))) / 44;
+      rubber.add(
+        new T.BoxGeometry(0.15, 0.093, 0.218),
+        k % 5 ? 0x353b37 : 0x47493c,
+        -sin(a) * 1.36,
+        cos(a) * 1.36,
+        lane * 0.232,
+        0,
+        lane * 0.24,
+        a,
+      );
+    }
+  }
+  const casing = rubber.finishMesh('Loose tire');
+  casing.rotation.x = (-25 * PI) / 180; // 65 degrees above horizontal
+  casing.position.set(-45, 0, 22.2);
+  const tread = casing.geometry.attributes.position;
+  const vertex = new T.Vector3();
+  let contact = -Infinity;
+  for (let i = 0; i < tread.count; i++) {
+    vertex.fromBufferAttribute(tread, i).applyEuler(casing.rotation).add(casing.position);
+    contact = Math.max(contact, ground(vertex.x, vertex.z) - vertex.y);
+  }
+  casing.position.y = contact - 0.085;
+  shade(root, casing.position.x, casing.position.z, 1.67, 1.39);
   const fish = group(animals);
   fish.name = 'Catfish';
   fish.scale.setScalar(0.64);
@@ -414,6 +484,17 @@ globalThis.createHabitat = function createHabitat(T, scene, animals, grid) {
       i,
     );
   }
+  const { x: tx, z: tz } = casing.position;
+  for (const [dx, dz, r] of [
+    [-1.66, 0.3, 0.75],
+    [0.48, -1.37, 0.72],
+    [1.42, 0.4, 0.51],
+    [-0.93, 0.8, 0.37],
+    [0.61, 0.9, 0.28],
+    [1.6, -1.3, 1.24],
+    [-2.29, -1.2, 1.23],
+  ])
+    stone(tx + dx, tz + dz, r, r * 1.16, r * 0.85, dx);
   const rockFinish = matte.clone();
   rockFinish.onBeforeCompile = (shader) => {
     shader.vertexShader =

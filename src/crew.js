@@ -1,132 +1,54 @@
-// The two original divers share one opaque log illustration. Clip in the
-// picture's own 1536 x 1024 coordinates, including the negative spaces.
-// Nothing here redraws their faces. Fins pivot under the original boots.
-globalThis.createSwimPair = function createSwimPair(T, image) {
-  const art = [
-    {
-      name: 'Bubbles',
-      center: [423, 488],
-      size: [620, 760],
-      body: `M291 617 Q305 608 317 606 Q328 581 350 579 L365 546 Q344 541 361 498
-      Q298 500 301 466 L297 453 310 365 312 337 Q330 311 354 308 L357 293
-      Q331 305 331 283 Q333 260 361 273 Q381 241 398 280 L415 284 425 307
-      417 285 411 264 412 231 Q426 149 504 149 Q590 149 601 220
-      Q646 265 596 306 Q599 345 575 353 L616 387 627 370 609 349 615 332
-      633 309 650 310 648 287 Q656 269 668 284 L670 294 Q686 275 689 310
-      Q711 302 699 328 L675 378 664 407 Q657 452 622 452 L583 441 591 471
-      587 494 600 508 597 548 585 559 563 557 556 609 Q551 647 482 669
-      L462 687 Q433 699 425 667 L448 638 Q454 607 476 602 L471 557
-      Q421 630 354 654 L322 666 Q296 656 291 617Z
-      M631 332L640 324 650 334 646 345 635 347 627 340Z
-      M599 232 Q622 259 592 293 Q601 253 599 232Z`,
-      fins: [
-        [
-          310,
-          657,
-          'M303 611 Q266 609 248 648 L179 694 143 742 147 755 169 769 180 789 212 796 232 810 249 810 278 765 297 707 335 658 313 650Z',
-        ],
-        [
-          443,
-          676,
-          'M441 635 Q409 635 387 680 L322 744 309 774 312 784 334 794 342 810 372 818 398 830 412 824 432 780 451 705 474 673 444 657Z',
-        ],
-      ],
-      air: [624, 196],
-    },
-    {
-      name: 'Wink',
-      center: [1039, 500],
-      size: [840, 920],
-      body: `M772 120 Q791 130 835 117 L826 99 850 111 886 112 874 104 925 118 916 103
-      935 129 951 126 941 136 Q972 143 974 190 L985 213 1018 194 1042 191
-      Q1053 156 1077 184 Q1092 160 1107 183 L1105 196 1090 212 1096 218
-      Q1146 214 1163 254 L1176 277 1226 394 1233 421 Q1213 468 1164 469
-      L1153 470 1206 543 Q1237 552 1244 590 L1255 616 1246 641 1227 651
-      1198 647 1171 627 Q1112 605 1059 549 L1019 557 962 604 992 624
-      1011 628 1022 656 1006 692 965 684 Q847 666 847 628 Q845 580 886 532
-      L869 517 865 482 885 454 878 430 840 468 Q829 505 791 529 L770 552
-      765 588 764 607 748 620 729 619 705 629 684 659 Q660 669 663 649
-      L676 612 666 596 668 575 707 529 722 506 739 473 774 429 803 365
-      Q756 384 741 355 Q728 328 797 288 Q751 272 774 220 L794 207
-      795 176 774 210 775 183 757 207 756 191 769 164 746 146 793 152Z
-      M759 347 Q763 330 804 306 L816 316 811 333 777 354 758 353Z
-      M990 214 L1007 207 1005 216 988 226Z`,
-      fins: [
-        [
-          1004,
-          675,
-          'M974 678 L995 737 1021 853 1055 915 1070 917 1088 898 1114 892 1136 866 1163 852 1157 821 1072 695 1054 652 1032 633 1006 631Z',
-        ],
-        [
-          1230,
-          629,
-          'M1192 633 L1225 710 1259 802 1298 868 1314 864 1340 846 1362 843 1385 817 1412 797 Q1406 758 1360 707 L1294 642 1264 596 1240 590Z',
-        ],
-      ],
-      air: [996, 167],
-    },
-  ];
+// JB-L3. The side view shares the story's gloved lamps. From behind,
+// the arms are beyond the shoulders and only the outgoing beams show.
+globalThis.createSwimPair = function createSwimPair(T, cels) {
+  const art = ['Bubbles', 'Wink'];
   const root = new T.Group();
-  const divers = art.map((a, i) => {
+  const divers = art.map((a) => {
     const sprite = new T.Sprite(new T.SpriteMaterial({ alphaTest: 0.5, transparent: false }));
-    sprite.name = a.name;
-    sprite.scale.set(i ? 2.92 : 2.49, i ? 3.2 : 3.05, 1);
+    sprite.name = a;
     root.add(sprite);
     return sprite;
   });
   const [bubbles, wink] = divers;
   // Local file URLs may be drawable but barred from texture upload. In that
-  // case keep the same two clipped cels as a projected canvas layer.
+  // case keep the same two cels as a projected canvas layer.
   let overlay;
-  const paints = art.map((a, i) => {
-    if (!image) return null;
+  const paints = divers.map((sprite, i) => {
+    if (!cels) return null;
+    const wink = !!i;
     const canvas = document.createElement('canvas');
-    canvas.width = a.size[0] / 2;
-    canvas.height = a.size[1] / 2;
     const ctx = canvas.getContext('2d');
-    const body = new Path2D(a.body);
-    const fins = a.fins.map(([x, y, d]) => [x, y, new Path2D(d)]);
-    function clip(path) {
-      ctx.save();
-      ctx.clip(path, 'evenodd');
-      ctx.drawImage(image, 0, 0);
-      ctx.restore();
-    }
-    const sprite = divers[i];
-    const texture = new T.CanvasTexture(canvas);
-    texture.generateMipmaps = false;
-    texture.minFilter = texture.magFilter = T.LinearFilter;
-    sprite.material.map = texture;
-    ctx.scale(0.5, 0.5);
-    ctx.translate(canvas.width - a.center[0], canvas.height - a.center[1]);
-    function draw(kick, rise) {
-      ctx.clearRect(-200, -200, 2000, 1600);
-      fins.forEach(([x, y, path], j) => {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate((j ? 1 : -1) * kick);
-        ctx.translate(-x, -y);
-        clip(path);
-        ctx.restore();
-      });
-      clip(body);
-      // Lift a bubble from the same plate, outside each face.
-      for (let j = 0; j < 3; j++) {
-        const phase = (rise + j / 3) % 1,
-          r = 9 + phase * 12;
-        const x = a.air[0] + Math.sin(phase * 8) * 12,
-          y = a.air[1] - phase * 93;
-        ctx.save();
-        ctx.globalAlpha = Math.min(1, phase * 10, (1 - phase) * 6);
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, 2 * Math.PI);
-        ctx.clip();
-        ctx.drawImage(image, 603, 138, 37, 37, x - r, y - r, r * 2, r * 2);
-        ctx.restore();
+    let last;
+    function draw(kick, rear) {
+      const frame = rear ? kick : -1;
+      if (last === frame) return;
+      last = frame;
+      const width = rear ? 128 : 256,
+        height = rear ? 172 : 152;
+      if (canvas.width !== width) {
+        canvas.width = width;
+        canvas.height = height;
+        ctx.imageSmoothingEnabled = false;
+        sprite.material.map?.dispose();
+        const texture = new T.CanvasTexture(canvas);
+        texture.generateMipmaps = false;
+        texture.minFilter = texture.magFilter = T.NearestFilter;
+        sprite.material.map = texture;
       }
-      texture.needsUpdate = true;
+      ctx.clearRect(0, 0, width, height);
+      let x, y;
+      if (rear) {
+        cels.frame(ctx, cels.swim(wink, kick), 64, 0, height);
+        x = wink ? 88 : 40;
+        y = 42;
+      } else {
+        const cell = cels.pose(wink ? 'winkWait' : 'bubblesWait');
+        [x, y] = cels.litProfile(ctx, wink, cell, 128, 0, height, 0.38);
+      }
+      sprite.userData.lamp = [x / width - 0.5, 0.5 - y / height, rear];
+      sprite.material.map.needsUpdate = true;
     }
-    draw(0, 0);
+    draw(0, false);
     try {
       ctx.getImageData(0, 0, 1, 1);
     } catch {
@@ -139,15 +61,17 @@ globalThis.createSwimPair = function createSwimPair(T, image) {
     }
     return draw;
   });
-  function place(t, point, forward, diverView) {
+  function place(t, point, forward, diverView, rear = false) {
     root.position.copy(point);
     root.rotation.y = Math.atan2(forward.x, forward.z);
     divers.forEach((sprite, i) => {
-      const kick = 0.095 * Math.sin(t * 2 * Math.PI * (i ? 29 : 32) + (i ? 1.4 : 0));
-      const rise = (t * (i ? 14 : 12) + (i ? 0.26 : 0.06)) % 1;
+      const phase = t * (i ? 29 : 32) + (i ? 0.375 : 0);
+      const kick = Math.floor(phase * 8) % 8;
       sprite.userData.kick = kick;
       sprite.position.y = 0.12 * Math.sin(t * 2 * Math.PI * (i ? 13 : 11));
-      paints[i]?.(kick, rise);
+      if (rear) sprite.scale.set((3.2 * 128) / 172, 3.2, 1);
+      else sprite.scale.set(3.6, (3.6 * 152) / 256, 1);
+      paints[i]?.(kick, rear);
     });
     bubbles.position.x = -1.4;
     wink.position.x = diverView ? -3.1 : 1.4;
@@ -158,12 +82,25 @@ globalThis.createSwimPair = function createSwimPair(T, image) {
     return new T.Vector3(0.42, lift, -5.6).applyQuaternion(root.quaternion).add(root.position);
   }
   function portrait(face, right) {
-    const c = face.getContext('2d');
-    if (!c) return;
-    if (globalThis.CoveCels?.portrait(face, right)) return;
-    const cel = divers[Number(right)].material.map.image;
-    c.clearRect(0, 0, face.width, face.height);
-    c.drawImage(cel, 0, 0, face.width, face.height);
+    cels?.portrait(face, right);
+  }
+  function lights(camera, lake, water) {
+    lake.clearGuides();
+    if (!root.visible) return;
+    camera.updateMatrixWorld();
+    divers.forEach((sprite, i) => {
+      if (!sprite.visible || !sprite.userData.lamp) return;
+      const [u, v, rear] = sprite.userData.lamp;
+      const origin = sprite.getWorldPosition(new T.Vector3());
+      if (origin.y >= water) return;
+      const local = (x, y, z) => new T.Vector3(x, y, z).applyQuaternion(camera.quaternion);
+      origin.add(local(u * sprite.scale.x, v * sprite.scale.y, 0));
+      lake.guideLamp(
+        !!i,
+        origin,
+        origin.clone().add(rear ? local(i ? 4 : -4, 1.4, -4) : local(i ? -3 : 3, -1.2, -3)),
+      );
+    });
   }
   function project(camera, canvas, terrain, wreck, night) {
     if (!overlay) return;
@@ -208,5 +145,5 @@ globalThis.createSwimPair = function createSwimPair(T, image) {
       );
     }
   }
-  return { root, bubbles, wink, place, lens, portrait, overlay, project };
+  return { root, bubbles, wink, place, lens, portrait, overlay, lights, project };
 };

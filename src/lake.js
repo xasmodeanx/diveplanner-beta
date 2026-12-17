@@ -8,6 +8,8 @@ uniform float night;
 uniform vec3 beam,emitter;
 uniform float aperture;
 uniform float elapsed;
+uniform vec3 buddyHit,waterTint;
+uniform float buddyOn,haze,sky;
 uniform sampler2D grain;
 // A refracted light pattern shared by the bottom and the wreck. Its
 // strength is artistic and independent of the profile and human visibility.
@@ -28,11 +30,15 @@ vec3 illuminate(vec3 color,vec3 point){
     float d=dot(delta,beam);
     float r=length(delta-d*beam);
     float reach=max(0.,d);
-    float hot=1.-smoothstep(.045*reach,aperture+.155*reach,r);
+    // Focused core, approximately 3 degrees across, with a softer spill.
+    float hot=1.-smoothstep(.018*reach,aperture+.032*reach,r);
     float spill=1.-smoothstep(.1*reach,aperture+.53*reach,r);
     float power=step(0.,d)*exp(-max(d-4.,0.)*.045);
     vec3 dark=color*vec3(.13,.25,.35)+vec3(.004,.022,.033);
-    return dark+power*(color*vec3(1.02,1.,.92)+.045)*(.98*hot+1.20*spill);
+    vec3 base=dark*sky+power*(color*vec3(1.02,1.,.92)+.045)*(1.1*hot+1.20*spill);
+    float spot=length(point-buddyHit);
+    return base+buddyOn*vec3(.72,.98,1.)*
+      (1.2*(1.-smoothstep(.10,.24,spot))+.34*(1.-smoothstep(.15,.63,spot)));
   }
   vec3 ray=point-cameraPosition;
   float spot=smoothstep(.88,.992,dot(normalize(ray),beam));
@@ -64,6 +70,11 @@ vec3 illuminate(vec3 color,vec3 point){
     contours: { value: 0 },
     fade: { value: 0 },
     night: { value: 0 },
+    buddyOn: { value: 0 },
+    buddyHit: { value: new T.Vector3() },
+    sky: { value: 1 },
+    haze: { value: 0 },
+    waterTint: { value: new T.Color() },
     beam: { value: new T.Vector3() },
     emitter: { value: new T.Vector3() },
     aperture: { value: 0 },
@@ -183,6 +194,12 @@ void main(){
   if(vista>.5 && fade>.99 && dist<12.){
     float silt=noise2(pos.xz*.71);
     float grit=noise2(pos.xz*1.72);
+    // The same shale beds continue below the waterline.
+    float face=smoothstep(.12,.31,1.-normal.y)*smoothstep(.4,.95,natural);
+    float line=pos.y+.12*pos.x+.064*sin(pos.z*4.)+.016*sin(pos.x*21.);
+    vec3 slate=mix(vec3(.105,.135,.102),vec3(.43,.395,.28),
+       (.2+.47*shale+.28*silt)*(.71+.29*smoothstep(.1,.24,fract(line*2.6))));
+    color=mix(color,slate,face*.84);
     color*=.75+.33*silt+.19*grit;
     color+=vec3(.082,.068,.042)*smoothstep(.85,.99,grit);
   }
@@ -195,6 +212,10 @@ void main(){
     float blend=1.-smoothstep(0.,32.,min(edge.x,edge.y));
     lit=mix(lit,mix(farColor,vec3(.016,.078,.149),night),blend);
     if(vista>.5)lit=mix(lit,vec3(.094,.267,.22),smoothstep(35.,70.,dist));
+  }
+  if(haze>0.){
+    float veil=smoothstep(1.3,2.55,dist*haze);
+    lit=mix(lit*mix(vec3(1.),.7+waterTint,clamp(dist*.09,0.,.54)),waterTint,veil);
   }
   gl_FragColor=vec4(lit,1.);
 }`;
@@ -333,7 +354,7 @@ void main(){
       transparent: true,
       depthWrite: false,
       vertexShader: `
-      uniform float elapsed,water,night;
+      uniform float elapsed,water,night,haze;
       uniform vec3 beam,emitter;
       uniform float aperture;
       varying float alpha;
@@ -348,6 +369,7 @@ void main(){
           :smoothstep(.88,.99,dot(beam,normalize(delta)));
         alpha=(1.-smoothstep(9.,23.,range))*smoothstep(.8,3.,range)
           *smoothstep(.0,.6,water-world.y)*mix(.52,.06+shaft*.94,night);
+        alpha*=clamp(haze*8.,.5,1.7);
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
         gl_PointSize=clamp((22.+position.z*.45)/max(range,1.),1.3,6.);
       }`,
@@ -437,7 +459,7 @@ void main(){
       varying float range;
       void main(){
         float r2=dot(disk,disk);
-        float core=exp(-5.*r2)+.35*(1.-smoothstep(.18,1.,r2));
+        float core=1.55*exp(-42.*r2)+.44*(1.-smoothstep(.08,1.,r2));
         float scatter=.076*exp(-range*.44)*mix(.54,1.,natural);
         gl_FragColor=vec4(.81,.96,1.,scatter*core);
       }`,
@@ -447,6 +469,58 @@ void main(){
   shaft.frustumCulled = false;
   shaft.visible = false;
   scene.add(shaft);
+  const buddy = new T.Mesh(
+    slices,
+    new T.ShaderMaterial({
+      vertexShader: shaft.material.vertexShader,
+      fragmentShader: shaft.material.fragmentShader,
+      uniforms: { aperture: { value: 0.11 }, natural: { value: 1 } },
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      blending: T.AdditiveBlending,
+    }),
+  );
+  buddy.name = 'Buddy light';
+  buddy.frustumCulled = buddy.visible = false;
+  scene.add(buddy);
+  const steady = [false, true].map((wink) => {
+    const cone = buddy.clone();
+    cone.name = wink ? 'Wink torch' : 'Bubbles torch';
+    scene.add(cone);
+    return cone;
+  });
+  // World positions in feet. Reuse the depth-tested cone geometry, with
+  // denser slices for the two lights crossing the view sideways.
+  function guideLamp(wink, source, target) {
+    const cone = steady[Number(wink)];
+    cone.visible = true;
+    cone.position.copy(source);
+    cone.scale.set(0.46, 0.46, 0.48);
+    cone.lookAt(target);
+  }
+  function clearGuides() {
+    for (const cone of steady) cone.visible = false;
+  }
+  function buddyLamp(source, hit) {
+    buddy.visible = true;
+    buddy.position.copy(source);
+    buddy.lookAt(hit);
+    buddy.scale.set(0.34, 0.34, 1);
+
+    uniforms.buddyOn.value = 1;
+    uniforms.buddyHit.value.copy(hit);
+  }
+  const deepSummer = new T.Color(0x174753);
+  function conditions(sample) {
+    uniforms.sky.value = sample?.light ?? 1;
+    uniforms.haze.value = sample?.haze ?? 0;
+    if (sample)
+      uniforms.waterTint.value
+        .setHex(sample.color)
+        .lerp(deepSummer, sample.layer)
+        .multiplyScalar(0.22 + 0.78 * sample.light);
+  }
   function projectLamp(source, target, radius) {
     shaft.visible = true;
     shaft.position.copy(source);
@@ -456,7 +530,10 @@ void main(){
     uniforms.aperture.value = radius;
   }
   function light(mode, night, first, close, vista = false) {
-    shaft.visible = false;
+    clearGuides();
+    shaft.visible = buddy.visible = false;
+    uniforms.buddyOn.value = 0;
+    conditions(null);
     uniforms.aperture.value = 0;
     uniforms.vista.value = Number(vista);
     // The larger reflection plane is decorative and only for the story.
@@ -469,5 +546,21 @@ void main(){
     uniforms.fade.value = first ? 1 : close ? 0.7 : 0;
   }
   pool(level);
-  return { uniforms, lamp, pool, light, projectLamp, update, reconstruction };
+  return {
+    uniforms,
+    lamp,
+    pool,
+    light,
+    conditions,
+    projectLamp,
+    clearLamp() {
+      shaft.visible = false;
+      uniforms.aperture.value = 0;
+    },
+    buddyLamp,
+    guideLamp,
+    clearGuides,
+    update,
+    reconstruction,
+  };
 };

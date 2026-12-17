@@ -555,6 +555,9 @@ dialog::backdrop {
   background: #082f37a3;
   backdrop-filter: blur(4px);
 }
+.moonlit .panorama {
+  object-position: center 29%;
+}
 .panorama {
   display: block;
   width: 100%;
@@ -1019,6 +1022,18 @@ body:not(.interactive) aside {
   max-height: min(50dvh, calc(100cqh - 1.6rem));
   overscroll-behavior: contain;
 }
+.season select {
+  display: block;
+  width: 100%;
+  margin: .3rem 0 .8rem;
+}
+.water-layer {
+  white-space: pre-line;
+  margin: -.35rem 0 .9rem;
+  padding-left: .65rem;
+  border-left: 3px solid var(--sea);
+  line-height: 1.45;
+}
 .pool-control {
   border-bottom: 1px solid var(--line);
   padding-bottom: 0.75rem;
@@ -1374,7 +1389,7 @@ body:not(.interactive) aside {
   height: 86px;
   flex: none;
   margin-left: -0.55rem;
-  background: url('assets/bubbles.webp?v=6.0') no-repeat calc(200% / 3) 0 / 400% 100%;
+  background: url('assets/bubbles.webp?v=7.0') no-repeat calc(200% / 3) 0 / 400% 100%;
   image-rendering: pixelated;
 }
 .guide-tools {
@@ -1479,101 +1494,46 @@ body:not(.interactive) aside {
 .buddy-portrait {
   position: relative;
 }
-/* A failed, pending or unstyled image must never leave a pair of floating eyes. */
+#log-pair,
+#log-wink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+#log-wink {
+  opacity: 0;
+}
 @media (prefers-reduced-motion: no-preference) {
-  #buddies.decoded:not([hidden]) + .expressions {
-    display: block;
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-  }
-  .offer .wink-eye {
+  .offer #log-wink {
     animation: offer 2.4s step-end;
   }
-  .offer .wink-glint {
-    animation: twinkle 2.4s step-end;
-  }
-  .wink-glint,
-  .bubbles-laugh,
-  .exhale {
-    opacity: 0;
-  }
-  #memory:has(#punchline[open]) .wink-eye {
-    animation: knowing 1.8s step-end both;
-  }
-  #memory:has(#punchline[open]) .wink-glint {
-    animation: glint 1.8s step-end;
-  }
-  #memory:has(#punchline[open]) .bubbles-laugh {
+  #memory:has(#punchline[open]) #log-wink {
     animation: laugh 1.8s step-end;
-  }
-  #memory:has(#punchline[open]) .exhale {
-    animation: exhale 0.95s steps(14) 0.72s;
   }
 }
 @keyframes offer {
-  0%,
-  76% {
-    opacity: 1;
-  }
   55% {
-    opacity: 0;
-  }
-}
-@keyframes twinkle {
-  0%,
-  73% {
-    opacity: 0;
-  }
-  57% {
     opacity: 1;
+    clip-path: inset(0 0 0 50%);
   }
-}
-@keyframes knowing {
-  0% {
-    opacity: 1;
-  }
-  16%,
-  100% {
+  76% {
     opacity: 0;
-  }
-}
-@keyframes glint {
-  0%,
-  41% {
-    opacity: 0;
-  }
-  18% {
-    opacity: 1;
   }
 }
 @keyframes laugh {
-  0%,
-  77% {
-    opacity: 0;
+  16% {
+    opacity: 1;
+    clip-path: inset(0 0 0 50%);
   }
   40% {
     opacity: 1;
+    clip-path: none;
   }
-}
-@keyframes exhale {
-  0% {
+  77% {
     opacity: 0;
-    transform: translate(0, 0);
-  }
-  15% {
-    opacity: 1;
-    transform: translate(15px, -26px);
-  }
-  60% {
-    opacity: 1;
-    transform: translate(61px, -161px);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(78px, -298px);
   }
 }
 #crew-view {
