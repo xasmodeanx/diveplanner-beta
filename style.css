@@ -1250,12 +1250,6 @@ body:not(.interactive) aside {
 #modal-status {
   white-space: pre-line;
 }
-#backups {
-  margin-top: 1rem;
-}
-#restore {
-  max-width: 100%;
-}
 
 #books {
   margin-top: 0.35rem;
@@ -1389,7 +1383,7 @@ body:not(.interactive) aside {
   height: 86px;
   flex: none;
   margin-left: -0.55rem;
-  background: url('assets/bubbles.webp?v=7.0') no-repeat calc(200% / 3) 0 / 400% 100%;
+  background: url('assets/bubbles.webp?v=7.1') no-repeat calc(200% / 3) 0 / 400% 100%;
   image-rendering: pixelated;
 }
 .guide-tools {
@@ -1737,10 +1731,6 @@ body:not(.interactive) aside {
   padding-left: 0.7rem;
   font-size: 0.94rem;
   line-height: 1.35;
-}
-#offline-guide:not([hidden]) {
-  display: inline-block;
-  padding-block: 0.8rem;
 }
 
 /* The map and its next action share the first phone screen. */

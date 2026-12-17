@@ -3,7 +3,6 @@
   'use strict';
   if (
     typeof createOutingSession === 'undefined' ||
-    typeof Worksheet === 'undefined' ||
     typeof shapes === 'undefined' ||
     typeof Outing === 'undefined' ||
     typeof Juniper === 'undefined' ||
@@ -81,9 +80,7 @@
   let system = standard.system,
     profile = structuredClone(standard.profile),
     selected = -1;
-  let draftRevision = 0;
   function changed() {
-    draftRevision++;
     dirty = true;
   }
   window.addEventListener('beforeunload', (event) => {
@@ -101,7 +98,6 @@
     window.scrollTo(0, 0);
   }
   function mode(tab) {
-    draftRevision++;
     if (document.body.classList.contains('full')) expand(false);
     scene?.resetMeasure?.();
     document.body.classList.remove('reading');
@@ -131,7 +127,6 @@
   };
   const version = $('edition-label').textContent;
   function modal(title) {
-    show('testing', false);
     pause();
     const box = $('modal');
     $('title').textContent = title;
@@ -150,11 +145,6 @@
   click('close', () => $('modal').close());
   function help() {
     const dest = modal('Site info · ' + version);
-    show('testing', true);
-    if (location.protocol === 'https:' && location.pathname.startsWith('/diveplanner-beta/')) {
-      $('offline-guide').href = 'offline.html?v=7.0';
-      show('offline-guide', true);
-    }
     el('h3', 'At the lake', dest);
     el(
       'p',
@@ -199,10 +189,10 @@
       'The compass follows your view. In Explore, the depth follows the buddies. In the water it follows you. The outing month sets the temperature. Without a date, we use this month. Try a different season in View options or the swim map. Summer cools off below the warm layer. In late fall it can feel the same all the way down. We’re still guessing about winter. Visibility varies on every dive. The ruler measures a straight line across the model.',
       dest,
     );
-    el('h3', 'Taking it with you', dest);
+    el('h3', 'Before you leave', dest);
     el(
       'p',
-      'Open your guide’s latest link while you have service. Keep the tab open at the lake. The offline guide shows the site without your outing details.',
+      'Open your guide’s latest link while you have service. Keep the tab open at the lake.',
       dest,
     );
   }
@@ -489,7 +479,6 @@
       : group
         ? 'Bring your questions to your guide. The cards below are for the person leading the briefing.'
         : 'Practice the briefing together. Your private notes stay off the guide cards.';
-    $('save-label').textContent = group ? 'Save private briefing and notes' : 'Save personal worksheet';
     $('outcome').parentElement.hidden = group?.status === 'Canceled';
     for (const option of $('outcome').options) {
       option.disabled =
@@ -696,112 +685,6 @@
     session.briefing.outcome = $('outcome').value;
     briefing();
   };
-  function download(name, text) {
-    const a = document.createElement('a');
-    const json = name === 'juniper-private-draft';
-    const url = URL.createObjectURL(
-      new Blob([text], { type: json ? 'application/json' : 'text/plain;charset=utf-8' }),
-    );
-    a.download = name + (json ? '.json' : '.txt');
-    a.href = url;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-  }
-  function notesText() {
-    return Worksheet.stages.map((id) => $(id).parentElement.firstChild.textContent + '\n' + $(id).value);
-  }
-  click('saveNotes', () => {
-    const group = session.personal ? null : session.active;
-    const { outcome, team } = session.briefing;
-    const text = ['Juniper Breaks · Private worksheet', new Date().toISOString()];
-    if (group) {
-      // The preparation script already includes the entire dated copy.
-      text.push(group.source);
-      if (outcome !== 'Preparing' && outcome !== 'Changed') text.push(Outing.describe(group.edition));
-      if (outcome !== 'Canceled') text.push('Rehearsal · ' + outcome, 'Team setup · ' + team);
-    } else {
-      text.push('Personal rehearsal · ' + outcome, 'Team setup · ' + team, 'Objective · ' + $('goal').value);
-      const issue = Outing.issue(profile);
-      text.push(issue ? 'Unfinished draft · ' + issue : 'Personal proposal only · no dive limits verified');
-      // Even an invalid entry belongs in the owner's private copy.
-      for (const [key, [label]] of Object.entries(Outing.fields)) {
-        if (profile[key]) text.push(label + ' · ' + profile[key].join(' '));
-      }
-      for (const box of all('#kit input'))
-        text.push((box.checked ? '[x] ' : '[ ] ') + box.parentElement.textContent);
-    }
-    text.push($('spoken').innerText, 'Personal notes across outings · No assigned outing', ...notesText());
-    download('juniper-private-worksheet', text.join('\n\n'));
-  });
-  click('backup', () => {
-    try {
-      const text = Worksheet.encode(
-        {
-          system,
-          profile,
-          goal: $('goal').value,
-          ...session.rehearsal,
-          kit: all('#kit input').map((box) => box.checked),
-          notes: Object.fromEntries(Worksheet.stages.map((id) => [id, $(id).value])),
-        },
-        Outing,
-      );
-      download('juniper-private-draft', text);
-    } catch (error) {
-      $('restore-status').textContent = error.message;
-    }
-  });
-  $('restore').onchange = async () => {
-    const file = $('restore').files[0];
-    if (!file) return;
-    $('restore').disabled = true;
-    const info = $('restore-status');
-    const revision = draftRevision,
-      owner = session.active;
-    info.textContent = 'Reading draft…';
-    try {
-      if (file.size > Worksheet.limit) throw Error();
-      const kit = all('#kit input');
-      const draft = Worksheet.decode(await file.text(), Outing, kit.length);
-      if (
-        revision !== draftRevision ||
-        session.active !== owner ||
-        document.body.dataset.mode !== 'plan' ||
-        document.querySelector('dialog[open]')
-      ) {
-        info.textContent =
-          'Restore stopped because the page changed. Nothing was replaced. Choose the file again.';
-        return;
-      }
-      if (
-        !confirm(
-          'Replace the personal plan, checklist, rehearsal and all notes with this private draft? Your group invitation stays the same.',
-        )
-      ) {
-        info.textContent = 'Kept your current draft.';
-        return;
-      }
-      system = draft.system;
-      profile = draft.profile;
-      $('include').checked = false;
-      $('goal').value = draft.goal;
-      session.rehearsal.team = draft.team;
-      session.rehearsal.outcome = draft.outcome;
-      kit.forEach((box, i) => (box.checked = draft.kit[i]));
-      for (const id of Worksheet.stages) $(id).value = draft.notes[id];
-      drawPlan();
-      changed();
-      info.textContent = 'Private draft restored.';
-    } catch {
-      info.textContent = 'Choose a Juniper Breaks private draft up to 1 MB. Nothing was replaced.';
-    } finally {
-      $('restore').disabled = false;
-      $('restore').value = '';
-    }
-  };
-
   // Outgoing and incoming copies never share the draft object.
 
   function compose() {
@@ -1247,10 +1130,15 @@
   }
   const guide = DiveGuide.mount(Juniper, $, el, () => pool.valueAsNumber);
   click('home', () => {
+    if (session.pending) return report('Wait for the link to finish copying before reloading.');
+    if (dirty || all('#notes textarea').some((n) => n.value)) {
+      return report(
+        session.active?.source === 'Received'
+          ? 'Reopen the original message link in a new tab to keep your work here.'
+          : 'Reloading would clear your work. Open the site in another tab to keep this one.',
+      );
+    }
     if (session.active?.source === 'Received' && receivedHash) {
-      if (dirty || session.pending || all('#notes textarea').some((n) => n.value)) {
-        return report('Reopen the original link in a new tab to keep your draft here.');
-      }
       try {
         history.replaceState(null, '', location.pathname + receivedHash);
       } catch {
@@ -1350,7 +1238,7 @@
     compareDraft();
     if (document.body.dataset.mode === 'brief') briefing();
   }
-  function incoming() {
+  function incoming(event) {
     adventure.exit();
     direct = null;
     if (readyToEnter) loaded(100);
@@ -1370,6 +1258,8 @@
     } catch {}
     const view = !legacy && canTour && CoveLink.parse(raw);
     if (view) {
+      // A startup shortcut should never take over a note already being typed.
+      if (!event && earlyNote) return;
       if (session.active?.edition.status === 'Canceled' || $('cards').open || $('modal').open) return;
       direct = view;
       show('link-error', false);
@@ -1758,7 +1648,7 @@
     link.setAttribute('aria-label', 'Public view link');
     const base =
       location.protocol === 'https:'
-        ? location.origin + location.pathname.replace(/(?:offline|index)\.html$/, '')
+        ? location.origin + location.pathname.replace(/index\.html$/, '')
         : 'https://xasmodeanx.github.io/diveplanner-beta/';
     choices.onchange = () => {
       link.value = base + choices.value;
@@ -1993,10 +1883,10 @@
     );
   }
   // Start the survey independently so the pocket atlas also works when
-  // a device cannot start WebGL. Offline editions already bundle these.
+  // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=7.0');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=7.1');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(
@@ -2075,16 +1965,18 @@
       if (readyToEnter) clearTimeout(timer);
     }
   }
+  // Native notes can already have a selection when the last script arrives.
+  const writing = document.querySelector('#notes textarea:focus');
+  const earlyNote = writing || all('#notes textarea').find((n) => n.value);
   document.body.classList.add('interactive');
   fieldGuide().catch(() => console.warn('Field guide unavailable'));
   const welcome = $('welcome');
-  const earlyNote = all('#notes textarea').find((n) => n.value);
   if (welcome.open) {
     welcome.close();
     welcome.showModal();
     $('welcome-title').focus({ preventScroll: true });
   }
-  if (earlyNote) changed();
+  if (earlyNote && all('#notes textarea').some((n) => n.value)) changed();
   welcome.oncancel = (e) => {
     if (!readyToEnter) e.preventDefault();
   };
@@ -2094,9 +1986,10 @@
       document.querySelector('nav button').focus({ preventScroll: true });
   });
   window.addEventListener('hashchange', incoming);
-  mode('explore');
+  mode(earlyNote ? 'brief' : 'explore');
   activeBanner();
   incoming();
+  if (earlyNote && !document.querySelector('dialog[open]')) earlyNote.focus();
   welcome.scrollTop = 0;
   start();
 })();
