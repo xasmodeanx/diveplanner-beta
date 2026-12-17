@@ -1383,7 +1383,7 @@ body:not(.interactive) aside {
   height: 86px;
   flex: none;
   margin-left: -0.55rem;
-  background: url('assets/bubbles.webp?v=9.0') no-repeat calc(200% / 3) 0 / 400% 100%;
+  background: url('assets/bubbles.webp?v=9.1') no-repeat calc(200% / 3) 0 / 400% 100%;
   image-rendering: pixelated;
 }
 .guide-tools {
@@ -4237,4 +4237,46 @@ body[data-mode='plan'] aside {
 }
 .replay-jump select {
   padding-inline: 0.45rem;
+}
+
+/* JB-075–076. A row keeps its own pressure and rate references. */
+.tank-row .sac-source, .tank-row .cylinder-spec {
+  grid-column: 1 / -1;
+}
+.tank-row .cylinder-spec {
+  margin: 0;
+  color: var(--quiet);
+}
+.tank-row .notice {
+  margin: 0;
+  padding: 0.5rem;
+}
+.tank-row .fine {
+  overflow-wrap: anywhere;
+}
+.tank-row [data-gear] {
+  width: 100%;
+  min-width: 0;
+}
+#team-actions {
+  padding-top: 0.35rem;
+}
+.team-tanks .team-title {
+  color: #87f2eb;
+  font-weight: 750;
+}
+.team-tanks .team-fill {
+  margin: 0.25rem 0;
+  color: #d0e5f0;
+}
+.team-tanks .shortfall {
+  color: #ffd786;
+  font-weight: 750;
+}
+.team-tanks > :only-child {
+  grid-column: 1 / -1;
+}
+.team-scroll {
+  max-height: 36dvh;
+  overflow: auto;
 }

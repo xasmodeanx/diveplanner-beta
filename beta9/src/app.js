@@ -156,7 +156,10 @@
     box.scrollTop = 0;
     return $('content');
   }
-  click('close', () => $('modal').close());
+  click('close', () => {
+    stopReplay();
+    $('modal').close();
+  });
   function help() {
     const dest = modal('Site info · ' + version);
     el('h3', 'At the lake', dest);
@@ -235,7 +238,14 @@
       showGasExamples(modal('Compare cylinders'), el, system);
     });
   }
-  const planner = typeof ProPlanner === 'undefined' ? null : ProPlanner.mount($, el);
+  // JB-076. Only a deliberate action in private prep can supply a team.
+  const runTeam =
+    !$('dive-replay').hidden && typeof TeamPrep !== 'undefined'
+      ? (team) => {
+          disposeReplay = showDiveReplay(modal('Team replay'), el, system, team);
+        }
+      : null;
+  const planner = typeof ProPlanner === 'undefined' ? null : ProPlanner.mount($, el, runTeam);
   show('limit-plot', !!planner);
   show('tank-notes', !!planner);
   for (const button of all('#work-jumps button'))
@@ -2054,7 +2064,7 @@
   }
   // Do not make the tour, notes or invitation wait for optional reading.
   async function fieldGuide() {
-    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=9.0');
+    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=9.1');
     journal = createFieldGuide(
       $,
       (index) => {
@@ -2073,7 +2083,7 @@
   // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=9.0');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=9.1');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(

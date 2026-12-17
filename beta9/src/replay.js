@@ -1,12 +1,14 @@
-// JB-071–072. Render fixed examples into the shared Pro dialog. The returned
+// JB-071–072, JB-075–076. Render fixed profiles into the shared Pro dialog. The returned
 // disposer cancels the clock and document listener when its audience changes.
-function showDiveReplay(host, el, system) {
+function showDiveReplay(host, el, system, team) {
   'use strict';
   const box = el('section', '', host, 'replay');
   const dialog = host.closest('dialog');
   el(
     'p',
-    'Example dive · Two divers breathe at the same rate. Watch their pressure at the stop.',
+    team
+      ? 'Example swim · Each gauge starts at the pressure you entered. No gas sharing or reserve.'
+      : 'Example dive · Two divers breathe at the same rate. Watch their pressure at the stop.',
     box,
     'fine',
   );
@@ -41,13 +43,24 @@ function showDiveReplay(host, el, system) {
   Object.assign(seek, { id: 'replay-time', type: 'range', min: 0, step: 'any', value: 0 });
   seek.setAttribute('aria-label', 'Elapsed dive time');
   const tanks = el('div', '', board, 'gas-pair');
-  const pair = [12, 10].map((l) => {
+  const members = team || [12, 10].map((size) => ({ title: size + ' L cylinder', diver: { startBar: 200 } }));
+  if (team) {
+    tanks.classList.add('team-tanks');
+    if (team.length > 2) {
+      tanks.classList.add('team-scroll');
+      tanks.tabIndex = 0;
+      tanks.setAttribute('role', 'region');
+      tanks.setAttribute('aria-label', team.length + ' divers. Scroll for more.');
+    }
+  }
+  const pair = members.map((member) => {
     const slot = el('div', '', tanks);
-    el('span', l + ' L cylinder', slot);
+    el('span', member.title, slot, 'team-title');
+    const fill = team ? el('div', '', slot, 'team-fill') : null;
     const remaining = el('strong', '', slot);
     const bar = el('div', '', slot, 'gas-track');
     bar.setAttribute('aria-hidden', 'true');
-    return { remaining, fill: el('div', '', bar), used: el('span', '', slot) };
+    return { remaining, start: fill, fill: el('div', '', bar), used: el('span', '', slot) };
   });
   const info = el('div', '', board, 'replay-line');
   const po2 = el('span', '', info),
@@ -121,7 +134,18 @@ function showDiveReplay(host, el, system) {
   function reset(restart) {
     pause();
     if (restart) now = 0;
-    profile = DiveProfile.example(route.value, +mix.value, +surface.value);
+    profile = team
+      ? DiveProfile.onRoute(
+          route.value,
+          +mix.value,
+          +surface.value,
+          team.map((m) => m.diver),
+        )
+      : DiveProfile.example(route.value, +mix.value, +surface.value);
+    if (team)
+      team.forEach((m, i) => {
+        pair[i].start.textContent = m.tankName + ' · ' + psi(m.diver.startBar) + ' start';
+      });
     names =
       route.value === 'wall'
         ? [
@@ -146,19 +170,30 @@ function showDiveReplay(host, el, system) {
     assumptions.replaceChildren();
     const hold = length(15 * 0.3048);
     for (const note of [
-      'Both divers start at ' +
-        psi(200) +
-        ' and breathe ' +
-        (si() ? '18 L/min' : '18 L/min (about 0.636 ft³/min)') +
-        ' at the surrounding pressure. They spend three minutes at ' +
-        hold +
-        '.',
-      'The numbers show pressure left relative to the surface. Cylinder sizes are internal volumes. Gas used is measured at one atmosphere.',
+      team
+        ? 'The example uses your team’s starting pressures and rates. It includes three minutes at ' +
+          hold +
+          '. The profile and mix here are separate from the proposal.'
+        : 'Both divers start at ' +
+          psi(200) +
+          ' and breathe ' +
+          (si() ? '18 L/min' : '18 L/min (about 0.636 ft³/min)') +
+          ' at the surrounding pressure. They spend three minutes at ' +
+          hold +
+          '.',
+      team
+        ? 'Pressure remaining is relative to the surface. Gas volumes are at one atmosphere. A shortfall shows demand after the cylinder runs out. The example sets no reserve.'
+        : 'The numbers show pressure left relative to the surface. Cylinder sizes are internal volumes. Gas used is measured at one atmosphere.',
       'The example assumes fresh water, ideal gas and a steady breathing rate. It leaves out suit and wing inflation and gas sharing.',
       'Temperature follows the seasonal lake illustration. Changing the season leaves gas use alone.',
       'PO₂ is the oxygen partial pressure at your current depth. These examples are separate from your dive plan.',
     ])
       el('p', note, assumptions);
+    if (team)
+      for (const member of team) {
+        el('strong', member.title, assumptions);
+        el('p', (member.spec || member.tankName) + ' · ' + member.rateText, assumptions);
+      }
     draw(true);
   }
   function position(min, m) {
@@ -189,9 +224,27 @@ function showDiveReplay(host, el, system) {
     select.selectedIndex = index;
     next.textContent = index === names.length - 1 ? 'Start over' : 'Next stage';
     data.divers.forEach((d, i) => {
-      pair[i].remaining.textContent = psi(d.remainingBar);
-      pair[i].fill.style.width = d.remainingBar / 2 + '%';
-      pair[i].used.textContent = volume(d.usedL) + ' used';
+      const pct = (d.remainingBar / members[i].diver.startBar) * 100;
+      const shortage = d.shortfallL > 0;
+      const pressure =
+        d.remainingBar > 0 && d.remainingBar < (si() ? 0.05 : DiveProfile.psiBar / 2)
+          ? si()
+            ? '< 0.1 bar'
+            : '< 1 psi'
+          : psi(d.remainingBar);
+      pair[i].remaining.textContent = team && !d.remainingBar ? 'Empty' : pressure;
+      pair[i].fill.style.width = pct + '%';
+      pair[i].used.classList.toggle('shortfall', shortage);
+      pair[i].used.textContent = volume(d.usedL - d.shortfallL) + ' used';
+      if (shortage)
+        pair[i].used.textContent +=
+          ' · ' +
+          (d.shortfallL < (si() ? 0.5 : DiveProfile.cubicFoot * 0.05)
+            ? si()
+              ? '< 1 L'
+              : '< 0.1 ft³'
+            : volume(d.shortfallL)) +
+          ' short';
     });
     po2.textContent = 'PO₂ ' + data.oxygenAta.toFixed(3) + ' ATA';
     water.textContent = season.selectedOptions[0].textContent + ' · ' + mix.selectedOptions[0].textContent;
@@ -203,7 +256,7 @@ function showDiveReplay(host, el, system) {
         countdown.hidden ? '' : countdown.textContent,
         gauge.textContent,
         temp.textContent,
-        ...pair.map((p, i) => [12, 10][i] + ' litre cylinder ' + p.remaining.textContent),
+        ...pair.map((p, i) => members[i].title + ' ' + p.remaining.textContent + ' ' + p.used.textContent),
         po2.textContent,
       ]
         .filter(Boolean)
@@ -248,6 +301,7 @@ function showDiveReplay(host, el, system) {
   document.addEventListener('visibilitychange', hidden);
   function dispose() {
     closed = true;
+    if (team) box.remove();
     pause();
     document.removeEventListener('visibilitychange', hidden);
   }

@@ -90,12 +90,15 @@ const DiveProfile = ((gas) => {
       const load = prefix[index] + gas.volume(a.m, depth, dt, station, 1);
       const divers = team.map(({ factor, start, rate }) => {
         const usedL = rate * load;
-        const remainingBar = start - usedL / factor;
+        // Compare once in litres. Cancel only roundoff at exact depletion.
+        const available = start * factor;
+        const difference = available - usedL;
+        const balance = Math.abs(difference) <= 16 * Number.EPSILON * available ? 0 : difference;
         // Exhaustion is a deficit, never an impossible negative gauge reading.
         return {
           usedL,
-          remainingBar: Math.max(0, remainingBar),
-          shortfallL: Math.max(0, usedL - start * factor),
+          remainingBar: balance > 0 ? (usedL ? balance / factor : start) : 0,
+          shortfallL: Math.max(0, -balance),
         };
       });
       return { min, index, ...gas.pressure(depth, station, o2), divers };
@@ -104,6 +107,11 @@ const DiveProfile = ((gas) => {
   }
   // Closed presets keep the public replay independent of all draft inputs.
   function example(route, oxygen, stationBar) {
+    const divers = [12, 10].map((waterL) => ({ tank: { waterL }, startBar: 200, rate: { litresMin: 18 } }));
+    return onRoute(route, oxygen, stationBar, divers);
+  }
+  // JB-075. Same three time/depth paths, optionally with validated private rows.
+  function onRoute(route, oxygen, stationBar, divers) {
     if (
       !['wall', '45', '60'].includes(route) ||
       ![21, 32].includes(oxygen) ||
@@ -137,10 +145,9 @@ const DiveProfile = ((gas) => {
             [stop + 3, 15],
             [stop + 3 + 4.572 / 9, 0],
           ];
-    const divers = [12, 10].map((waterL) => ({ tank: { waterL }, startBar: 200, rate: { litresMin: 18 } }));
     return compile({ knots, unit: 'ft', stationBar, oxygen, divers });
   }
-  return { compile, example, path, psiBar, cubicFoot };
+  return { compile, example, onRoute, breathing, path, psiBar, cubicFoot };
 })(
   typeof module !== 'undefined' ? require('./gas.js') : typeof GasExample === 'undefined' ? null : GasExample,
 );
