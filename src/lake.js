@@ -1,6 +1,7 @@
 // Share the lamp position and aim across terrain, wreck and suspended silt.
-globalThis.createLake = function createLake(T, scene, grid, site) {
-  const { nx, nz, x0, z0, x1, z1, survey: floorAt } = grid;
+globalThis.createLake = function createLake(T, scene, grid, site, basin) {
+  const { survey: floorAt } = grid;
+  const { nx, nz, x0, z0, x1, z1, spacing } = basin;
   const level = site.level.reference,
     clamp = (x, min, max) => Math.max(min, Math.min(x, max));
   const lamp = `
@@ -272,6 +273,7 @@ void main(){
     return mesh;
   }
   function surfaceGeometry() {
+    const { nx, nz, x0, z0 } = grid;
     // Midpoints reproduce the bilinear interpolant of the unchanged five-foot grid.
     const xyz = [],
       indices = [],
@@ -307,6 +309,7 @@ void main(){
         const k = j * cols + i;
         if (i < cols - 1 && j < rows - 1) indices.push(k, k + cols, k + 1, k + 1, k + cols, k + cols + 1);
       }
+    basin.extend(xyz, indices, amb, cols);
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
     geo.setAttribute('relief', new T.Float32BufferAttribute(amb, 1));
@@ -318,16 +321,18 @@ void main(){
     const xyz = [],
       id = [],
       points = [];
-    for (let i = 0; i < nx - 1; i++) points.push([x0 + 5 * i, z0]);
-    for (let j = 0; j < nz - 1; j++) points.push([x1, z0 + 5 * j]);
-    for (let i = nx - 1; i > 0; i--) points.push([x0 + i * 5, z1]);
-    for (let j = nz - 1; j > 0; j--) points.push([x0, z0 + 5 * j]);
+    for (let i = 0; i < nx - 1; i++) points.push([i, 0]);
+    for (let j = 0; j < nz - 1; j++) points.push([nx - 1, j]);
+    for (let i = nx - 1; i > 0; i--) points.push([i, nz - 1]);
+    for (let j = nz - 1; j > 0; j--) points.push([0, j]);
     for (let i = 0; i < points.length; i++) {
-      const [x, z] = points[i],
-        height = floorAt(x, z),
+      const [col, row] = points[i],
+        x = x0 + col * spacing,
+        z = z0 + row * spacing,
+        height = basin.height(col, row),
         u = i * 2,
         v = (u + 2) % (points.length * 2);
-      xyz.push(x, wet ? Math.max(height, level - 4800) : height, z, x, wet ? height : -46, z);
+      xyz.push(x, wet ? Math.max(height, level - 4800) : height, z, x, wet ? height : -60, z);
       id.push(u, v, u + 1, u + 1, v, v + 1);
     }
     const geo = new T.BufferGeometry();
@@ -392,10 +397,11 @@ void main(){
   }
 
   const geo = surfaceGeometry();
-  addMesh(geo, terrainMat(0));
+  addMesh(geo, terrainMat(0)).name = 'Reservoir bed';
   addMesh(sides(false), terrainMat(1));
   const sheet = addMesh(new T.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), terrainMat(2));
   sheet.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
+  sheet.name = 'Reservoir surface';
   sheet.renderOrder = 2;
   const curtains = addMesh(sides(true), terrainMat(3));
   curtains.renderOrder = 1;

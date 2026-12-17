@@ -87,7 +87,7 @@ globalThis.DiveWorld = (() => {
         if (output.textContent !== text) output.textContent = text;
       };
       if (measuring) {
-        if (missed) return set('Tap inside the map');
+        if (missed) return set('Measure closer to the cove');
         if (!start) return set('Tap two points on the lake bed or shore');
         const points = [start, end || start].map((p) => p.clone().project(camera));
         line.style.display = points.some((p) => Math.abs(p.z) > 1) ? 'none' : '';

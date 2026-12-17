@@ -1,6 +1,6 @@
 // Original miniature props use four feet per local unit. Transform once at
 // each root and use the inverse mapping for all contact with the DEM.
-globalThis.createScenery = function createScenery(scene, grid, geography) {
+globalThis.createScenery = function createScenery(scene, grid, geography, basin) {
   const v = (...p) => new THREE.Vector3(...p),
     color = (n) => new THREE.Color(n);
   const siteGroup = new THREE.Group(),
@@ -322,7 +322,7 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
       'Plant shade',
       new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.38, depthWrite: false }),
-      1600,
+      2800,
     );
     function plant(x, z, radius, tall) {
       const y = grid.surface(x, z);
@@ -384,6 +384,28 @@ globalThis.createScenery = function createScenery(scene, grid, geography) {
         const r = 0.38 + random() * 0.61;
         grass(a, y, b, r, r * 1.35, r, [0xd6a451, 0xf1cc7f, 0xb19850][j % 3], 0, i);
       }
+    }
+    // Small, single-crown silhouettes beyond the foreground. Draw after
+    // the original plants so the seeded placements around the V stay put.
+    if (!basin) return;
+    reserve([...geography.loop, geography.loop[0]], 15);
+    reserve(geography.approachRoad, 15);
+    corridors.push({ ...geography.restroom, width: 17 });
+    const distant = batch(
+      'Distant junipers',
+      new THREE.IcosahedronGeometry(1, 0),
+      new THREE.MeshLambertMaterial(),
+      1150,
+    );
+    for (let i = 0; i < 1150; i++) {
+      const x = random() * 3150 - 1870,
+        z = random() * 2000 - 1720;
+      if (x > -575 && x < 105 && z > -462 && z < 47) continue;
+      const y = basin.surface(x, z),
+        r = 2.2 + random() * 4.8;
+      if (y < 74 || !clear(x, z, r)) continue;
+      distant(x, y + 0.6 * r, z, r, 1.36 * r, r, [0x35452b, 0x475937, 0x324b3c][i % 3], 0, i);
+      shadow(x + 0.3 * r, y + 0.32, z - 0.2 * r, 1.23 * r, 1, r, 0x211b12, 0, i);
     }
   }
   plantBanks();

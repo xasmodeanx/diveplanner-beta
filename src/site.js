@@ -103,6 +103,14 @@ const Site = (() => {
       'Waves',
       'See the ledges? We’re looking at the underwater side of the point.',
     ],
+    [
+      'Restroom',
+      'West bend',
+      'Follow Picnic Road west from the pullout. The restroom is on the lake side of the bend.',
+      'restroom',
+      'House',
+      'From the pullout, follow the loop west. The restroom’s on the lake side of the bend.',
+    ],
   ];
   const chapters = [
     [0, 'The V'],

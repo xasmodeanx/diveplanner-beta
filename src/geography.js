@@ -33,6 +33,58 @@ globalThis.JuniperGeography = (() => {
     [479, -117],
     [483, -142],
   ]);
+  // Wider NAIP crop. One pixel spans 2.5 of the original image pixels.
+  // Keep the original drive curve for the moving vehicle and insets.
+  const wider = (points) => trace(points.map(([x, z]) => [2.5 * x - 2200, 2.5 * z - 2200]));
+  const loop = [
+    ...road,
+    ...wider([
+      [1074, 794],
+      [1060, 771],
+      [1037, 754],
+      [1008, 746],
+      [966, 741],
+      [934, 728],
+      [911, 704],
+      [898, 666],
+      [879, 612],
+      [851, 570],
+      [809, 535],
+      [758, 506],
+      [715, 562],
+      [680, 626],
+      [642, 682],
+      [610, 717],
+      [569, 743],
+      [550, 770],
+      [542, 812],
+      [547, 853],
+      [564, 883],
+      [586, 886],
+      [619, 880],
+      [660, 876],
+      [690, 885],
+      [710, 903],
+      [721, 927],
+      [724, 961],
+      [730, 996],
+      [748, 1018],
+      [771, 1026],
+      [793, 1018],
+    ]),
+  ];
+  const approachRoad = wider([
+    [755, 507],
+    [764, 489],
+    [780, 446],
+    [792, 397],
+    [797, 351],
+    [800, 280],
+    [806, 220],
+    [812, 161],
+    [828, 105],
+    [833, 92],
+  ]);
   // Pair road-facing and lake-facing edges at each stripe. Individual
   // markings and vehicle positions illustrate the photographed footprint.
   const bays = Array.from({ length: 13 }, (_, i) => {
@@ -111,6 +163,8 @@ globalThis.JuniperGeography = (() => {
     [554, 104],
   ]);
   const midpoint = ([a, b]) => ({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 });
+  // West bend, small roof just off the loop in the closer aerial.
+  const restroom = fromPhoto(274 / 2 - 1060, 412 / 2 - 315);
   const parking = midpoint(bays[6]);
   const bluff = { x: -46, z: -28 };
   const rocks = { x: -90, z: 34 };
@@ -146,7 +200,15 @@ globalThis.JuniperGeography = (() => {
   }
   function landmarks(grid, site, level) {
     const y = level - site.level.origin;
-    return { parking, bluff, wall: { x: -46, z: 15 }, rocks, wreck: site.wreck, inlet: inlet(grid, y) };
+    return {
+      parking,
+      restroom,
+      bluff,
+      wall: { x: -46, z: 15 },
+      rocks,
+      wreck: site.wreck,
+      inlet: inlet(grid, y),
+    };
   }
   // Follow the inlet from its moving shoreline to the bend. Find the
   // first five feet of water on this line, even if the bed rises again.
@@ -172,5 +234,5 @@ globalThis.JuniperGeography = (() => {
       back: [eye, place(0, 2)],
     };
   }
-  return { fromPhoto, road, bays, trees, paths, north, landmarks, approach };
+  return { fromPhoto, restroom, road, loop, approachRoad, bays, trees, paths, north, landmarks, approach };
 })();

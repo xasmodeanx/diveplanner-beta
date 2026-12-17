@@ -1671,6 +1671,12 @@
     if (index >= 0) scene?.focus(index);
     else scene?.overview();
   }
+  const restroom = Site.stops.findIndex((stop) => stop[3] === 'restroom');
+  const swimStarts = [null, 0, 0.085, 0.2, 0.535, 0.14];
+  click('across-loop', () => {
+    explore(selected === 0 ? restroom : 0);
+    $('across-loop').focus({ preventScroll: true });
+  });
   function explore(index) {
     freeMap();
     $('play').hidden = false;
@@ -1689,11 +1695,13 @@
       $('place').textContent = title;
       $('storytext').textContent = description;
       show('directions', index === 0);
+      show('across-loop', index === 0 || index === restroom);
+      $('across-loop').textContent = index === 0 ? 'Show restroom' : 'Show parking';
       tell(index === 3 ? 'Wink' : 'Bubbles', line);
       show('previous', false);
       show('inspect', false);
       $('next').textContent = bookmark ? 'Resume adventure' : 'Start the adventure';
-      show('jump', index > 0 && !!scene);
+      show('jump', swimStarts[index] != null && !!scene);
     }
     top();
   }
@@ -1720,7 +1728,7 @@
   click('jump', () => {
     const location = selected;
     explore(-1);
-    t = [0, 0, 0.085, 0.2, 0.535, 0.14][location];
+    t = swimStarts[location];
     perspective(true);
     top();
   });
@@ -1886,7 +1894,7 @@
   // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=7.1');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=7.2');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(
@@ -1956,7 +1964,7 @@
       updateStoryteller();
       {
         if (selected >= 0) scene.focus(selected);
-        show('jump', selected > 0);
+        show('jump', swimStarts[selected] != null);
       }
     } catch (e) {
       unavailable();

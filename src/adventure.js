@@ -249,7 +249,7 @@ const CoveStory = [
 const CoveLink = {
   parse(hash) {
     if (hash === '#adventure') return { adventure: true };
-    if (/^#place-[0-5]$/.test(hash)) return { place: Number(hash.at(-1)) };
+    if (/^#place-[0-6]$/.test(hash)) return { place: Number(hash.at(-1)) };
     if (!/^#view=(-?\d{1,4}(?:\.\d{1,2})?,){7}[012],[01](?:@[0-5])?$/.test(hash)) return null;
     const [orbit, focus] = hash.slice(6).split('@'),
       values = orbit.split(',').map(Number),

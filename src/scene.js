@@ -3,11 +3,12 @@
 globalThis.createScene = function createScene(container, pins, flags, pause, lost, reduced, refresh) {
   'use strict';
   const grid = readJuniperTerrain(JuniperGrid, Site.wreck);
+  const basin = readJuniperBasin(JuniperBasin, grid);
   const V = THREE.Vector3,
     v = (...p) => new V(...p),
     color = (n) => new THREE.Color(n);
   const scene = new THREE.Scene(),
-    camera = new THREE.PerspectiveCamera(44, 1, 0.16, 2300);
+    camera = new THREE.PerspectiveCamera(44, 1, 0.16, 4800);
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   // The expanded surface uses 32-bit indices. WebGL 1 also needs
   // derivatives for the contours and instancing for vegetation and the swim.
@@ -47,12 +48,12 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   const torch = new THREE.SpotLight(0xfbffe2, 0, 55, 0.47, 0.62, 1);
   scene.add(sun, ambient, torch, torch.target);
 
-  const lake = createLake(THREE, scene, grid, Site);
+  const lake = createLake(THREE, scene, grid, Site, basin);
   const wreck = buildWreck(THREE, lake, grid.surface, Site.wreck);
   scene.add(wreck);
   const geo = JuniperGeography;
-  const drive = createShore(scene, grid, geo);
-  const scenery = createScenery(scene, grid, geo);
+  const drive = createShore(scene, grid, geo, basin);
+  const scenery = createScenery(scene, grid, geo, basin);
   const { treesLayerGroup, boats, animals } = scenery;
   let pool = Site.level.reference;
   let marks = geo.landmarks(grid, Site, pool);
@@ -180,7 +181,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     const bg = night ? 0x041426 : murky ? 0x336254 : 0x358697;
     scene.fog.color.setHex(bg);
     scene.background.setHex(bg);
-    scene.fog.density = first ? (murky ? 0.061 : 0.009) : 0.0009;
+    scene.fog.density = first ? (murky ? 0.061 : 0.009) : 0.00022;
     ambient.intensity = night ? 0.19 : 0.59;
     sun.intensity = night ? 0.095 : 0.66;
     torch.intensity = night ? 3 : 0;
@@ -241,13 +242,44 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       if (highest - lowest <= usable || distance >= 1850) break;
       distance *= 1.04;
     } while (true);
-    // Apply a vertical lens shift rather than moving the virtual site.
-    camera.setViewOffset(w, h, 0, (bottom - top - highest - lowest) / 2, w, h);
+    // A short, wide window can see past the survey. Intersect each
+    // corner ray with a plane below the lowest bed and fit the automatic
+    // shot inside the basin. Leave manual pan and zoom unrestricted.
+    function fits(shift) {
+      for (const dy of [-h / 2, h / 2]) {
+        const ray = offset
+          .clone()
+          .negate()
+          .addScaledVector(up, (dy - shift) / focal);
+        const scale = (-60 - center.y - distance * offset.y) / ray.y;
+        for (const dx of [-w / 2, w / 2]) {
+          const corner = center
+            .clone()
+            .addScaledVector(offset, distance)
+            .addScaledVector(ray, scale)
+            .addScaledVector(right, (dx * scale) / focal);
+          if (
+            corner.x < basin.x0 + 5 ||
+            corner.x > basin.x1 - 5 ||
+            corner.z < basin.z0 + 5 ||
+            corner.z > basin.z1 - 5
+          )
+            return false;
+        }
+      }
+      return true;
+    }
+    let shift = (bottom - top - highest - lowest) / 2;
+    while (distance > 240 && !fits(shift)) {
+      distance *= 0.97;
+      shift *= 0.97;
+    }
+    camera.setViewOffset(w, h, 0, shift, w, h);
     fly(center, offset.multiplyScalar(distance), instant);
   }
   function stopPoint(i) {
     const { x, z } = marks[Site.stops[i][3]];
-    const y = i === 4 ? 10 : grid.surface(x, z);
+    const y = i === 4 ? 10 : basin.surface(x, z);
     return v(x, y, z);
   }
   function focus(i, instant = false) {
@@ -263,10 +295,20 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       [1, 2.2, 5],
       [32, 7, 21],
       [-14, 3, 29],
+      [-45, 226, 103],
     ][i];
     const floating =
       !document.getElementById('player').hidden &&
       getComputedStyle(document.getElementById('player')).position === 'absolute';
+    // Lift the two surface waypoints clear of the phone guide.
+    if (i === 0 || i === 6) {
+      const w = container.clientWidth,
+        h = container.clientHeight;
+      if (w && h && w < 820 && document.body.classList.contains('unlocked')) {
+        if (w > 560) camera.setViewOffset(w, h, -w * 0.26, 0, w, h);
+        else camera.setViewOffset(w, h, 0, h * 0.275, w, h);
+      }
+    }
     const delta = v(...offset).multiplyScalar(Math.max(1, 0.94 / camera.aspect));
     if (floating && i === 4) delta.multiplyScalar(1.14);
     fly(v(x, y - (floating ? 0.12 * delta.length() : 0), z), delta, instant);
@@ -358,7 +400,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       .map((node) => node.getBoundingClientRect())
       .filter((b) => b.width && b.height);
     const sizes = pins.map((pin) => [pin.offsetWidth, pin.offsetHeight]);
-    for (const i of [4, 1, 0, 2, 5, 3]) {
+    for (const i of [4, 1, 0, 2, 5, 3, 6]) {
       const p = stopPoint(i);
       p.y += i === 4 ? 5 : i === 2 ? 8 : 3;
       p.project(camera);

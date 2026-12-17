@@ -1,11 +1,64 @@
 // Drape the photographed road, parking apron and visible paths in world
 // feet. Parking and vehicle geometry use the same local units.
-globalThis.createShore = function createShore(scene, grid, geography) {
+// Seamless aggregate, patches and repaired cracks. World-space UVs keep
+// their scale and alignment as the road bends into the parking apron.
+function asphaltTexture() {
+  let seed = 17441;
+  const noise = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const size = 512,
+    pixels = new Uint8Array(size * size * 4);
+  const values = Float32Array.from({ length: size * size }, noise);
+  function mottling(x, z, scale) {
+    const i = Math.floor(x / scale),
+      j = Math.floor(z / scale);
+    const a = x / scale - i,
+      b = z / scale - j;
+    const at = (u, v) => values[(u % (size / scale)) + size * (v % (size / scale))];
+    return (
+      (1 - b) * ((1 - a) * at(i, j) + a * at(i + 1, j)) +
+      b * ((1 - a) * at(i, j + 1) + a * at(i + 1, j + 1)) -
+      0.5
+    );
+  }
+  for (let z = 0; z < size; z++)
+    for (let x = 0; x < size; x++) {
+      const k = 4 * (x + size * z);
+      const gray =
+        194 +
+        58 * mottling(x, z, 64) +
+        48 * mottling(x, z, 16) +
+        36 * mottling(x, z, 4) +
+        76 * (noise() - 0.5);
+      pixels.fill(Math.min(255, gray), k, k + 3);
+      pixels[k + 3] = 255;
+    }
+  for (let i = 0; i < 19; i++) {
+    let x = noise() * size,
+      z = noise() * size;
+    const angle = noise() * Math.PI * 2;
+    const length = 20 + noise() * 86;
+    for (let j = 0; j < length; j++) {
+      const k = 4 * ((Math.floor(x) % size) + size * (Math.floor(z) % size));
+      pixels.fill(pixels[k] * 0.67, k, k + 3);
+      x = (x + size + Math.cos(angle) + noise() - 0.5) % size;
+      z = (z + size + Math.sin(angle) + noise() - 0.5) % size;
+    }
+  }
+  const map = new THREE.DataTexture(pixels, size, size, THREE.RGBAFormat);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.magFilter = THREE.LinearFilter;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.needsUpdate = true;
+  return map;
+}
+globalThis.createShore = function createShore(scene, grid, geography, basin) {
   const { road, bays, paths } = geography;
-  const pavement = new THREE.MeshLambertMaterial({ color: 0x55575c });
-  const paint = new THREE.MeshBasicMaterial({ color: 0xeee7ca });
-  const dirt = new THREE.MeshLambertMaterial({ color: 0xe9bd85 });
-  const verge = new THREE.MeshLambertMaterial({ color: 0x967358 });
+  const aggregate = asphaltTexture();
+  const pavement = new THREE.MeshLambertMaterial({ map: aggregate, vertexColors: true, fog: false });
+  const paint = new THREE.MeshLambertMaterial({ color: 0xf3e6c6, map: aggregate, fog: false });
+  const dirt = new THREE.MeshLambertMaterial({ color: 0xf5ca92, map: aggregate });
+  const verge = new THREE.MeshLambertMaterial({ color: 0xd8ad7f, map: aggregate, fog: false });
   const group = new THREE.Group();
   scene.add(group);
   const curve = (points) => new THREE.CatmullRomCurve3(points.map(({ x, z }) => new THREE.Vector3(x, 0, z)));
@@ -20,41 +73,48 @@ globalThis.createShore = function createShore(scene, grid, geography) {
   function surface(name, steps, cols, sample, material, lift) {
     const mesh = new THREE.PlaneGeometry(1, 1, cols, steps);
     const points = mesh.attributes.position;
+    const colors =
+      material === pavement ? new THREE.BufferAttribute(new Float32Array(points.count * 3), 3) : null;
+    const tint = new THREE.Color(),
+      dust = new THREE.Color(0xd2af85);
     for (let i = 0; i <= steps; i++)
       for (let j = 0; j <= cols; j++) {
         const point = sample(i / steps, 1 - j / cols);
-        const x = Math.max(grid.x0, point.x),
-          z = Math.max(grid.z0, point.z);
-        points.setXYZ(i * (cols + 1) + j, x, grid.surface(x, z) + lift, z);
+        const x = point.x,
+          z = point.z,
+          k = i * (cols + 1) + j;
+        points.setXYZ(k, x, basin.surface(x, z) + lift, z);
+        if (material.map) mesh.attributes.uv.setXY(k, x / 128, z / 128);
+        if (colors) {
+          const across = Math.abs(j / cols - 0.5) * 24;
+          const track = Math.min(Math.abs(across - 3), Math.abs(across - 9));
+          const wear = name === 'Parking bays' ? 0 : 0.13 * Math.max(0, 1 - track / 1.8);
+          const shoulder = Math.max(0, (across - 9.5 + 0.34 * Math.sin(0.37 * x + 0.14 * z)) / 3);
+          tint
+            .setHex(0x968f85)
+            .multiplyScalar(1 - wear)
+            .lerp(dust, shoulder);
+          colors.setXYZ(k, tint.r, tint.g, tint.b);
+        }
       }
+    if (colors) mesh.setAttribute('color', colors);
     mesh.computeVertexNormals();
     const feature = new THREE.Mesh(mesh, material);
     feature.name = name;
     group.add(feature);
   }
-  function ribbon(line, width, mat, lift, name, start = 0, end = 1) {
-    const steps = Math.ceil((line.getLength() * (end - start)) / 1.25);
-    surface(
-      name,
-      steps,
-      Math.ceil(width / 1.25),
-      (t, u) => at(line, start + (end - start) * t, (u - 0.5) * width),
-      mat,
-      lift,
-    );
+  function ribbon(line, width, mat, lift, name) {
+    const steps = Math.ceil(line.getLength() / (width > 4 ? 2 : 1.25));
+    surface(name, steps, Math.ceil(width / 1.5), (t, u) => at(line, t, (u - 0.5) * width), mat, lift);
   }
-  ribbon(roadLine, 28, verge, 0.15, 'Shoulders');
-  ribbon(roadLine, 24, pavement, 0.24, 'North Picnic Road');
-  for (let i = 0; i < roadLine.getLength() - 10; i += 35)
-    ribbon(
-      roadLine,
-      0.38,
-      paint,
-      0.31,
-      'Lane mark',
-      i / roadLine.getLength(),
-      (i + 10) / roadLine.getLength(),
-    );
+  // The public aerial shows a continuous unstriped loop. Keep stall paint at the pullout.
+  const loop = curve(geography.loop);
+  loop.closed = true;
+  const access = curve(geography.approachRoad);
+  ribbon(access, 28, verge, 0.13, 'Access shoulders');
+  ribbon(loop, 28, verge, 0.15, 'Shoulders');
+  ribbon(access, 24, pavement, 0.2, 'Access road');
+  ribbon(loop, 24, pavement, 0.24, 'North Picnic Road');
   for (const points of paths) ribbon(curve(points), 3.3, dirt, 0.18, 'Visible trail');
   const mix = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
   function stripe(i, t) {
@@ -82,6 +142,26 @@ globalThis.createShore = function createShore(scene, grid, geography) {
   );
   // Build in feet. Each vehicle shares one draw across its body, glass,
   // trim and running gear. Positive Z points into the bay.
+  // Approximate vault building. The roof marks the photographed footprint.
+  const hut = new THREE.Group();
+  hut.name = 'Restroom';
+  const { x, z } = geography.restroom;
+  hut.position.set(x, basin.surface(x, z), z);
+  group.add(hut);
+  function panel(color, width, height, depth, x, y, z) {
+    const part = new THREE.Mesh(
+      new THREE.BoxGeometry(width, height, depth),
+      new THREE.MeshLambertMaterial({ color }),
+    );
+    part.position.set(x, y, z);
+    hut.add(part);
+  }
+  panel(0xd9ba90, 9, 12, 12, 0, 2.5, 0);
+  panel(0x8b412c, 10, 0.8, 13, 0, 8.6, 0);
+  panel(0x394739, 3.3, 7, 0.25, 0, 3.5, 6);
+  panel(0x225b8e, 1.6, 1.6, 0.3, 0, 5.6, 6.05);
+  panel(0x33302a, 1, 3.5, 1, -3, 9.6, -4);
+
   const enamel = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 28, specular: 0x262833 });
   const umbra = new THREE.MeshBasicMaterial({
     color: 0x10151f,
