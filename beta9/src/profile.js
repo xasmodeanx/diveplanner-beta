@@ -149,7 +149,7 @@ const DiveProfile = ((gas) => {
           ];
     return compile({ knots, unit: 'ft', stationBar, oxygen, divers });
   }
-  return { compile, examplePair, example, onRoute, breathing, path, psiBar, cubicFoot };
+  return { compile, examplePair, example, onRoute, breathing, capacity, path, psiBar, cubicFoot };
 })(
   typeof module !== 'undefined' ? require('./gas.js') : typeof GasExample === 'undefined' ? null : GasExample,
 );

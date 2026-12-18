@@ -12,6 +12,7 @@ function createOutingSession() {
     // The caller has validated the URL or preview. Clone even nested input
     // so a subsequent form edit cannot change a pending clipboard operation.
     const copy = structuredClone(edition);
+    if (copy.swim) Object.freeze(copy.swim);
     if (copy.leader) Object.freeze(copy.leader);
     for (const pair of Object.values(copy.profile)) Object.freeze(pair);
     Object.freeze(copy.profile);

@@ -156,6 +156,13 @@ const Outing = (() => {
   }
   // JB-054. Construct only shareable fields. Legacy links use the original
   // pressure comparison during decoding, never when making a new proposal.
+  // JB-110. Only the bounded itinerary tuple travels with a timed proposal.
+  // Validate in both directions. Reconstruct all captions, never accept HTML.
+  function timeline(values, system) {
+    if (!values) return [];
+    const route = typeof module !== 'undefined' ? require('./itinerary.js') : Itinerary;
+    return route.timeline(values, system);
+  }
   function edition(input, legacy = false) {
     if (!legacy && input.status !== undefined) throw Error('Use the invitation form to create a link.');
     const { date, host, message, meet, goal, system, profile } = input;
@@ -190,6 +197,21 @@ const Outing = (() => {
       issue(profile, legacy)
     )
       throw Error('Check the date, invitation details and proposed values.');
+    if (input.swim !== undefined) {
+      if (legacy || goal !== 'Truck & trailer' || !['21', '32'].includes(profile.oxygen?.[0]))
+        throw Error('Check the swim objective and mix.');
+      const route = typeof module !== 'undefined' ? require('./itinerary.js') : Itinerary;
+      if (typeof route.timeline !== 'function') throw Error('Timed swim unavailable.');
+      const { minutes, maxM } = route.describe(input.swim);
+      if (
+        !profile.duration ||
+        !profile.depth ||
+        +profile.duration[0] !== minutes ||
+        Math.abs(magnitude(profile.depth) - maxM) > 1e-10
+      )
+        throw Error('The timed swim and proposed limits differ.');
+      result.swim = Object.freeze([...input.swim]);
+    }
     if (input.leader !== undefined) {
       const { first, last, id, email } = input.leader || {};
       if (
@@ -231,7 +253,7 @@ const Outing = (() => {
     return (value >>> 0).toString(36);
   }
   function encode(input) {
-    const { date, host, message, meet, goal, system, profile, leader, time } = edition(input);
+    const { date, host, message, meet, goal, system, profile, leader, time, swim } = edition(input);
     const data = [date, meet, host, message, goal, system, profile];
     if (leader) data.push([leader.first, leader.last, leader.id, leader.email]);
     // JB-B6-2. Preserve the exact untimed v1 bytes. Timed links reserve the buddy slot.
@@ -239,8 +261,13 @@ const Outing = (() => {
       if (!leader) data.push(null);
       data.push(time);
     }
+    if (swim) {
+      if (!leader && !time) data.push(null);
+      if (!time) data.push(null);
+      data.push(swim);
+    }
     const body = pack(data);
-    const hash = (time ? '#invite=2.' : '#invite=1.') + body + '.' + checksum(body);
+    const hash = (swim ? '#invite=3.' : time ? '#invite=2.' : '#invite=1.') + body + '.' + checksum(body);
     if (hash.length > 4800) throw Error('Shorten the message and try again.');
     return hash;
   }
@@ -272,11 +299,12 @@ const Outing = (() => {
   function decode(hash) {
     if (typeof hash !== 'string' || hash.length > 4800) throw Error('Unknown invitation');
     if (/^#jb[12]=[A-Za-z0-9_-]+$/.test(hash)) return historical(hash);
-    const match = /^#invite=[12]\.([A-Za-z0-9_-]+)\.([a-z0-9]{1,7})$/.exec(hash);
+    const match = /^#invite=[123]\.([A-Za-z0-9_-]+)\.([a-z0-9]{1,7})$/.exec(hash);
     if (!match || checksum(match[1]) !== match[2]) throw Error('Damaged invitation');
-    const [date, meet, host, message, goal, system, profile, buddy, time] = unpack(match[1]);
+    const [date, meet, host, message, goal, system, profile, buddy, time, swim] = unpack(match[1]);
     const e = { date, meet, host, message, goal, system, profile };
-    if (time !== undefined) e.time = time;
+    if (swim !== undefined) e.swim = swim;
+    if (time !== undefined && time !== null) e.time = time;
     if (buddy) {
       const [first, last, id, email] = buddy;
       e.leader = { first, last, id, email };
@@ -290,7 +318,11 @@ const Outing = (() => {
   const cancellation = 'This practice outing is canceled. Check your guide’s message.';
   function details(e) {
     if (!Object.keys(e.profile).length) return '';
-    return [issue(e.profile) || 'Proposed dive', ...rows(e.profile, e.system)].join('\n');
+    return [
+      issue(e.profile) || 'Proposed dive',
+      ...rows(e.profile, e.system),
+      ...timeline(e.swim, e.system),
+    ].join('\n');
   }
   function describe(e) {
     const lines = [e.date + (e.time ? ' · ' + e.time : '') + ' · Mountain time'];
@@ -307,6 +339,7 @@ const Outing = (() => {
   }
   return {
     fields,
+    timeline,
     buddyPayload,
     buddyName,
     goals,

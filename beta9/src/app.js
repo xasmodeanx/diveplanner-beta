@@ -76,6 +76,7 @@
     scene = null;
   const session = createOutingSession();
   const standard = Juniper.standard;
+  let attached;
   let receivedHash = '';
   let system = standard.system,
     profile = structuredClone(standard.profile),
@@ -215,6 +216,44 @@
   // Plan edits update exactly one source quantity. A unit change redraws only.
   fill('goal', Outing.goals);
   $('goal').value = standard.goal;
+  // JB-110. Keep a public route snapshot separate from all private settings.
+  const editableSwim =
+    typeof Itinerary !== 'undefined' &&
+    typeof Itinerary.timeline === 'function' &&
+    typeof buildLegs === 'function' &&
+    typeof CoveProfile !== 'undefined' &&
+    typeof DiveProfile !== 'undefined' &&
+    typeof showDiveReplay === 'function' &&
+    !!DiveProfile.examplePair &&
+    Array.isArray(Site.circuitExtrema) &&
+    typeof Outing.timeline === 'function';
+  function draftOptions(open = false) {
+    if (!editableSwim) return;
+    return {
+      open,
+      swim: attached,
+      oxygen: profile.oxygen?.[0],
+      apply(swim, oxygen) {
+        const { maxM, minutes } = Itinerary.describe(swim);
+        attached = Object.freeze([...swim]);
+        profile = {
+          ...profile,
+          depth: [String(maxM), 'm'],
+          duration: [String(minutes), 'min'],
+          oxygen: [String(oxygen), '%'],
+        };
+        $('goal').value = 'Truck & trailer';
+        $('include').checked = false;
+        changed();
+        stopReplay();
+        $('modal').close();
+        mode('plan');
+        origin('Timed swim in your draft');
+        drawPlan();
+        $('build-swim').focus();
+      },
+    };
+  }
   // JB-072. A replay owns only its open dialog and the initial unit preference.
   if (
     typeof GasExample !== 'undefined' &&
@@ -223,10 +262,23 @@
     globalThis.CoveWater
   ) {
     show('dive-replay', true);
+    if (editableSwim) {
+      show('build-swim', true);
+      click('build-swim', () => {
+        disposeReplay = showDiveReplay(
+          modal('Edit a timed swim'),
+          el,
+          system,
+          null,
+          undefined,
+          draftOptions(true),
+        );
+      });
+    }
     click('dive-replay', () => {
       closeSettings();
       settings.querySelector('summary').focus();
-      disposeReplay = showDiveReplay(modal('Replay a dive'), el, system);
+      disposeReplay = showDiveReplay(modal('Replay a dive'), el, system, null, undefined, draftOptions());
     });
   }
   // JB-061–064. Limits and private equipment are optional enhancements.
@@ -244,7 +296,14 @@
       ? (team) => {
           const duration = profile.duration;
           const minutes = duration && !Outing.issue({ duration }) ? Number(duration[0]) : undefined;
-          disposeReplay = showDiveReplay(modal('Team replay'), el, system, team, minutes);
+          disposeReplay = showDiveReplay(
+            modal('Team replay'),
+            el,
+            system,
+            team,
+            minutes,
+            draftOptions(!!attached),
+          );
         }
       : null;
   const planner = typeof ProPlanner === 'undefined' ? null : ProPlanner.mount($, el, runTeam);
@@ -277,6 +336,7 @@
     input.placeholder = '—';
     input.autocomplete = 'off';
     input.addEventListener('input', () => {
+      if (['duration', 'depth', 'oxygen'].includes(key)) detach();
       const raw = input.value;
       if (raw) profile[key] = Outing.quantity(key, raw, system, sources[key]);
       else delete profile[key];
@@ -308,6 +368,12 @@
   function compareDraft() {
     const group = session.active?.edition;
     const rows = Outing.proposals(group, $('goal').value, profile, system);
+    if (rows.length && (attached || group.swim))
+      rows.push([
+        'Timed swim',
+        group.swim ? Outing.timeline(group.swim, system).join('\n') : 'No times',
+        attached ? timedLines().join('\n') : 'No times',
+      ]);
     const table = $('proposals');
     const body = table.tBodies[0];
     body.replaceChildren();
@@ -327,8 +393,33 @@
       el('td', mine, row);
     }
   }
+  const timedLines = () => (attached ? Outing.timeline(attached, system) : []);
+  function detach() {
+    if (!attached) return;
+    attached = undefined;
+    $('include').checked = false;
+    $('draft-swim').hidden = false;
+    $('draft-swim').textContent = 'Timing removed after the edit. The proposed values stay in your draft.';
+  }
+  function showTiming() {
+    const box = $('draft-swim');
+    if (!attached) return;
+    box.hidden = false;
+    box.replaceChildren();
+    const lines = el('details', '', box, 'trial');
+    el('summary', 'Proposed swim · ' + profile.duration[0] + ' min', lines);
+    for (const line of timedLines()) el('p', line, lines);
+    const remove = el('button', 'Remove timing', lines, 'text');
+    remove.onclick = () => {
+      detach();
+      changed();
+      validate();
+      $('build-swim').focus();
+    };
+  }
   function validate() {
-    planner?.draw(profile, system);
+    showTiming();
+    planner?.draw(profile, system, attached);
     const message = Outing.issue(profile);
     $('issue').textContent = message;
     // Check each field separately, then each adjacent pair in pressure order.
@@ -356,7 +447,7 @@
     const summary = $('draft-values');
     summary.replaceChildren();
     el('strong', 'Personal draft', summary);
-    const values = message ? [message] : Outing.rows(profile, system);
+    const values = message ? [message] : [...Outing.rows(profile, system), ...timedLines()];
     el('div', [$('goal').value, ...values].join('\n'), summary, 'paper');
 
     if (blanks.length) el('p', 'Still open · ' + blanks.join(', '), summary, 'fine');
@@ -378,6 +469,7 @@
     previewPlaces();
     show('findGoal', $('goal').selectedIndex > 0);
   }
+  $('goal').addEventListener('change', detach);
   $('goal').addEventListener('change', goalLink);
   $('goal').addEventListener('change', validate);
   click('findGoal', () => explore([0, 4, 5, 3, 1][$('goal').selectedIndex]));
@@ -447,6 +539,8 @@
       return;
     changed();
     planner?.reset();
+    attached = undefined;
+    show('draft-swim', false);
     origin('Personal draft');
     profile = { altitude: [...standard.profile.altitude] };
     $('include').checked = false;
@@ -557,7 +651,7 @@
           ? problem
             ? [DiveGuide.when(group), group.host, problem].filter(Boolean).join('\n')
             : Outing.describe(group)
-          : problem || ['Objective · ' + goal, ...Outing.rows(profile, system)].join('\n'),
+          : problem || ['Objective · ' + goal, ...Outing.rows(profile, system), ...timedLines()].join('\n'),
         copy,
         problem ? 'notice' : 'paper',
       );
@@ -660,7 +754,7 @@
     // Keep the full checklist alongside a single read-aloud sequence.
     let sequence = cards;
     if (prep) {
-      sequence = DiveGuide.script(Juniper, group || { goal, profile }, team);
+      sequence = DiveGuide.script(Juniper, group || { goal, profile, swim: attached, system }, team);
       if (state === 'Changed')
         sequence.unshift(
           cards[0],
@@ -708,9 +802,11 @@
   // JB-064. The opt-in summary uses the same source as the link, never the private notes.
   function proposalText() {
     const included = $('include').checked;
+    show('include-swim', !!attached);
     show('outgoing-proposal', included);
     $('outgoing-proposal').textContent = included
-      ? Outing.issue(profile) || [$('goal').value, ...Outing.rows(profile, system)].join('\n')
+      ? Outing.issue(profile) ||
+        [$('goal').value, ...Outing.rows(profile, system), ...timedLines()].join('\n')
       : '';
   }
   $('include').onchange = proposalText;
@@ -1011,6 +1107,7 @@
         goal: include ? $('goal').value : Outing.goals[0],
         system: include ? system : 'US',
         profile: include ? structuredClone(profile) : {},
+        swim: include ? attached : undefined,
       });
       Outing.decode(Outing.encode(outgoing));
       if (outgoing.message) {
@@ -1031,13 +1128,15 @@
     if (!group || group.status === 'Canceled' || Outing.issue(group.profile)) return;
     if (
       !confirm(
-        'Replace your objective and proposed limits? Cylinder notes, checklist and briefing notes will stay.',
+        'Replace your objective, proposed limits and swim timing? Cylinder notes, checklist and briefing notes will stay.',
       )
     )
       return;
     origin(group === standard ? 'Copied from the example dive' : 'Copied from ' + DiveGuide.when(group));
     system = group.system;
     profile = structuredClone(group.profile);
+    attached = group.swim;
+    show('draft-swim', false);
     $('include').checked = false;
     $('goal').value = group.goal;
     drawPlan();
@@ -2066,7 +2165,7 @@
   }
   // Do not make the tour, notes or invitation wait for optional reading.
   async function fieldGuide() {
-    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=9.11');
+    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=9.15');
     journal = createFieldGuide(
       $,
       (index) => {
@@ -2085,7 +2184,7 @@
   // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=9.11');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=9.15');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(

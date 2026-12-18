@@ -1383,7 +1383,7 @@ body:not(.interactive) aside {
   height: 86px;
   flex: none;
   margin-left: -0.55rem;
-  background: url('assets/bubbles.webp?v=9.11') no-repeat calc(200% / 3) 0 / 400% 100%;
+  background: url('assets/bubbles.webp?v=9.15') no-repeat calc(200% / 3) 0 / 400% 100%;
   image-rendering: pixelated;
 }
 .guide-tools {
@@ -4321,4 +4321,98 @@ body[data-mode='plan'] aside {
 }
 #replay-play {
   margin-bottom: 0.65rem;
+}
+
+/* Private replay experiments */
+.trial {
+  min-width: 0;
+  margin-block: 0.85rem;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.trial summary {
+  font-weight: 750;
+  color: var(--sea);
+  cursor: pointer;
+  padding-block: 0.45rem;
+}
+.trial-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.65rem;
+  margin: 0.75rem 0;
+}
+.trial-grid :is(input, select, label) {
+  display: block;
+  min-width: 0;
+  width: 100%;
+}
+.trial-result {
+  margin-block: 0.75rem;
+  background: var(--foam);
+  padding: 0.85rem;
+  border-radius: 0.85rem;
+}
+.trial-result > strong {
+  font:
+    700 1.4rem Georgia,
+    serif;
+}
+.trial-row {
+  padding-block: 0.55rem;
+  border-top: 1px solid var(--line);
+  margin-top: 0.55rem;
+}
+.trial-alert {
+  font-weight: 750;
+  color: var(--ember);
+}
+.leg-input label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 30%);
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.4rem 0;
+}
+.leg-input input {
+  min-width: 0;
+  text-align: right;
+  width: 100%;
+}
+.swim-card {
+  background: var(--foam);
+  color: var(--ink);
+  padding: 1rem;
+  margin: 0.85rem 0;
+  border-radius: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.swim-card h3 {
+  margin: 0 0 0.4rem;
+  font: bold 1.32rem Georgia, serif;
+}
+.swim-time {
+  position: relative;
+  padding: 0.38rem 0 0.38rem 1rem;
+  border-left: 2px solid var(--line);
+  margin-left: 0.4rem;
+}
+.swim-time::before {
+  content: '';
+  position: absolute;
+  left: -0.35rem;
+  top: 0.8rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  background: var(--sea);
+  border-radius: 50%;
+}
+#draft-swim {
+  margin-block: 0.65rem;
+}
+#apply-swim {
+  margin-top: 0.6rem;
 }

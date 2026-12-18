@@ -80,7 +80,7 @@ const DiveGuide = (() => {
       const night = dark(site, e);
       const cover = el('div', '', root, 'plan-cover');
       Object.assign(el('img', '', cover), {
-        src: 'assets/lake.svg?v=9.11' + (night ? '#moon' : ''),
+        src: 'assets/lake.svg?v=9.15' + (night ? '#moon' : ''),
         alt: '',
       });
       el(
@@ -151,9 +151,16 @@ const DiveGuide = (() => {
       if (conflict) el('p', conflict + ' Ask your guide for a corrected link.', values, 'notice');
       const grid = el('dl', '', values);
       grid.hidden = !!conflict || !Object.keys(e.profile).length;
+      const timing = e.swim ? el('div', '', values, 'swim-card') : null;
       const toggle = el('button', '', values, 'outline');
       function redraw() {
         grid.replaceChildren();
+        if (timing) {
+          timing.replaceChildren();
+          el('h3', 'From the V and back', timing);
+          el('p', 'Here’s how deep we plan to swim at each stop. The clock starts when we descend.', timing);
+          for (const line of Outing.timeline(e.swim, units)) el('div', line, timing, 'swim-time');
+        }
         for (const [key, [label]] of Object.entries(Outing.fields)) {
           const qty = e.profile[key];
           const unit = Outing.unit(key, units);
@@ -205,7 +212,12 @@ const DiveGuide = (() => {
     const conditions = dark(site, plan) ? site.afterDark : site.conditions;
     const conflict = Outing.issue(plan.profile);
     const values = Object.entries(Outing.fields)
-      .map(([key, [label]]) => label + ' · ' + (plan.profile[key]?.join(' ') || 'Confirm with team'))
+      .map(([key, [label]]) => {
+        const value = plan.profile[key];
+        const unit = plan.system ? Outing.unit(key, plan.system) : value?.[1];
+        return label + ' · ' + (value ? Outing.display(value, unit) + ' ' + unit : 'Confirm with team');
+      })
+      .concat(plan.swim ? Outing.timeline(plan.swim, plan.system) : [])
       .join('\n');
     return [
       {
@@ -223,7 +235,16 @@ const DiveGuide = (() => {
       {
         title: 'Get our bearings',
         think: 'Point out the entry and exit. Tap Show group before turning the phone.',
-        say: site.landmarks + ' ' + site.route[plan.goal] + ' Can somebody trace our way back on the map?',
+        say:
+          site.landmarks +
+          ' ' +
+          site.route[plan.goal] +
+          (plan.swim
+            ? ' We’ve penciled in ' +
+              plan.profile.duration[0] +
+              ' minutes from descent to surface. That includes our stop.'
+            : '') +
+          ' Can somebody trace our way back on the map?',
         visual: 'objective',
       },
       {

@@ -240,7 +240,7 @@ const ProPlanner = (() => {
     reset();
     $('add-diver').onclick = () => addDiver(true);
 
-    function draw(profile, system) {
+    function draw(profile, system, swim) {
       const valid = (key) => (Outing.issue({ [key]: profile[key] }) ? null : profile[key]);
       const gas = valid('oxygen');
       $('limit-depth').textContent = label(valid('depth'), Outing.unit('depth', system));
@@ -255,6 +255,18 @@ const ProPlanner = (() => {
           ? 'Check the proposed values below.'
           : 'Enter depth and duration to see both limits.';
       if (!chart) return;
+      if (swim) {
+        const { stages, maxM, minutes } = Itinerary.describe(swim);
+        $('plot-area').setAttribute('width', 0);
+        $('plot-line').setAttribute(
+          'd',
+          'M' +
+            stages
+              .map((p) => 17 + (chart.width * p.min) / minutes + ' ' + (17 + (chart.height * p.m) / maxM))
+              .join(' L'),
+        );
+        return;
+      }
       $('plot-area').setAttribute('width', chart.width);
       $('plot-area').setAttribute('height', chart.height);
       $('plot-line').setAttribute(
