@@ -161,6 +161,25 @@
     stopReplay();
     $('modal').close();
   });
+  // JB-114/115. No plan or team objects enter this dialog.
+  if (
+    $('quick-tools') &&
+    typeof showCalculators === 'function' &&
+    typeof QuickEstimates !== 'undefined' &&
+    typeof TeamPrep !== 'undefined' &&
+    TeamPrep.ratedTank &&
+    typeof DiveProfile !== 'undefined' &&
+    typeof GasExample !== 'undefined'
+  ) {
+    show('quick-tools', true);
+    click('quick-tools', () => showCalculators(modal('SAC & weights'), el, system));
+    $('modal').addEventListener('close', () => {
+      const tools = $('content').querySelector('.quick');
+      if ($('modal').open || !tools) return;
+      tools.remove();
+      if (document.activeElement === document.body) settings.querySelector('summary').focus();
+    });
+  }
   function help() {
     const dest = modal('Site info · ' + version);
     el('h3', 'At the lake', dest);
@@ -2165,7 +2184,7 @@
   }
   // Do not make the tour, notes or invitation wait for optional reading.
   async function fieldGuide() {
-    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=9.15');
+    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=9.16');
     journal = createFieldGuide(
       $,
       (index) => {
@@ -2184,7 +2203,7 @@
   // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=9.15');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=9.16');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(

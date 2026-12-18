@@ -80,7 +80,7 @@ const DiveGuide = (() => {
       const night = dark(site, e);
       const cover = el('div', '', root, 'plan-cover');
       Object.assign(el('img', '', cover), {
-        src: 'assets/lake.svg?v=9.15' + (night ? '#moon' : ''),
+        src: 'assets/lake.svg?v=9.16' + (night ? '#moon' : ''),
         alt: '',
       });
       el(
@@ -149,17 +149,32 @@ const DiveGuide = (() => {
       let units = e.system;
       const conflict = Outing.issue(e.profile);
       if (conflict) el('p', conflict + ' Ask your guide for a corrected link.', values, 'notice');
+      // JB-112. Let guests choose their units before reading any limits.
+      const toggle = el('button', '', values, 'outline');
+      toggle.id = 'guest-units';
+      const feedback = el('span', '', values, 'unit-status');
+      feedback.setAttribute('role', 'status');
       const grid = el('dl', '', values);
       grid.hidden = !!conflict || !Object.keys(e.profile).length;
       const timing = e.swim ? el('div', '', values, 'swim-card') : null;
-      const toggle = el('button', '', values, 'outline');
       function redraw() {
         grid.replaceChildren();
         if (timing) {
           timing.replaceChildren();
           el('h3', 'From the V and back', timing);
-          el('p', 'Here’s how deep we plan to swim at each stop. The clock starts when we descend.', timing);
-          for (const line of Outing.timeline(e.swim, units)) el('div', line, timing, 'swim-time');
+          el('p', 'Our planned swim, starting at descent. Read the clock in minutes and seconds.', timing);
+          const list = el('ol', '', timing);
+          list.setAttribute('role', 'list');
+          // Older cached readers provide only plain timeline lines.
+          if (typeof Itinerary === 'undefined' || typeof Itinerary.schedule !== 'function') {
+            for (const line of Outing.timeline(e.swim, units)) el('li', line, list, 'swim-time');
+          } else
+            for (const { elapsed, stage, depth } of Itinerary.schedule(e.swim, units)) {
+              const row = el('li', '', list, 'swim-time');
+              el('strong', elapsed + ' · ', row);
+              el('span', stage, row);
+              if (depth) el('div', depth, row);
+            }
         }
         for (const [key, [label]] of Object.entries(Outing.fields)) {
           const qty = e.profile[key];
@@ -183,6 +198,8 @@ const DiveGuide = (() => {
         if (conflict) return;
         units = units === 'US' ? 'SI' : 'US';
         redraw();
+        feedback.textContent =
+          units === 'SI' ? 'Depths in metres. Pressures in bar.' : 'Depths in feet. Pressures in psi.';
       };
       const landmarks = chapter('Around the cove', 'Get your bearings', site.landmarks);
       const chart = el('div', '', landmarks, 'atlas');
@@ -265,7 +282,7 @@ const DiveGuide = (() => {
         : {
             title: 'Our limits',
             think:
-              'Confirm the proposal with the team. Resolve every blank. Check altitude settings, gas analysis, computers and the team’s limits before continuing.',
+              'Resolve every blank. Check altitude settings, gas analysis and computers. Confirm each buddy pair’s turn pressure and reserve. Ask who needs to turn first.',
             say: 'Let’s compare the proposal with what each of us is carrying. I’ll read through the numbers. If one of yours is different, stop me there. What might make us turn sooner?',
             plan: values,
           },

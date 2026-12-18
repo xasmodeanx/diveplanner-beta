@@ -166,7 +166,11 @@ function showDiveReplay(host, el, system, team, draftMinutes, draft) {
   function length(m) {
     return si() ? Number(m.toFixed(2)) + ' m' : Math.round(m / 0.3048) + ' ft';
   }
-  const psi = (bar) => (si() ? bar.toFixed(1) + ' bar' : Math.round(bar / DiveProfile.psiBar) + ' psi');
+  // JB-107. Keep small positive remainders distinct from zero on every gauge and scenario leg.
+  function psi(bar) {
+    if (bar > 0 && bar < (si() ? 0.05 : DiveProfile.psiBar / 2)) return si() ? '< 0.1 bar' : '< 1 psi';
+    return si() ? bar.toFixed(1) + ' bar' : Math.round(bar / DiveProfile.psiBar) + ' psi';
+  }
   const volume = (l) => (si() ? Math.round(l) + ' L' : (l / DiveProfile.cubicFoot).toFixed(1) + ' ft³');
   function time(min) {
     const s = Math.floor(min * 60 + 1e-8);
@@ -376,13 +380,7 @@ function showDiveReplay(host, el, system, team, draftMinutes, draft) {
     data.divers.forEach((d, i) => {
       const pct = (d.remainingBar / members[i].diver.startBar) * 100;
       const shortage = d.shortfallL > 0;
-      const pressure =
-        d.remainingBar > 0 && d.remainingBar < (si() ? 0.05 : DiveProfile.psiBar / 2)
-          ? si()
-            ? '< 0.1 bar'
-            : '< 1 psi'
-          : psi(d.remainingBar);
-      pair[i].remaining.textContent = !d.remainingBar ? 'Empty' : pressure;
+      pair[i].remaining.textContent = !d.remainingBar ? 'Empty' : psi(d.remainingBar);
       pair[i].fill.style.width = pct + '%';
       pair[i].used.classList.toggle('shortfall', shortage);
       pair[i].used.textContent = volume(d.usedL - d.shortfallL) + ' used';

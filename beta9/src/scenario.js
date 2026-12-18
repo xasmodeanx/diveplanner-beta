@@ -3,7 +3,12 @@ function gasScenario(box, el, members, si, time, psi, volume) {
   const panel = el('details', '', box, 'trial');
   panel.id = 'gas-scenario';
   el('summary', 'What if we share gas?', panel);
-  el('p', 'The gauges above show the original swim. Try a change here.', panel, 'fine');
+  el(
+    'p',
+    'Try a delay or switch cylinders here. The gauges above and your proposed reserve stay the same.',
+    panel,
+    'fine',
+  );
   const grid = el('div', '', panel, 'trial-grid');
   function field(label, id, items, initial) {
     const wrap = el('label', label, grid);

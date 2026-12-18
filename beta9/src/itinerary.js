@@ -8,13 +8,28 @@ const Itinerary = (() => {
     'Follow the wall',
     'Circle the truck',
     'Turn for home',
-    'Rise to the stop',
+    'Begin rising to the stop',
     'Stop',
     'Final ascent',
     'Surface',
   ];
   const sample = Object.freeze([20, 80, 50, 80, 20, 30, 20, 9144000, 13716000, 4572000]);
-  function describe(values) {
+  // JB-113. Optional trusted configuration for a seven-leg out-and-back.
+  // Four progress fractions locate the ends of the moving legs before the
+  // stop. The site supplies the stop itself. Invitations always use Juniper.
+  const cove = { names, marks: [0.14, 0.36, 0.64, 0.86] };
+  function describe(values, route = cove) {
+    if (
+      !Array.isArray(route?.names) ||
+      route.names.length !== 8 ||
+      !Array.from(route.names).every((n) => typeof n === 'string' && n.trim()) ||
+      !Array.isArray(route.marks) ||
+      route.marks.length !== 4 ||
+      !Array.from(route.marks).every(
+        (n, i) => Number.isFinite(n) && n > (i ? route.marks[i - 1] : 0) && n < 1,
+      )
+    )
+      throw RangeError('Invalid route landmarks.');
     if (!Array.isArray(values) || values.length !== 10 || !Array.from(values).every(Number.isSafeInteger))
       throw RangeError('Complete all seven legs and three depths.');
     const durations = values.slice(0, 7);
@@ -29,18 +44,19 @@ const Itinerary = (() => {
     let elapsed = 0;
     const stages = [0, wall, truck, truck, wall, stop, stop, 0].map((micro, i) => {
       if (i) elapsed += durations[i - 1];
-      return { name: names[i], min: elapsed / 10, m: micro / 1e6, kind: i === 5 ? 'hold' : undefined };
+      return { name: route.names[i], min: elapsed / 10, m: micro / 1e6, kind: i === 5 ? 'hold' : undefined };
     });
     return { stages, minutes: total / 10, maxM: truck / 1e6 };
   }
   // Timing and horizontal progress follow the same legs. Depth comes from
   // the guide, independent of illustrated terrain. No bottom clearance model.
-  function compile(values, oxygen, stationBar, divers, site, engine) {
-    const { stages, maxM } = describe(values);
+  function compile(values, oxygen, stationBar, divers, site, engine, route = cove) {
+    const { stages, maxM } = describe(values, route);
     const pool = site.level.reference;
     const stop = site.stopAt(pool);
-    const marks = [0, 0.14, 0.36, 0.64, 0.86, stop, stop, 1];
-    if (!(stop > 0.86 && stop < 1)) throw RangeError('Cove route unavailable.');
+    const marks = [0, ...route.marks, stop, stop, 1];
+    if (!Number.isFinite(pool) || !Number.isFinite(stop) || !(stop > marks[4] && stop < 1))
+      throw RangeError('Cove route unavailable.');
     const track = [];
     stages.forEach((p, i) => {
       const last = stages[i + 1],
@@ -49,6 +65,7 @@ const Itinerary = (() => {
         const f = j / count,
           t = j ? marks[i] + f * (marks[i + 1] - marks[i]) : marks[i];
         const [x, , z] = site.position(t, pool);
+        if (!Number.isFinite(x) || !Number.isFinite(z)) throw RangeError('Invalid route position.');
         track.push({ x, z, min: j ? p.min + (last.min - p.min) * f : p.min });
       }
     });
@@ -73,17 +90,24 @@ const Itinerary = (() => {
     return { ...swim, at, stages, track, maxM };
   }
   // Public elapsed landmarks are derived from the same numeric input as the replay.
-  function timeline(values, system) {
-    const { stages } = describe(values);
+  function schedule(values, system, route = cove) {
+    const { stages } = describe(values, route);
     return stages.map(({ min, m, name }, i) => {
       const seconds = Math.round(min * 60);
       const at = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
       const depth = system === 'SI' ? m + ' m' : +(m / 0.3048).toFixed(6) + ' ft';
-      return (
-        at + ' · ' + name + (m ? ' · ' + depth : '') + (i === 5 ? ' for ' + values[5] / 10 + ' min' : '')
-      );
+      return {
+        elapsed: at,
+        stage: name,
+        depth: m ? depth + (i === 5 ? ' for ' + values[5] / 10 + ' min' : '') : '',
+      };
     });
   }
-  return { sample, describe, compile, timeline };
+  function timeline(values, system, route = cove) {
+    return schedule(values, system, route).map(({ elapsed, stage, depth }) =>
+      [elapsed, stage, depth].filter(Boolean).join(' · '),
+    );
+  }
+  return { sample, describe, compile, timeline, schedule };
 })();
 if (typeof module !== 'undefined') module.exports = Itinerary;

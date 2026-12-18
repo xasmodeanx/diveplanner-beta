@@ -9,6 +9,11 @@ const TeamPrep = ((engine) => {
     LP85: { model: 'Faber LP85', ratedFt3: 81.1, ratedPsi: 2640 },
   };
   const spec = (key) => (Object.hasOwn(models, key) ? models[key] : null);
+  // JB-114. Fresh copy with only the two fields accepted by DiveProfile.
+  function ratedTank(key) {
+    const m = spec(key);
+    return m ? { ratedFt3: m.ratedFt3, ratedPsi: m.ratedPsi } : null;
+  }
   function describe(key) {
     const m = spec(key);
     return m ? m.model + ' · ' + m.ratedFt3 + ' ft³ at ' + m.ratedPsi + ' psi' : '';
@@ -30,7 +35,7 @@ const TeamPrep = ((engine) => {
     if (!model && kind !== 'Other') return error('kind', 'Choose a cylinder.');
     if (!model && !label.trim()) return error('label', 'Name the cylinder.');
     if (!model && !signature(row)) return error('water', 'Enter the internal volume in litres (1–40).');
-    const tank = model ? { ratedFt3: model.ratedFt3, ratedPsi: model.ratedPsi } : { waterL: +water };
+    const tank = ratedTank(kind) ?? { waterL: +water };
     if (!['bar', 'psi'].includes(unit) || !decimal(start))
       return error('start', 'Enter a starting pressure.');
     const startBar = +start * (unit === 'psi' ? engine.psiBar : 1);
@@ -75,7 +80,7 @@ const TeamPrep = ((engine) => {
       rateText: amount.trim() + ' ' + basis + (pressure ? ' at ' + reference + ' bar absolute' : ''),
     };
   }
-  return { read, signature, describe };
+  return { read, signature, describe, ratedTank };
 })(
   typeof module !== 'undefined'
     ? require('./profile.js')

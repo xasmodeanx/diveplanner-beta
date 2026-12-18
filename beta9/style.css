@@ -1383,7 +1383,7 @@ body:not(.interactive) aside {
   height: 86px;
   flex: none;
   margin-left: -0.55rem;
-  background: url('assets/bubbles.webp?v=9.15') no-repeat calc(200% / 3) 0 / 400% 100%;
+  background: url('assets/bubbles.webp?v=9.16') no-repeat calc(200% / 3) 0 / 400% 100%;
   image-rendering: pixelated;
 }
 .guide-tools {
@@ -3940,7 +3940,11 @@ body[data-mode='plan'] aside {
   font-size: 1.75rem;
   margin: 0.32rem 0 0.72rem;
   line-height: 1.1;
-  outline: none;
+}
+#cards article:focus-visible,
+#cue-heading:focus-visible {
+  outline: 2px solid var(--sea);
+  outline-offset: -2px;
 }
 #cards #cue-lines [class^='script-'] {
   border-radius: 0.3rem 0.9rem 0.9rem 0.3rem;
@@ -4394,6 +4398,29 @@ body[data-mode='plan'] aside {
   margin: 0 0 0.4rem;
   font: bold 1.32rem Georgia, serif;
 }
+/* JB-112. Keep the clock beside the landmark and give its depth a separate line. */
+#itinerary .unit-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#itinerary button, #itinerary a {
+  scroll-margin-block-start: 5rem;
+}
+.swim-card ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.swim-time strong {
+  color: var(--sea);
+}
+.swim-time div {
+  color: var(--muted, var(--ink));
+  font-size: 0.94em;
+}
 .swim-time {
   position: relative;
   padding: 0.38rem 0 0.38rem 1rem;
@@ -4416,3 +4443,25 @@ body[data-mode='plan'] aside {
 #apply-swim {
   margin-top: 0.6rem;
 }
+
+/* JB-114/115. Keep both private tools usable in the narrow phone dialog. */
+.quick-tabs, .quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.quick :is(label, input, select, button) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.quick label { margin-block: 0.5rem; }
+.quick-grid label { align-self: end; margin-block: 0; }
+.quick-grid { margin-block: 0.65rem; }
+.quick button { padding: 0.5rem; min-height: 44px; }
+.quick small { color: var(--sea); display: block; font-weight: 750; }
+.quick .trial-result small:not(:first-child) { margin-top: 0.9rem; }
+.quick .trial-result strong { display: block; margin-block: 0.3rem; }
+.quick a { display: block; padding: 0.7rem 0; }
+.quick-grid:has(#sac-water:not([hidden])) > label:first-child:not([hidden]) { grid-column: 1 / -1; }

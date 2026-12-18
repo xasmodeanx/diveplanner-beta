@@ -113,6 +113,9 @@ function createPresenter(options) {
         saved = { signature, owner, page, place, scroll: article.scrollTop, mark: anchor() };
         choices();
       };
+      function focusPassage() {
+        (article.scrollTop ? article : $('cue-heading')).focus({ preventScroll: true });
+      }
       function render() {
         const { title, lines, say, think, plan, hype, visual } = sequence[page];
         const hasMap = !!objective && !!globalThis.CoveAtlas && (visual || (!say && page === 0));
@@ -151,7 +154,9 @@ function createPresenter(options) {
         else restore(scroll, mark);
         more();
         if (sharing) $('end-cards').focus();
-        else $('cue-heading').focus({ preventScroll: true });
+        // JB-111. A restored passage can be several screens below the heading.
+        // Keep the scroll position and focus the named, scrollable article.
+        else if (dialog.open) focusPassage();
       }
       $('show-group').onclick = () => {
         scroll = article.scrollTop;
@@ -188,7 +193,7 @@ function createPresenter(options) {
       dialog.scrollTop = 0;
       restore(scroll, mark);
       more();
-      $('cue-heading').focus({ preventScroll: true });
+      focusPassage();
     }
   }
   return { prepare, interrupt };
