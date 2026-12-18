@@ -295,8 +295,10 @@ globalThis.createShore = function createShore(scene, grid, geography, basin) {
   }
   const cruiser = vehicle(0xf1b54a);
   group.add(cruiser);
-  return function drive(time) {
+  function drive(time) {
     const t = 0.025 + (((time * 14) / roadLine.getLength() + 0.25) % 0.95);
     park(cruiser, at(roadLine, t, 5.7), at(roadLine, t + 0.01, 5.7));
-  };
+  }
+  drive.vehicles = group.children.filter((child) => child.isGroup && child !== hut);
+  return drive;
 };

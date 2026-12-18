@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<title>Juniper Breaks · Beta 8.2 · Lake Pueblo</title>
+<title>Juniper Breaks · RC1 · Lake Pueblo</title>
 <link rel="icon" href="assets/flag.svg">
-<link rel="stylesheet" href="style.css?v=8.2">
+<link rel="stylesheet" href="style.css?v=RC1">
 </head>
 <body>
 <script>
@@ -21,16 +21,16 @@
   });
 </script>
 <dialog open id="welcome" aria-labelledby="welcome-title">
-  <img class="panorama" src="assets/lake.svg?v=8.2" alt="Illustration of a boat flying the diver down flag between the bluffs at Lake Pueblo">
+  <img class="panorama" src="assets/lake.svg?v=RC1" alt="Illustration of a boat flying the diver down flag between the bluffs at Lake Pueblo">
   <div class="pad">
-    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Beta 8.2</span></small>
+    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">RC1</span></small>
     <h1 id="welcome-title" tabindex="-1">Juniper Breaks</h1>
     <div id="hello">
       <p class="plain-guide">Take a look around the cove before you meet your guide.</p>
       <p class="teller" hidden><i class="pixel" aria-hidden="true"></i><span><strong>Hey, I’m Bubbles!</strong>Coming diving with us? I’ve got a favorite spot to show you before we meet at the lake.</span></p>
     </div>
     <div id="arrival" class="paper" hidden></div>
-    <a id="meet-pin" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&amp;destination=38.2714019,-104.7580870">📍 Meeting point · Picnic Road ↗</a>
+    <a id="meet-pin" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&amp;destination=38.2714019,-104.7580870">📍 Lake parking · Picnic Road ↗</a>
     <div id="pending">Waiting for the guide to load. No invitation has opened yet.</div>
     <div class="notice" id="link-error" hidden role="alert"></div>
     <p id="limits" class="fine">Landmarks and temperatures are approximate. We’ll check conditions together at the lake.</p>
@@ -50,7 +50,7 @@
   }, 4000);
 </script>
 <header>
-  <button class="brand" id="home" aria-label="Juniper Breaks home"><img src="assets/flag.svg" alt=""><span>Juniper Breaks<small>Lake Pueblo · Beta 8.2</small></span></button>
+  <button class="brand" id="home" aria-label="Juniper Breaks home"><img src="assets/flag.svg" alt=""><span>Juniper Breaks<small>Lake Pueblo · RC1</small></span></button>
   <nav aria-label="Workspace">
     <button id="adventure-tab" aria-pressed="false">Adventure</button>
     <button data-tab="explore" id="open-world" aria-pressed="true">Explore</button>
@@ -64,6 +64,9 @@
       <div class="menu">
         <details id="pro"><summary>Pro</summary>
           <button id="guide-desk" class="text">Prepare a group dive</button>
+          <button id="quick-tools" class="text" hidden>SAC &amp; weights</button>
+          <button id="dive-replay" class="text" hidden>Replay a dive</button>
+          <a class="text" id="compare-readings" style="display:flex;align-items:center;min-height:44px" href="compare.html?v=RC1" target="_blank" rel="noopener noreferrer">Compare readings ↗</a>
           <button id="gas-examples" class="text" hidden>Compare cylinders</button>
           <button class="text" data-tab="plan">Edit dive plan</button>
           <button class="text" data-tab="brief">DM briefing</button>
@@ -116,7 +119,7 @@
           <small>From Bubbles’ dive log</small>
           <h2>Meet Wink</h2>
           <div class="buddy-portrait">
-            <img id="buddies" width="1536" height="1024" src="assets/buddies.webp?v=8.2" alt="Pip watches a crayfish from above.">
+            <img id="buddies" width="1536" height="1024" src="assets/buddies.webp?v=RC1" alt="Pip watches a crayfish from above.">
             <canvas id="log-pair" hidden width="600" height="400" role="img" aria-label="Bubbles and Wink shine their lights on the crayfish."></canvas>
             <canvas id="log-wink" hidden width="600" height="400" aria-hidden="true"></canvas>
           </div>
@@ -195,13 +198,28 @@
         <button class="text" id="inspect" hidden>Look around</button>
       </div>
       <details id="field"><summary><span data-i="NotebookPen"></span><span>Field notes<em>Shoreline, dive log and local terms</em></span><span data-i="ChevronRight"></span></summary>
+        <div id="finds"></div>
         <h3>A lake with two watersheds</h3>
         <p>Pueblo Reservoir stores water on the Arkansas River. Some of it crossed the Continental Divide to get here.</p>
         <a href="https://www.usbr.gov/gp/ecao/pueblo/pueblo.html" target="_blank" rel="noopener">Reservoir history ↗</a>
+        <a href="https://www.usbr.gov/gp/aop/fa/fa24.pdf#page=7" target="_blank" rel="noopener noreferrer">Reservoir timeline · PDF ↗</a><br>
+        <a href="https://dp.la/item/e9ff44ce1b6ec03df0860fba7ed8b939" target="_blank" rel="noopener noreferrer">Tracks near Swallows · archive photo ↗</a>
+        <h3>Try the map</h3>
+        <p>Tap a car, the dive flag or a tree for its story. Hold a spot on the lake bed to see its depth and zoom in. Measure → Legs keeps your straight lines together. Kick counts appear when both ends are underwater.</p>
+        <h3>Cold water, warm water</h3>
+        <p>In summer you can feel the chill through your hood as you cross a thermocline, a layer where the temperature drops quickly. One November I got almost the same reading all the way down. I could barely see my hand. <em>— Bubbles</em></p>
         <h3>Read the shoreline</h3><p>Pick a stripe in the bluff. Where does it meet the water today?</p>
         <h3>Three to look for</h3><p>Catfish whiskers. Clam shells in the sand. A pair of crayfish claws poking out between the rocks.</p>
         <h3>How I first found it</h3><p>Wink found the pickup and sent up a marker buoy. I lined it up with the point and followed the line down. I still miss that truck sometimes. <em>— Bubbles</em></p>
         <h3>Talk like a local</h3><p>A pullout is the parking area beside the road. The inlet is the V in the shore. A ledge is a shelf in the wall. A sweep is the person assigned to the back of a guided group.</p>
+      </details>
+      <details id="terms"><summary>On the compass &amp; computer</summary>
+        <p><strong>Reciprocal</strong> is the opposite course. Face east on the way out and the reciprocal is west.</p>
+        <p><strong>Kick cycle</strong> counts one complete repeat of your fin stroke. Set your own distance per cycle under Measure → Legs.</p>
+        <p><strong>ppO₂</strong> is the part of the pressure contributed by oxygen. The same air gives a higher reading as you go deeper.</p>
+        <p><strong>NDL</strong> is a no-decompression limit. Follow shows the extra time that its model allows at that depth before a direct ascent.</p>
+        <p><strong>GF</strong> means gradient factor. It sets how much of the model’s pressure margin the calculation uses.</p>
+        <p><strong>SAC</strong> describes gas use adjusted to surface pressure. Compare cylinder size as well as pressure drop.</p>
       </details>
       <div id="guide-tools">
         <button id="help" class="text"><span data-i="Info"></span>Site info</button>
@@ -216,6 +234,24 @@
         <button id="to-dive">Dive</button>
         <button id="codes" aria-label="MySSI codes">MySSI</button>
       </div>
+
+      <details id="emergency">
+        <summary>Emergency contacts</summary>
+        <div>
+          <a class="primary" href="tel:911">Call 911</a>
+          <p>Give your exact location and a callback number. Tell dispatch how to reach you. Send someone to meet responders where dispatch directs.</p>
+          <strong>Lake Pueblo State Park · Juniper Breaks</strong>
+          <p>Picnic Road parking · 38.271402, −104.758087<br>Confirm which access point to use.</p>
+          <a href="https://www.google.com/maps/search/?api=1&amp;query=38.2714019,-104.758087" target="_blank" rel="noopener noreferrer">Show parking on Google Maps ↗</a>
+          <h3>After contacting emergency services</h3>
+          <a href="tel:+19196849111">DAN dive emergencies · +1 919-684-9111</a>
+          <h3>Local contacts</h3>
+          <a href="tel:+17195619320">Park office · 719-561-9320</a>
+          <p>UCHealth Parkview emergency department<br>400 W. 16th Street, Pueblo, CO</p>
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination=400+W+16th+Street+Pueblo+CO" target="_blank" rel="noopener noreferrer">Hospital directions ↗</a>
+          <p class="fine">Checked December 2026 · <a href="https://cpw.state.co.us/state-parks/lake-pueblo-state-park" target="_blank" rel="noopener noreferrer">Park</a> · <a href="https://dan.org/health-medicine/medical-services/emergency-assistance/" target="_blank" rel="noopener noreferrer">DAN</a> · <a href="https://www.uchealth.org/locations/uchealth-emergency-care-parkview-medical-center/" target="_blank" rel="noopener noreferrer">UCHealth</a></p>
+        </div>
+      </details>
       <div id="itinerary"></div>
     </section>
     <section id="plan" hidden>
@@ -232,10 +268,13 @@
       </div>
       <div class="work-card limits-card">
         <label>Objective<select id="goal"></select></label>
+        <button id="bed-limit" hidden class="outline wide"></button>
+        <button id="build-swim" class="outline wide" hidden>Edit a timed swim</button>
+        <div id="draft-swim" hidden></div>
         <div id="limit-plot">
           <div class="limit-stats">
             <div>Depth limit<strong id="limit-depth"></strong></div>
-            <div>Duration<strong id="limit-duration"></strong></div>
+            <div>Total time<strong id="limit-duration"></strong></div>
             <div>Gas<strong id="limit-mix"></strong></div>
           </div>
           <svg id="plot" viewBox="0 0 320 100" aria-hidden="true">
@@ -261,6 +300,7 @@
           <div id="plot-scale"></div>
         </div>
         <div id="numbers"></div>
+        <p class="fine">Count from the start of descent until everyone surfaces, including the stop.</p>
         <div id="site-reference"><span data-i="Mountain"></span></div>
         <button id="restore-height" class="text" hidden>Use site elevation</button>
         <details id="preview-places" hidden><summary>Walk through the places</summary><div class="atlas" id="plan-places"></div></details>
@@ -288,6 +328,11 @@
           <p class="fine">Use the cylinder each rate came from. These notes stay out of the briefing and link.</p>
           <div id="divers"></div>
           <button id="add-diver" class="text"><span data-i="Plus"></span>Add a diver</button>
+          <div id="team-actions" hidden>
+            <p class="fine">Try your cylinders and rates on an example swim. Your team details stay in this tab.</p>
+            <button id="team-replay" class="primary wide"></button>
+            <p id="team-issue" class="notice" role="alert" hidden></p>
+          </div>
         </details>
         <details><summary>Packing checklist</summary><div id="kit"></div></details>
       </div>
@@ -352,7 +397,7 @@
   <section id="viewer" aria-label="Site illustration">
     <div id="stage">
       <div id="map"></div><div id="pins"></div>
-      <div id="fallback"><img src="assets/lake.svg?v=8.2" alt=""><p id="scene-status" role="status">Opening the cove…</p></div>
+      <div id="fallback"><img src="assets/lake.svg?v=RC1" alt=""><p id="scene-status" role="status">Opening the cove…</p></div>
       <div class="row top-left controls"><button id="overview"><span data-i="Focus"></span>Overview</button><button id="water"><span data-i="Waves"></span><span>Clear water</span></button></div>
       <div class="top-right controls">
         <button class="icon" id="expand" aria-label="Expand view" title="Expand view" data-i="Maximize2"></button>
@@ -398,8 +443,11 @@
     <div id="ocean">
       <span id="measure-keys" hidden>While measuring, use the arrows to move the cursor and Enter to mark a point. Escape finishes.</span>
       <output id="gauge" aria-live="off"></output>
-      <div class="dock"><button id="book" aria-expanded="false" aria-controls="explore">Guide</button><button id="dive">Free swim</button><button id="follow">Follow</button><button id="restart-measure" hidden><span data-i="RotateCcw"></span>Start over</button><button id="measure" aria-pressed="false" aria-describedby="measure-keys">Measure</button></div>
+      <div class="dock"><button id="book" aria-expanded="false" aria-controls="explore">Guide</button><button id="dive">Free swim</button><button id="follow">Follow</button><button id="spans" hidden>Legs</button><button id="restart-measure" hidden><span data-i="RotateCcw"></span>Start over</button><button id="measure" aria-pressed="false" aria-describedby="measure-keys">Measure</button></div>
     </div>
+    <button id="buddy-watch" aria-describedby="buddy-data" hidden aria-label="Buddy computer and assumptions">
+      <small>Sample swim · Air · AL80</small><span id="buddy-data"></span>
+    </button>
     <div id="player" hidden>
       <div class="row spaced">
         <button class="primary icon" id="play" aria-label="Play swim" data-i="Play"></button>
@@ -454,7 +502,7 @@
   <button id="show-group" class="outline wide" hidden>Show group</button>
   <div class="row"><button id="cue-back" class="outline">Back</button><button id="cue-more" hidden class="primary" aria-label="Read further down this card">More ↓</button><button id="cue-next" class="primary">Next card</button><button class="outline" hidden id="return-private">Return to private briefing</button></div>
 </dialog>
-<img id="diver-cels" hidden alt="" width="1024" height="944" src="assets/divers.webp?v=8.2">
+<img id="diver-cels" hidden alt="" width="1024" height="944" src="assets/divers.webp?v=RC1">
 <dialog id="cinema" aria-label="Explore Juniper Breaks">
   <div id="vista"></div>
   <canvas id="foreground" aria-hidden="true"></canvas>
@@ -515,7 +563,7 @@
       <label>Member ID<input id="member" autocomplete="off" maxlength="24"></label>
       <label>Email<input id="mail" autocomplete="off" type="email" maxlength="80"></label>
     </div>
-    <label class="check" id="proposal"><input type="checkbox" id="include">Include my objective and proposed values</label>
+    <label class="check" id="proposal"><input type="checkbox" id="include"><span id="proposal-label">Include my objective and proposed values</span><span id="include-swim" hidden> and timed swim</span></label>
     <div id="outgoing-proposal" class="paper" hidden></div>
     <p>Anyone with the link can read and forward it. It may stay in browser history. Your notes, cylinder details and checklist stay here.</p>
     <p class="fine">Preview selects this outing for Plan and the group briefing. You send the link yourself.</p>
@@ -535,20 +583,35 @@
 <script id="scene-modules" type="application/json">["grid","basin","terrain","geography","shore","conditions","lake","wreck","habitat","scenery","crew","journey","compass","lens","scene"]</script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/icons.js"></script>
-<script src="src/outing.js?v=8.2"></script>
-<script src="src/juniper.js?v=8.2"></script>
-<script src="src/guide.js?v=8.2"></script>
-<script src="src/world.js?v=8.2"></script>
-<script src="src/session.js"></script>
-<script src="src/site.js?v=8.2"></script>
+<script src="src/outing.js?v=RC1"></script>
+<script src="src/juniper.js?v=RC1"></script>
+<script src="src/guide.js?v=RC1"></script>
+<script src="src/world.js?v=RC1"></script>
+<script src="src/session.js?v=RC1"></script>
+<script src="src/site.js?v=RC1"></script>
 <script src="src/sound.js"></script>
-<script src="src/pixels.js?v=8.2"></script>
-<script src="src/adventure.js?v=8.2"></script>
-<script src="src/atlas.js?v=8.2"></script>
-<script src="src/gas.js?v=8.2"></script>
-<script src="src/comparison.js?v=8.2"></script>
-<script src="src/planner.js?v=8.2"></script>
-<script src="src/presenter.js?v=8.2"></script>
-<script src="src/app.js?v=8.2"></script>
+<script src="src/pixels.js?v=RC1"></script>
+<script src="src/adventure.js?v=RC1"></script>
+<script src="src/atlas.js?v=RC1"></script>
+<script src="src/gas.js?v=RC1"></script>
+<script src="src/conditions.js?v=RC1"></script>
+<script src="src/profile.js?v=RC1"></script>
+<script src="src/cove.js?v=RC1"></script>
+<script src="src/budget.js?v=RC1"></script>
+<script src="src/scenario.js?v=RC1"></script>
+<script src="src/itinerary.js?v=RC1"></script>
+<script src="src/legs.js?v=RC1"></script>
+<script src="src/nitrogen.js?v=RC1"></script>
+<script src="src/limits.js?v=RC1"></script>
+<script src="src/review.js?v=RC1"></script>
+<script src="src/replay.js?v=RC1"></script>
+<script src="src/comparison.js?v=RC1"></script>
+<script src="src/team.js?v=RC1"></script>
+<script src="src/estimates.js?v=RC1"></script>
+<script src="src/calculators.js?v=RC1"></script>
+<script src="src/planner.js?v=RC1"></script>
+<script src="src/presenter.js?v=RC1"></script>
+<script src="src/instrument.js?v=RC1"></script>
+<script src="src/app.js?v=RC1"></script>
 </body>
 </html>

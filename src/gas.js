@@ -16,6 +16,12 @@ const GasExample = (() => {
     return { waterL, finish, difference: finish - marker, sac: (ventilation * surfaceBar) / waterL };
   }
 
+  // JB-071. Linear depth leg, ambient litres/min, equivalent litres at 1 atm.
+  // Callers validate the leg and absolute pressure before integration.
+  function volume(fromM, toM, minutes, stationBar, ventilation) {
+    return (ventilation * minutes * (stationBar + (fresh * (fromM + toM)) / 2)) / atm;
+  }
+
   // A volume breathed at ambient pressure is expanded to one standard
   // atmosphere at the same temperature. Pressure varies linearly on each leg.
   function example(options) {
@@ -33,8 +39,7 @@ const GasExample = (() => {
       marker = 50,
       ventilation = 18;
     function leg(from, to, minutes) {
-      const meanBar = stationBar + (fresh * (from + to)) / 2;
-      return { minutes, litres: (ventilation * minutes * meanBar) / atm };
+      return { minutes, litres: volume(from, to, minutes, stationBar, ventilation) };
     }
     const phases = [
       leg(0, depth, depth / 15),
@@ -56,6 +61,6 @@ const GasExample = (() => {
       cylinders: [12, 10].map((size) => cylinder(size, start, marker, usedL, stationBar, ventilation)),
     };
   }
-  return { example, pressure, cylinder };
+  return { example, pressure, cylinder, volume, atm };
 })();
 if (typeof module !== 'undefined') module.exports = GasExample;

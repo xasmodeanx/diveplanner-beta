@@ -155,7 +155,10 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     if (visitor) return;
     redraw = true;
     treesLayerGroup.visible = flags.trees;
-    boats.visible = flags.boats;
+    boats.visible = flags.boats || flags.flag;
+    for (const item of boats.children) item.visible = item.name === 'Dive flag' ? flags.flag : flags.boats;
+    scenery.rocks.visible = flags.rocks;
+    scenery.cliff.visible = flags.cliff;
     animals.visible = flags.animals;
     // Keep the paused route cursor and divers from masking the illustration.
     const inspecting =
@@ -408,6 +411,20 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       .concat(document.getElementById('player'), document.getElementById('ocean'))
       .map((node) => node.getBoundingClientRect())
       .filter((b) => b.width && b.height);
+    // JB-119. Label the bed at submerged landmarks. The pickup itself
+    // is reconstructed, so its depth is deliberately excluded.
+    for (const i of [3, 5]) {
+      const point = stopPoint(i);
+      const ft = pool - Site.level.origin - point.y;
+      const metric = document.getElementById('display-units').value === 'SI';
+      const label =
+        Site.stops[i][0] +
+        (flags.soundings && ft > 0
+          ? ' · ≈' + Math.round(ft * (metric ? 0.3048 : 1)) + (metric ? ' m' : ' ft')
+          : '');
+      const text = pins[i].lastChild;
+      if (text.nodeType === 3 && text.data !== label) text.data = label;
+    }
     const sizes = pins.map((pin) => [pin.offsetWidth, pin.offsetHeight]);
     for (const i of [4, 1, 0, 2, 5, 3, 6]) {
       const p = stopPoint(i);
@@ -514,6 +531,41 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     $: (id) => document.getElementById(id),
     surface: () => pool - Site.level.origin,
     projection: () => pair.position,
+  });
+  // JB-119. Only test an actual tap. The bed masks objects on the far shore.
+  renderer.domElement.addEventListener('inspect-site', ({ detail: { ray, distance } }) => {
+    if (visitor || first || flags.reading) return;
+    const targets = [
+      ...boats.children.map((b) => [b, b.name === 'Dive flag' ? 'flag' : 'boats']),
+      [scenery.rocks, 'rocks'],
+      [scenery.cliff, 'cliff'],
+      [treesLayerGroup, 'trees'],
+      [animals, 'animals'],
+      [wreck, 'wreck'],
+      ...drive.vehicles.map((car) => [car, 'road']),
+    ];
+    let nearest = distance + 0.1,
+      topic;
+    for (const [root, key] of targets) {
+      if (!root.visible) continue;
+      const hit = ray.intersectObject(root, true).find(({ object }) => {
+        for (let current = object; current; current = current.parent) if (!current.visible) return false;
+        return true;
+      });
+      if (hit && hit.distance < nearest) {
+        nearest = hit.distance;
+        topic = key;
+      }
+    }
+    if (topic) container.dispatchEvent(new CustomEvent('discovery', { detail: topic, bubbles: true }));
+  });
+  renderer.domElement.addEventListener('inspect-bed', ({ detail }) => {
+    if (first || visitor) return;
+    focusIndex = -1;
+    overhead = false;
+    camera.clearViewOffset();
+    layers();
+    fly(detail, v(0, 85, 44));
   });
   let painted = false;
   function frame(now) {
@@ -785,6 +837,8 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
             path.visible = ring.visible = pair.visible = false;
             if (crew) crew.root.visible = false;
             animals.visible = true;
+            scenery.rocks.visible = scenery.cliff.visible = true;
+            for (const child of boats.children) child.visible = true;
             lake.reconstruction(true);
             lake.uniforms.contours.value = 0;
             function release() {
@@ -838,6 +892,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     seek,
     progress: () => t,
     resetMeasure: world?.reset,
+    clearMeasure: world?.clear,
     focus,
     overview,
     northUp() {

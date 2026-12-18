@@ -1383,7 +1383,7 @@ body:not(.interactive) aside {
   height: 86px;
   flex: none;
   margin-left: -0.55rem;
-  background: url('assets/bubbles.webp?v=8.2') no-repeat calc(200% / 3) 0 / 400% 100%;
+  background: url('assets/bubbles.webp?v=RC1') no-repeat calc(200% / 3) 0 / 400% 100%;
   image-rendering: pixelated;
 }
 .guide-tools {
@@ -3365,7 +3365,7 @@ body.unlocked #player .track {
   font-size: 0.9rem;
   padding: 0.58rem 1rem;
 }
-#viewer:has(.measuring) .dock button:not(#restart-measure, #measure) {
+#viewer:has(.measuring) .dock button:not(#restart-measure, #measure, #spans) {
   display: none;
 }
 #viewer:has(.measuring) .dock button {
@@ -3921,7 +3921,7 @@ body[data-mode='plan'] aside {
   align-items: center;
 }
 #cards #cue-source {
-  max-height: 3.3rem;
+  max-height: 3.75rem;
   font-size: 0.88rem;
   line-height: 1.4;
   overflow: auto;
@@ -3940,7 +3940,11 @@ body[data-mode='plan'] aside {
   font-size: 1.75rem;
   margin: 0.32rem 0 0.72rem;
   line-height: 1.1;
-  outline: none;
+}
+#cards article:focus-visible,
+#cue-heading:focus-visible {
+  outline: 2px solid var(--sea);
+  outline-offset: -2px;
 }
 #cards #cue-lines [class^='script-'] {
   border-radius: 0.3rem 0.9rem 0.9rem 0.3rem;
@@ -4142,3 +4146,372 @@ body[data-mode='plan'] aside {
 .gas-caption {
   font-weight: 700;
 }
+
+/* JB-071. A legible time and depth trace in either palette. */
+.replay {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.replay-board {
+  background: linear-gradient(#123e51, #081e33);
+  color: #effaff;
+  border-radius: 1rem;
+  margin: 0.8rem 0;
+  padding: 0.85rem;
+}
+.replay-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.55rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.replay-line:first-child strong {
+  color: #7bf5e8;
+}
+.replay-line:nth-child(2) strong {
+  font-size: 1.45rem;
+}
+.replay-line:last-child {
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+}
+.replay-plot {
+  margin-top: 0.35rem;
+  background: repeating-linear-gradient(0deg, #89d4e61c 0 1px, transparent 1px 25%),
+    linear-gradient(#247890, #0f394d);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+.replay-plot svg {
+  display: block;
+  width: 100%;
+}
+#replay-time {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  margin: 0;
+  accent-color: #ffdb90;
+  background: transparent;
+}
+.replay .gas-pair strong {
+  display: block;
+}
+.replay-jump {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+  flex-wrap: wrap;
+}
+.replay-jump label {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.replay-jump button {
+  flex: 1 1 auto;
+}
+.replay-jump select {
+  width: 100%;
+  min-width: 0;
+}
+.replay h3 {
+  margin: 1rem 0 0;
+}
+.replay-summary {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+@media (max-width: 375px) {
+  #modal:has(.replay) .pad {
+    padding: 0.8rem;
+  }
+}
+.replay-stop {
+  color: #ffdb90;
+  font-weight: 700;
+}
+.replay-jump label {
+  flex-basis: 11rem;
+}
+.replay-jump select {
+  padding-inline: 0.45rem;
+}
+
+/* JB-075–076. A row keeps its own pressure and rate references. */
+.tank-row .sac-source, .tank-row .cylinder-spec {
+  grid-column: 1 / -1;
+}
+.tank-row .cylinder-spec {
+  margin: 0;
+  color: var(--quiet);
+}
+.tank-row .notice {
+  margin: 0;
+  padding: 0.5rem;
+}
+.tank-row .fine {
+  overflow-wrap: anywhere;
+}
+.tank-row [data-gear] {
+  width: 100%;
+  min-width: 0;
+}
+#team-actions {
+  padding-top: 0.35rem;
+}
+.team-tanks .team-title {
+  color: #87f2eb;
+  font-weight: 750;
+}
+.team-tanks .team-fill {
+  margin: 0.25rem 0;
+  color: #d0e5f0;
+}
+.team-tanks .shortfall {
+  color: #ffd786;
+  font-weight: 750;
+}
+.team-tanks > :only-child {
+  grid-column: 1 / -1;
+}
+.team-scroll {
+  max-height: 36dvh;
+  overflow: auto;
+}
+
+/* JB-079, JB-080. Both views use the same elapsed time control. */
+.replay-selectors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.replay-selectors label {
+  flex: 1 1 7rem;
+  min-width: 0;
+}
+.replay-selectors select {
+  width: 100%;
+  min-width: 0;
+}
+.replay-timing {
+  margin: 0.45rem 0;
+}
+.replay-map {
+  position: relative;
+  background: linear-gradient(155deg, #246c7b, #092e49);
+  border-radius: 0.55rem;
+  overflow: hidden;
+  margin-top: 0.35rem;
+}
+.replay-map canvas {
+  display: block;
+  width: 100%;
+}
+.replay-map svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.replay:has(.replay-map:not([hidden])) .replay-plot svg {
+  width: 100%;
+  height: 4.25rem;
+}
+#replay-play {
+  margin-bottom: 0.65rem;
+}
+
+/* Private replay experiments */
+.trial {
+  min-width: 0;
+  margin-block: 0.85rem;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.trial summary {
+  font-weight: 750;
+  color: var(--sea);
+  cursor: pointer;
+  padding-block: 0.45rem;
+}
+.trial-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.65rem;
+  margin: 0.75rem 0;
+}
+.trial-grid :is(input, select, label) {
+  display: block;
+  min-width: 0;
+  width: 100%;
+}
+.trial-result {
+  margin-block: 0.75rem;
+  background: var(--foam);
+  padding: 0.85rem;
+  border-radius: 0.85rem;
+}
+.trial-result > strong {
+  font:
+    700 1.4rem Georgia,
+    serif;
+}
+.trial-row {
+  padding-block: 0.55rem;
+  border-top: 1px solid var(--line);
+  margin-top: 0.55rem;
+}
+.trial-alert {
+  font-weight: 750;
+  color: var(--ember);
+}
+.leg-input label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 30%);
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.4rem 0;
+}
+.leg-input input {
+  min-width: 0;
+  text-align: right;
+  width: 100%;
+}
+.swim-card {
+  background: var(--foam);
+  color: var(--ink);
+  padding: 1rem;
+  margin: 0.85rem 0;
+  border-radius: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.swim-card h3 {
+  margin: 0 0 0.4rem;
+  font: bold 1.32rem Georgia, serif;
+}
+/* JB-112. Keep the clock beside the landmark and give its depth a separate line. */
+#itinerary .unit-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#itinerary button, #itinerary a {
+  scroll-margin-block-start: 5rem;
+}
+.swim-card ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.swim-time strong {
+  color: var(--sea);
+}
+.swim-time div {
+  color: var(--muted, var(--ink));
+  font-size: 0.94em;
+}
+.swim-time {
+  position: relative;
+  padding: 0.38rem 0 0.38rem 1rem;
+  border-left: 2px solid var(--line);
+  margin-left: 0.4rem;
+}
+.swim-time::before {
+  content: '';
+  position: absolute;
+  left: -0.35rem;
+  top: 0.8rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  background: var(--sea);
+  border-radius: 50%;
+}
+#draft-swim {
+  margin-block: 0.65rem;
+}
+#apply-swim {
+  margin-top: 0.6rem;
+}
+
+/* JB-114/115. Keep both private tools usable in the narrow phone dialog. */
+.quick-tabs, .quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.quick :is(label, input, select, button) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.quick label { margin-block: 0.5rem; }
+.quick-grid label { align-self: end; margin-block: 0; }
+.quick-grid { margin-block: 0.65rem; }
+.quick button { padding: 0.5rem; min-height: 44px; }
+.quick small { color: var(--sea); display: block; font-weight: 750; }
+.quick .trial-result small:not(:first-child) { margin-top: 0.9rem; }
+.quick .trial-result strong { display: block; margin-block: 0.3rem; }
+.quick a { display: block; padding: 0.7rem 0; }
+.quick-grid:has(#sac-water:not([hidden])) > label:first-child:not([hidden]) { grid-column: 1 / -1; }
+
+/* JB-116 · Keep all three ruler actions reachable at 320px. */
+#viewer:has(.measuring) .dock button { padding-inline: clamp(.44rem, 2vw, 1rem); }
+#viewer #tape .saved-leg { stroke: #62ffed; stroke-dasharray: 5 4; }
+#buddy-watch {
+  position: absolute;
+  top: 4.7rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  width: max-content;
+  max-width: 96%;
+  gap: .18rem;
+  background: #061928ed;
+  color: #edfffb;
+  border: 1px solid #9deadd73;
+  border-radius: .9rem;
+  padding: .45rem .72rem;
+  font: bold .79rem/1.35 ui-monospace, monospace;
+  white-space: pre-line;
+}
+#buddy-watch small { color: #72fbe2; }
+#viewer:has(#player[hidden], #options:not([hidden])) #buddy-watch,
+#buddy-watch[hidden] { display: none; }
+@media (max-height: 490px) {
+  #buddy-watch { top: .25rem; padding: .2rem; font-size: .7rem; }
+  #buddy-watch small { display: none; }
+}
+#emergency { margin: .15rem 0 .6rem; border-left: .25rem solid #ff8969; }
+#emergency > div { padding: .25rem .9rem 1rem; }
+#emergency a:not(.fine a) { display: flex; align-items: center; min-height: 46px; }
+#emergency .primary { justify-content: center; border-radius: .85rem; font-weight: 800; }
+#emergency h3 { margin: 1.1rem 0 .15rem; }
+#finds summary, #terms summary { cursor: pointer; padding-block: .65rem; }
+/* Follow has a Map action in its player. Keep the team in view. */
+#viewer:has(#buddy-watch:not([hidden])) .top-left { visibility: hidden; }
+#viewer #buddy-watch {
+  top: .45rem;
+  left: .5rem;
+  transform: none;
+  max-width: calc(100% - 4.4rem);
+  font-size: clamp(.73rem, 3.5vw, .86rem);
+}
+@media (min-width: 600px) {
+  #viewer #buddy-watch { left: 50%; transform: translateX(-50%); }
+  #viewer:has(#buddy-watch:not([hidden])) .top-left { visibility: visible; }
+}
+
+#plan-jumps #codes:not(:hover) { color: var(--sea); background: transparent; }
+#viewer #tape .saved-leg { stroke-width: 3; }

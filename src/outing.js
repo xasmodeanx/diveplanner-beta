@@ -156,6 +156,13 @@ const Outing = (() => {
   }
   // JB-054. Construct only shareable fields. Legacy links use the original
   // pressure comparison during decoding, never when making a new proposal.
+  // JB-110. Only the bounded itinerary tuple travels with a timed proposal.
+  // Validate in both directions. Reconstruct all captions, never accept HTML.
+  function timeline(values, system) {
+    if (!values) return [];
+    const route = typeof module !== 'undefined' ? require('./itinerary.js') : Itinerary;
+    return route.timeline(values, system);
+  }
   function edition(input, legacy = false) {
     if (!legacy && input.status !== undefined) throw Error('Use the invitation form to create a link.');
     const { date, host, message, meet, goal, system, profile } = input;
@@ -190,21 +197,39 @@ const Outing = (() => {
       issue(profile, legacy)
     )
       throw Error('Check the date, invitation details and proposed values.');
-    if (input.leader !== undefined) {
-      const { first, last, id, email } = input.leader || {};
+    if (input.swim !== undefined) {
+      if (legacy || goal !== 'Truck & trailer' || !['21', '32'].includes(profile.oxygen?.[0]))
+        throw Error('Check the swim objective and mix.');
+      const route = typeof module !== 'undefined' ? require('./itinerary.js') : Itinerary;
+      if (typeof route.timeline !== 'function') throw Error('Timed swim unavailable.');
+      const { minutes, maxM } = route.describe(input.swim);
       if (
-        ![first, last, id, email].every((s) => plain(s, 80) && s === s.trim() && s && !/[;:]/.test(s)) ||
-        first.length > 32 ||
-        last.length > 32 ||
-        !/^[A-Za-z0-9-]{1,24}$/.test(id) ||
-        !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)
+        !profile.duration ||
+        !profile.depth ||
+        +profile.duration[0] !== minutes ||
+        Math.abs(magnitude(profile.depth) - maxM) > 1e-10
       )
-        throw Error(
-          'Check the leader’s first and last name, member ID and email. Leave out colons and semicolons.',
-        );
-      result.leader = Object.freeze({ first, last, id, email });
+        throw Error('The timed swim and proposed limits differ.');
+      result.swim = Object.freeze([...input.swim]);
+    }
+    if (input.leader !== undefined) {
+      result.leader = validateLeader(input.leader);
     }
     return result;
+  }
+  function validateLeader(person) {
+    const { first, last, id, email } = person || {};
+    if (
+      ![first, last, id, email].every((s) => plain(s, 80) && s === s.trim() && s && !/[;:]/.test(s)) ||
+      first.length > 32 ||
+      last.length > 32 ||
+      !/^[A-Za-z0-9-]{1,24}$/.test(id) ||
+      !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)
+    )
+      throw Error(
+        'Check the leader’s first and last name, member ID and email. Leave out colons and semicolons.',
+      );
+    return Object.freeze({ first, last, id, email });
   }
   function buddyPayload({ id, first, last, email }) {
     return 'buddy;' + id + ';firstName:' + first + ';lastName:' + last + ';email:' + email;
@@ -231,7 +256,7 @@ const Outing = (() => {
     return (value >>> 0).toString(36);
   }
   function encode(input) {
-    const { date, host, message, meet, goal, system, profile, leader, time } = edition(input);
+    const { date, host, message, meet, goal, system, profile, leader, time, swim } = edition(input);
     const data = [date, meet, host, message, goal, system, profile];
     if (leader) data.push([leader.first, leader.last, leader.id, leader.email]);
     // JB-B6-2. Preserve the exact untimed v1 bytes. Timed links reserve the buddy slot.
@@ -239,8 +264,13 @@ const Outing = (() => {
       if (!leader) data.push(null);
       data.push(time);
     }
+    if (swim) {
+      if (!leader && !time) data.push(null);
+      if (!time) data.push(null);
+      data.push(swim);
+    }
     const body = pack(data);
-    const hash = (time ? '#invite=2.' : '#invite=1.') + body + '.' + checksum(body);
+    const hash = (swim ? '#invite=3.' : time ? '#invite=2.' : '#invite=1.') + body + '.' + checksum(body);
     if (hash.length > 4800) throw Error('Shorten the message and try again.');
     return hash;
   }
@@ -269,14 +299,81 @@ const Outing = (() => {
     if ((e.leader ? '#jb2=' : '#jb1=') + pack(original) !== hash) throw Error('Invalid invitation');
     return status === 'Canceled' ? { ...e, status } : e;
   }
+  // JB-122. The original writer used ft and psi regardless of display units.
+  // No date or permissions can be recovered from that format. Never encode it.
+  function original(hash) {
+    const bad = () => {
+      throw Error('Incomplete original plan');
+    };
+    if (
+      typeof hash !== 'string' ||
+      !hash.startsWith('#') ||
+      hash.length > 2048 ||
+      /%(?![0-9a-f]{2})/i.test(hash)
+    )
+      bad();
+    const p = new URLSearchParams(hash.slice(1));
+    const names = 'first last email id sweep alt gas depth time start turn res pool hdg units night'.split(
+      ' ',
+    );
+    if (p.has('pro')) names.push('pro');
+    if (
+      p.size !== names.length ||
+      names.some((k) => p.getAll(k).length !== 1) ||
+      [...p.values()].some((v) => !plain(v, 80) || v.includes('�') || /[<>]/.test(v)) ||
+      (p.has('pro') && p.get('pro') !== '1')
+    )
+      bad();
+    const r = Object.fromEntries(p);
+    const ordered = new URLSearchParams(names.map((key) => [key, r[key]]));
+    if ('#' + ordered.toString() !== hash) bad();
+    const number = (key, min, max) => {
+      const v = Number(r[key]);
+      if (!Number.isInteger(v) || String(v) !== r[key] || v < min || v > max) bad();
+      return v;
+    };
+    if (!['metric', 'imperial'].includes(r.units)) bad();
+    const level = number('pool', -10, 25),
+      heading = number('hdg', -45, 45);
+    const night = !!number('night', 0, 1);
+    const system = r.units === 'metric' ? 'SI' : 'US';
+    const profile = {};
+    for (const [key, source, min, max] of [
+      ['altitude', 'alt', 0, 20000],
+      ['depth', 'depth', 1, 300],
+      ['duration', 'time', 1, 600],
+      ['oxygen', 'gas', 21, 100],
+      ['start', 'start', 1, 6000],
+      ['turn', 'turn', 1, 6000],
+      ['reserve', 'res', 1, 6000],
+    ])
+      profile[key] = [String(number(source, min, max)), unit(key, 'US')];
+    if (issue(profile)) bad();
+    const result = {
+      original: true,
+      night,
+      system,
+      profile,
+      goal: goals[1],
+      host: [r.first, r.last].filter(Boolean).join(' '),
+      meet: '',
+      message:
+        (r.sweep ? 'At the back of the group · ' + r.sweep + '. ' : '') +
+        'Check the date and meeting point with your guide.',
+      mapNote: 'Original map only · Water offset ' + level + ' ft · Compass offset ' + heading + '°',
+    };
+    if (r.email || r.id) result.leader = validateLeader(r);
+    return result;
+  }
   function decode(hash) {
     if (typeof hash !== 'string' || hash.length > 4800) throw Error('Unknown invitation');
     if (/^#jb[12]=[A-Za-z0-9_-]+$/.test(hash)) return historical(hash);
-    const match = /^#invite=[12]\.([A-Za-z0-9_-]+)\.([a-z0-9]{1,7})$/.exec(hash);
+    const match = /^#invite=[123]\.([A-Za-z0-9_-]+)\.([a-z0-9]{1,7})$/.exec(hash);
     if (!match || checksum(match[1]) !== match[2]) throw Error('Damaged invitation');
-    const [date, meet, host, message, goal, system, profile, buddy, time] = unpack(match[1]);
+    const [date, meet, host, message, goal, system, profile, buddy, time, swim] = unpack(match[1]);
     const e = { date, meet, host, message, goal, system, profile };
-    if (time !== undefined) e.time = time;
+    if (swim !== undefined) e.swim = swim;
+    if (time !== undefined && time !== null) e.time = time;
     if (buddy) {
       const [first, last, id, email] = buddy;
       e.leader = { first, last, id, email };
@@ -290,10 +387,17 @@ const Outing = (() => {
   const cancellation = 'This practice outing is canceled. Check your guide’s message.';
   function details(e) {
     if (!Object.keys(e.profile).length) return '';
-    return [issue(e.profile) || 'Proposed dive', ...rows(e.profile, e.system)].join('\n');
+    return [
+      issue(e.profile) || 'Proposed dive',
+      ...rows(e.profile, e.system),
+      ...(e.original ? [e.mapNote] : []),
+      ...timeline(e.swim, e.system),
+    ].join('\n');
   }
   function describe(e) {
-    const lines = [e.date + (e.time ? ' · ' + e.time : '') + ' · Mountain time'];
+    const lines = [
+      e.original ? 'Original plan · No date' : e.date + (e.time ? ' · ' + e.time : '') + ' · Mountain time',
+    ];
     if (e.host) lines.push('From ' + e.host);
     if (e.status === 'Canceled') lines.push(cancellation);
     else {
@@ -307,6 +411,7 @@ const Outing = (() => {
   }
   return {
     fields,
+    timeline,
     buddyPayload,
     buddyName,
     goals,
@@ -320,6 +425,7 @@ const Outing = (() => {
     edition,
     encode,
     decode,
+    original,
     details,
     describe,
     cancellation,

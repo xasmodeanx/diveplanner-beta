@@ -10,6 +10,8 @@ globalThis.createScenery = function createScenery(scene, grid, geography, basin)
   scene.add(siteGroup, treesLayerGroup, boats, animals);
   let boat1Group, jetSkiGroup;
   const spectators = [];
+  const cliff = new THREE.Group();
+  scene.add(cliff);
 
   const ground = (x, z) => grid.surface(4 * x - 90, 4 * z - 20) / 4;
   for (const group of [siteGroup, boats]) {
@@ -149,7 +151,7 @@ globalThis.createScenery = function createScenery(scene, grid, geography, basin)
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, alphaTest: 0.45, transparent: false }));
       sprite.position.set(x, y + 2.8 * scale, z);
       sprite.scale.set(3.72 * scale, 5.6 * scale, 1);
-      parent.add(sprite);
+      (parent === scene ? cliff : parent).add(sprite);
       let arm = -1;
       spectators.push((time, pool) => {
         sprite.visible = parent !== scene || y > pool;
@@ -505,5 +507,5 @@ globalThis.createScenery = function createScenery(scene, grid, geography, basin)
       fins.forEach((fin, j) => (fin.rotation.x = 0.28 * Math.sin(time * 4 + j)));
     });
   }
-  return { treesLayerGroup, boats, animals, update };
+  return { treesLayerGroup, boats, animals, update, cliff, rocks: siteGroup };
 };

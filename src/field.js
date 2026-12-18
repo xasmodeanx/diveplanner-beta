@@ -80,8 +80,8 @@ const FieldBook = (() => {
       stop: 2,
       art: 5,
       title: 'Before the lake',
-      text: 'In January 1974 the reservoir began filling. The banks above the water are the sides of the valley that was here first.',
-      source: ['Project timeline · PDF', 'https://www.usbr.gov/gp/aop/fa/fa24.pdf#page=7'],
+      text: 'In January 1974 the reservoir began filling. The town of Swallows once stood in this valley. Trains ran along the Arkansas River long before boats crossed the lake.',
+      source: ['Swallows · Pueblo West', 'https://www.pueblowestmetro.us/322/History'],
     },
     {
       stop: 4,
@@ -100,7 +100,7 @@ const FieldBook = (() => {
       stop: 0,
       art: 5,
       title: 'The road home',
-      text: 'On the ride home, which story will you tell first? Before the outing, ask your guide about any high passes on your route home.',
+      text: 'On the ride home, which story will you tell first? If you’re driving north toward Monument Hill or west over Monarch Pass, the road takes you higher after the dive. Talk through that climb with your guide before you get in the water.',
     },
   ];
   return { spots, stories };

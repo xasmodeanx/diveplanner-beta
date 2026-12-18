@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juniper Breaks · Opening the guide</title>
+<script>
+  // JB-123. Keep fragments on this origin. Match incoming() for retired query
+  // fields without copying their values into a second request or its referrer.
+  const legacy = Array.from(new URLSearchParams(location.search).keys()).some((key) =>
+    /^(invite|first|last|email|id|sweep|alt|gas|depth|time|start|turn|res|pool|hdg|units|night|pro)$/i.test(key),
+  );
+  const compare = location.pathname.endsWith('/compare.html');
+  const root = '/diveplanner-beta/';
+  location.replace(compare ? root + 'compare.html' : root + (legacy ? '#invalid' : location.hash));
+</script>
+</head>
+<body>
+<p>Juniper Breaks has moved. <a href="/diveplanner-beta/">Open the guide</a>.</p>
+<noscript>To see an invitation, turn on JavaScript and reopen the original message.</noscript>
+</body>
+</html>

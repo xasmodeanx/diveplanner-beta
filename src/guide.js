@@ -1,6 +1,7 @@
 // JB-B6-1/2/3. Read-only views of one edition. Never consult form fields or local storage.
 const DiveGuide = (() => {
   function when(e) {
+    if (e.original) return 'Original plan · No date';
     const date = new Date(e.date + 'T12:00:00Z').toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
@@ -15,6 +16,7 @@ const DiveGuide = (() => {
   // Approximate solar elevation for scene lighting only. Resolve civil time at
   // the site, independent of the viewer's timezone. Missing times use daylight.
   function dark(site, e) {
+    if (e?.original) return e.night;
     if (!e?.time || e.status === 'Canceled') return false;
     const clock = new Intl.DateTimeFormat('en-GB', {
       timeZone: site.timezone,
@@ -50,7 +52,11 @@ const DiveGuide = (() => {
     function shortcut(id, target) {
       target.tabIndex = -1;
       $(id).onclick = () => {
-        target.scrollIntoView({ block: 'start' });
+        // JB-060. Scroll the plan alone. Scrolling all ancestors can tuck
+        // the jump bar behind the fixed phone header.
+        const main = target.closest('main');
+        const margin = $('plan-jumps').getBoundingClientRect().height + 12;
+        main.scrollTop += target.getBoundingClientRect().top - main.getBoundingClientRect().top - margin;
         target.focus({ preventScroll: true });
       };
     }
@@ -79,7 +85,10 @@ const DiveGuide = (() => {
       }
       const night = dark(site, e);
       const cover = el('div', '', root, 'plan-cover');
-      Object.assign(el('img', '', cover), { src: 'assets/lake.svg?v=8.2' + (night ? '#moon' : ''), alt: '' });
+      Object.assign(el('img', '', cover), {
+        src: 'assets/lake.svg?v=RC1' + (night ? '#moon' : ''),
+        alt: '',
+      });
       el(
         'small',
         !received
@@ -89,11 +98,13 @@ const DiveGuide = (() => {
       );
       el(
         'h1',
-        night
-          ? 'Our night at the lake'
-          : received && !e.time
-            ? 'Our dive at the lake'
-            : 'Our day at the lake',
+        e.goal === 'Shore orientation'
+          ? 'Our walk along the shore'
+          : night
+            ? 'Our night at the lake'
+            : received && !e.time
+              ? 'Our dive at the lake'
+              : 'Our day at the lake',
         cover,
       );
       shortcut('to-meet', cover);
@@ -108,7 +119,7 @@ const DiveGuide = (() => {
         'Meet the group',
         received ? e.meet || 'Check with your guide for the meeting point.' : site.meeting,
       );
-      if (received && !e.time) el('p', 'Check with your guide for the meeting time.', meet);
+      if (received && !e.time && !e.original) el('p', 'Check with your guide for the meeting time.', meet);
       if (!received) {
         el('p', site.crew, meet);
         link(meet, 'Directions to lake parking', pin);
@@ -118,16 +129,22 @@ const DiveGuide = (() => {
         if (e.host) el('strong', e.host, welcome);
         if (e.message) el('p', e.message, welcome);
       }
-      const kit = chapter(
-        'Need gear or tanks?',
-        site.shop,
-        'Call ahead to reserve your gear. Pick it up before you head to the lake.',
-      );
-      shortcut('to-gear', kit);
-      el('p', site.address, kit);
-      link(kit, 'Directions to the shop', directions(site.shop + ', ' + site.address));
-      el('a', site.phone, kit).href = 'tel:+1' + site.phone.replaceAll('-', '');
+      const shore = e.goal === 'Shore orientation';
+      $('to-gear').textContent = shore ? 'Park' : 'Gear & park';
+      $('to-dive').textContent = shore ? 'Walk' : 'Dive';
+      if (!shore) {
+        const kit = chapter(
+          'Need gear or tanks?',
+          site.shop,
+          'Call ahead to reserve your gear. Pick it up before you head to the lake.',
+        );
+        shortcut('to-gear', kit);
+        el('p', site.address, kit);
+        link(kit, 'Directions to the shop', directions(site.shop + ', ' + site.address));
+        el('a', site.phone, kit).href = 'tel:+1' + site.phone.replaceAll('-', '');
+      }
       const park = chapter('At the park', 'Passes & parking', site.access);
+      if (shore) shortcut('to-gear', park);
       if (received) link(park, 'Lake parking · ' + site.meeting, pin);
       link(park, site.passLabel, site.park);
       const route = chapter(
@@ -138,45 +155,80 @@ const DiveGuide = (() => {
       shortcut('to-dive', route);
       const goal = e.goal;
       if (goal !== 'Shore orientation') el('p', night ? site.afterDark : site.conditions, route);
-      const values = chapter(
-        'At the briefing',
-        'Proposed dive',
-        'We’ll review conditions and agree on our limits together at the lake.',
-      );
-      let units = e.system;
-      const conflict = Outing.issue(e.profile);
-      if (conflict) el('p', conflict + ' Ask your guide for a corrected link.', values, 'notice');
-      const grid = el('dl', '', values);
-      grid.hidden = !!conflict || !Object.keys(e.profile).length;
-      const toggle = el('button', '', values, 'outline');
-      function redraw() {
-        grid.replaceChildren();
-        for (const [key, [label]] of Object.entries(Outing.fields)) {
-          const qty = e.profile[key];
-          const unit = Outing.unit(key, units);
-          el('dt', label, grid);
-          el(
-            'dd',
-            qty
-              ? qty[1] === unit
-                ? qty.join(' ')
-                : '≈ ' + Outing.display(qty, unit) + ' ' + unit
-              : 'To discuss',
-            grid,
-          );
+      if (!shore) {
+        const values = chapter(
+          'At the briefing',
+          'Proposed dive',
+          'We’ll review conditions and agree on our limits together at the lake.',
+        );
+        let units = e.system;
+        if (e.original) el('p', e.mapNote, values, 'fine');
+        const conflict = Outing.issue(e.profile);
+        if (conflict) el('p', conflict + ' Ask your guide for a corrected link.', values, 'notice');
+        // JB-112. Let guests choose their units before reading any limits.
+        const toggle = el('button', '', values, 'outline');
+        toggle.id = 'guest-units';
+        const feedback = el('span', '', values, 'unit-status');
+        feedback.setAttribute('role', 'status');
+        const grid = el('dl', '', values);
+        grid.hidden = !!conflict || !Object.keys(e.profile).length;
+        const timing = e.swim ? el('div', '', values, 'swim-card') : null;
+        function redraw() {
+          grid.replaceChildren();
+          if (timing) {
+            timing.replaceChildren();
+            el('h3', 'From the V and back', timing);
+            el('p', 'Our planned swim, starting at descent. Read the clock in minutes and seconds.', timing);
+            const list = el('ol', '', timing);
+            list.setAttribute('role', 'list');
+            // Older cached readers provide only plain timeline lines.
+            if (typeof Itinerary === 'undefined' || typeof Itinerary.schedule !== 'function') {
+              for (const line of Outing.timeline(e.swim, units)) el('li', line, list, 'swim-time');
+            } else
+              for (const { elapsed, stage, depth } of Itinerary.schedule(e.swim, units)) {
+                const row = el('li', '', list, 'swim-time');
+                el('strong', elapsed + ' · ', row);
+                el('span', stage, row);
+                if (depth) el('div', depth, row);
+              }
+          }
+          for (const [key, [label]] of Object.entries(Outing.fields)) {
+            const qty = e.profile[key];
+            const unit = Outing.unit(key, units);
+            el('dt', label, grid);
+            el(
+              'dd',
+              qty
+                ? qty[1] === unit
+                  ? qty.join(' ')
+                  : '≈ ' + Outing.display(qty, unit) + ' ' + unit
+                : 'To discuss',
+              grid,
+            );
+          }
+          toggle.textContent = units === 'US' ? 'Show m / bar' : 'Show ft / psi';
         }
-        toggle.textContent = units === 'US' ? 'Show m / bar' : 'Show ft / psi';
+        toggle.hidden = grid.hidden;
+        if (!grid.hidden) redraw();
+        toggle.onclick = () => {
+          if (conflict) return;
+          units = units === 'US' ? 'SI' : 'US';
+          redraw();
+          feedback.textContent =
+            units === 'SI' ? 'Depths in metres. Pressures in bar.' : 'Depths in feet. Pressures in psi.';
+        };
       }
-      toggle.hidden = grid.hidden;
-      if (!grid.hidden) redraw();
-      toggle.onclick = () => {
-        if (conflict) return;
-        units = units === 'US' ? 'SI' : 'US';
-        redraw();
-      };
       const landmarks = chapter('Around the cove', 'Get your bearings', site.landmarks);
       const chart = el('div', '', landmarks, 'atlas');
       repaint = globalThis.CoveAtlas?.tour(chart, goal, level());
+      if (goal === 'Shore orientation') {
+        chapter(
+          'On foot',
+          'Back to the pullout',
+          'Let’s pick our way back together. Which landmarks can you still see from the shore?',
+        );
+        return;
+      }
       const team = chapter(
         'Buddy check',
         'Before we get wet',
@@ -199,10 +251,40 @@ const DiveGuide = (() => {
 
   // Prompts for the guide only. Never interpolate a guest message into spoken copy.
   function script(site, plan, team) {
+    // JB-120. Never read a water entry or an observed condition into a shore walk.
+    if (plan.goal === 'Shore orientation')
+      return [
+        {
+          title: 'Welcome',
+          think: 'Smile. Introduce yourself. Count the group.',
+          say: 'Welcome to Juniper Breaks! We’re staying on shore today. What would you like to see before you bring your gear down here?',
+        },
+        {
+          title: 'Get our bearings',
+          think: 'Check the path first. Point out the cars and the inlet.',
+          say: site.landmarks + ' Can somebody trace the walk back to the pullout?',
+          visual: 'entry',
+        },
+        {
+          title: 'The walk',
+          think: 'Check footing, keep everyone back from the edge and confirm access for help.',
+          say: 'Let’s stay together. If you lose sight of us, where will we meet? Who can describe our location to a dispatcher?',
+        },
+        {
+          title: 'Back together',
+          think: 'Count everyone again. Leave room for questions.',
+          say: 'Which landmark would you show a buddy first? What would you like to know before diving here?',
+        },
+      ];
     const conditions = dark(site, plan) ? site.afterDark : site.conditions;
     const conflict = Outing.issue(plan.profile);
     const values = Object.entries(Outing.fields)
-      .map(([key, [label]]) => label + ' · ' + (plan.profile[key]?.join(' ') || 'Confirm with team'))
+      .map(([key, [label]]) => {
+        const value = plan.profile[key];
+        const unit = plan.system ? Outing.unit(key, plan.system) : value?.[1];
+        return label + ' · ' + (value ? Outing.display(value, unit) + ' ' + unit : 'Confirm with team');
+      })
+      .concat(plan.swim ? Outing.timeline(plan.swim, plan.system) : [])
       .join('\n');
     return [
       {
@@ -220,7 +302,16 @@ const DiveGuide = (() => {
       {
         title: 'Get our bearings',
         think: 'Point out the entry and exit. Tap Show group before turning the phone.',
-        say: site.landmarks + ' ' + site.route[plan.goal] + ' Can somebody trace our way back on the map?',
+        say:
+          site.landmarks +
+          ' ' +
+          site.route[plan.goal] +
+          (plan.swim
+            ? ' We’ve penciled in ' +
+              plan.profile.duration[0] +
+              ' minutes from descent to surface. That includes our stop.'
+            : '') +
+          ' Can somebody trace our way back on the map?',
         visual: 'objective',
       },
       {
@@ -241,10 +332,17 @@ const DiveGuide = (() => {
         : {
             title: 'Our limits',
             think:
-              'Confirm the proposal with the team. Resolve every blank. Check altitude settings, gas analysis, computers and the team’s limits before continuing.',
+              'Resolve every blank. Check altitude settings, gas analysis and computers. Confirm each buddy pair’s turn pressure and reserve. Ask who needs to turn first.',
             say: 'Let’s compare the proposal with what each of us is carrying. I’ll read through the numbers. If one of yours is different, stop me there. What might make us turn sooner?',
             plan: values,
           },
+      {
+        title: 'What are we wearing?',
+        think:
+          'Look around. Ask about fit, cold and comfort. Check the actual kit before making promises. Smile.',
+        say: 'Who’s got a piece of gear they’re trying here for the first time? Show your buddy what’s different. If you get cold, let us know early. You don’t owe anybody a longer dive.',
+        hype: 'Quick show of hands. Who’s already looking forward to the warm drink afterward?',
+      },
       {
         title: 'Buddy teams',
         think:
@@ -268,8 +366,15 @@ const DiveGuide = (() => {
         say: 'Show me OK, stop, turn and up. How will you tell your buddy how much gas you have? Now walk me through our separation plan. If you lose sight of your buddy, what will you do first? Where will we meet?',
       },
       {
+        title: 'Lights and gas',
+        think:
+          'Have each pair show the attention and response signals you agreed on. Check working lights, pressure displays and how each buddy releases weights.',
+        say: 'Point your lights at the ground for a second. Show me how you’ll get your buddy’s attention without shining a light in their eyes. Now show each other where you read your gas.',
+      },
+      {
         title: 'The turn',
-        think: 'Confirm light signals, dive flag coverage, gas checks and the plan for an early return.',
+        think:
+          'Check the rear pair, spacing, lights, gas, depth and time before stopping to point out a find. Confirm flag coverage and get a response from every pair at the turn.',
         say: 'When we turn, how will we let everyone know? If one pair heads back early, who stays with each part of the group?',
         visual: 'objective',
       },
@@ -285,9 +390,19 @@ const DiveGuide = (() => {
         say: 'Let’s walk through our recall and emergency plan. Who will call for help? Who will meet responders? Point out the emergency equipment with me.',
       },
       {
+        title: 'If the plan changes',
+        think:
+          'Wait for a name for each job. Ask about phone reception and the backup if a call fails. Point to the actual oxygen and first aid kits and confirm trained providers.',
+        say: 'Let’s say somebody needs help right here. Who’s making the call? What location will you give them? Who stays with the group, and who can go meet the responders?',
+      },
+      {
         title: 'Ready together',
-        think: 'Pause for questions. Check every pair, count divers and confirm the flag. Smile.',
-        say: 'Before we head down, what would you like to go over again? We’ll do our buddy checks together and meet back here after the dive.',
+        think:
+          'Smile. At entry, count pairs and confirm the flag. Watch for hurried breathing or a buddy falling behind. Wait for a real answer.',
+        say:
+          plan.goal === 'To discuss' || conflict
+            ? 'What do we still need to settle before we decide whether to get in?'
+            : 'Before we head down, what would you like to go over again? We’ll do our buddy checks together and meet back here after the dive.',
         hype: 'Keep an eye out for whiskers between the rocks.',
       },
     ];

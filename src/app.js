@@ -76,6 +76,7 @@
     scene = null;
   const session = createOutingSession();
   const standard = Juniper.standard;
+  let attached;
   let receivedHash = '';
   let system = standard.system,
     profile = structuredClone(standard.profile),
@@ -110,6 +111,7 @@
     if (tab === 'dossier') guide.display(session.active?.edition, session.active?.source);
     for (const id of ['explore', 'plan', 'brief', 'dossier']) show(id, tab === id);
     all('nav button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === tab));
+    if (tab === 'plan') measuredLimit();
     if (tab === 'brief') briefing();
     if (tab !== 'explore') show('player', false);
     if (tab !== 'explore') {
@@ -131,7 +133,61 @@
     b.focus();
   };
   const version = $('edition-label').textContent;
+  // JB-119. Each object has the same reading in the keyboard and map views.
+  const finds = {
+    road: [
+      'The last walk in fins',
+      'Follow the yellow car around Picnic Road. From the pullout, trace the path to the V. Now imagine walking back up it in your fins. I carry mine. — Bubbles',
+    ],
+    trees: [
+      'A forest in miniature',
+      'Those dark green dots on the bluff are junipers. The trees give the cove its scale. Look at the little cars tucked between them.',
+    ],
+    boats: [
+      'Crossing wakes',
+      'Watch the boats pass each other. From just below the surface you might hear a motor long before you see the hull.',
+    ],
+    flag: [
+      'A second view of the dive',
+      'Find the red flag with the white stripe. Picture the swim from a boat. What could someone at the wheel see of our group?',
+    ],
+    cliff: [
+      'Room at the point',
+      'Look for the people above the water. That shelf is easier to spot from the inlet. Cliff jumping is prohibited here.',
+    ],
+    rocks: [
+      'The gaps between rocks',
+      'Look under the lip of a rock. A couple of thin feelers can give away a crayfish long before you see its claws.',
+    ],
+    animals: [
+      'A flash of silver',
+      'Watch a school turn. For a second all those little fish catch the light at once. Down on the bottom, look for black clam shells.',
+    ],
+    wreck: [
+      'Two sets of wheels',
+      'The pickup is upside down. The trailer folded over it. See if you can pick out where one frame ends and the other begins.',
+    ],
+  };
+  for (const [title, text] of Object.values(finds)) {
+    const row = el('details', '', $('finds'));
+    el('summary', title, row);
+    el('p', text, row);
+  }
+  $('stage').addEventListener('discovery', ({ detail }) => {
+    if (!Object.hasOwn(finds, detail)) return;
+    const [title, text] = finds[detail];
+    el('p', text, modal(title));
+  });
+  let disposeReplay;
+  function stopReplay() {
+    disposeReplay?.();
+    disposeReplay = null;
+  }
+  $('modal').addEventListener('close', () => {
+    if (!$('modal').open) stopReplay();
+  });
   function modal(title) {
+    stopReplay();
     pause();
     const box = $('modal');
     $('title').textContent = title;
@@ -147,7 +203,29 @@
     box.scrollTop = 0;
     return $('content');
   }
-  click('close', () => $('modal').close());
+  click('close', () => {
+    stopReplay();
+    $('modal').close();
+  });
+  // JB-114/115. No plan or team objects enter this dialog.
+  if (
+    $('quick-tools') &&
+    typeof showCalculators === 'function' &&
+    typeof QuickEstimates !== 'undefined' &&
+    typeof TeamPrep !== 'undefined' &&
+    TeamPrep.ratedTank &&
+    typeof DiveProfile !== 'undefined' &&
+    typeof GasExample !== 'undefined'
+  ) {
+    show('quick-tools', true);
+    click('quick-tools', () => showCalculators(modal('SAC & weights'), el, system));
+    $('modal').addEventListener('close', () => {
+      const tools = $('content').querySelector('.quick');
+      if ($('modal').open || !tools) return;
+      tools.remove();
+      if (document.activeElement === document.body) settings.querySelector('summary').focus();
+    });
+  }
   function help() {
     const dest = modal('Site info · ' + version);
     el('h3', 'At the lake', dest);
@@ -203,6 +281,71 @@
   // Plan edits update exactly one source quantity. A unit change redraws only.
   fill('goal', Outing.goals);
   $('goal').value = standard.goal;
+  // JB-110. Keep a public route snapshot separate from all private settings.
+  const editableSwim =
+    typeof Itinerary !== 'undefined' &&
+    typeof Itinerary.timeline === 'function' &&
+    typeof buildLegs === 'function' &&
+    typeof CoveProfile !== 'undefined' &&
+    typeof DiveProfile !== 'undefined' &&
+    typeof showDiveReplay === 'function' &&
+    !!DiveProfile.examplePair &&
+    Array.isArray(Site.circuitExtrema) &&
+    typeof Outing.timeline === 'function';
+  function draftOptions(open = false) {
+    if (!editableSwim) return;
+    return {
+      open,
+      swim: attached,
+      oxygen: profile.oxygen?.[0],
+      apply(swim, oxygen) {
+        const { maxM, minutes } = Itinerary.describe(swim);
+        attached = Object.freeze([...swim]);
+        profile = {
+          ...profile,
+          depth: [String(maxM), 'm'],
+          duration: [String(minutes), 'min'],
+          oxygen: [String(oxygen), '%'],
+        };
+        $('goal').value = 'Truck & trailer';
+        $('include').checked = false;
+        changed();
+        stopReplay();
+        $('modal').close();
+        mode('plan');
+        origin('Timed swim in your draft');
+        drawPlan();
+        $('build-swim').focus();
+      },
+    };
+  }
+  // JB-072. A replay owns only its open dialog and the initial unit preference.
+  if (
+    typeof GasExample !== 'undefined' &&
+    typeof DiveProfile !== 'undefined' &&
+    typeof showDiveReplay === 'function' &&
+    globalThis.CoveWater
+  ) {
+    show('dive-replay', true);
+    if (editableSwim) {
+      show('build-swim', true);
+      click('build-swim', () => {
+        disposeReplay = showDiveReplay(
+          modal('Edit a timed swim'),
+          el,
+          system,
+          null,
+          undefined,
+          draftOptions(true),
+        );
+      });
+    }
+    click('dive-replay', () => {
+      closeSettings();
+      settings.querySelector('summary').focus();
+      disposeReplay = showDiveReplay(modal('Replay a dive'), el, system, null, undefined, draftOptions());
+    });
+  }
   // JB-061–064. Limits and private equipment are optional enhancements.
   if (typeof GasExample !== 'undefined' && typeof showGasExamples === 'function') {
     show('gas-examples', true);
@@ -212,7 +355,23 @@
       showGasExamples(modal('Compare cylinders'), el, system);
     });
   }
-  const planner = typeof ProPlanner === 'undefined' ? null : ProPlanner.mount($, el);
+  // JB-076. Only a deliberate action in private prep can supply a team.
+  const runTeam =
+    !$('dive-replay').hidden && typeof TeamPrep !== 'undefined'
+      ? (team) => {
+          const duration = profile.duration;
+          const minutes = duration && !Outing.issue({ duration }) ? Number(duration[0]) : undefined;
+          disposeReplay = showDiveReplay(
+            modal('Team replay'),
+            el,
+            system,
+            team,
+            minutes,
+            draftOptions(!!attached),
+          );
+        }
+      : null;
+  const planner = typeof ProPlanner === 'undefined' ? null : ProPlanner.mount($, el, runTeam);
   show('limit-plot', !!planner);
   show('tank-notes', !!planner);
   for (const button of all('#work-jumps button'))
@@ -242,6 +401,7 @@
     input.placeholder = '—';
     input.autocomplete = 'off';
     input.addEventListener('input', () => {
+      if (['duration', 'depth', 'oxygen'].includes(key)) detach();
       const raw = input.value;
       if (raw) profile[key] = Outing.quantity(key, raw, system, sources[key]);
       else delete profile[key];
@@ -273,6 +433,12 @@
   function compareDraft() {
     const group = session.active?.edition;
     const rows = Outing.proposals(group, $('goal').value, profile, system);
+    if (rows.length && (attached || group.swim))
+      rows.push([
+        'Timed swim',
+        group.swim ? Outing.timeline(group.swim, system).join('\n') : 'No times',
+        attached ? timedLines().join('\n') : 'No times',
+      ]);
     const table = $('proposals');
     const body = table.tBodies[0];
     body.replaceChildren();
@@ -292,8 +458,33 @@
       el('td', mine, row);
     }
   }
+  const timedLines = () => (attached ? Outing.timeline(attached, system) : []);
+  function detach() {
+    if (!attached) return;
+    attached = undefined;
+    $('include').checked = false;
+    $('draft-swim').hidden = false;
+    $('draft-swim').textContent = 'Timing removed after the edit. The proposed values stay in your draft.';
+  }
+  function showTiming() {
+    const box = $('draft-swim');
+    if (!attached) return;
+    box.hidden = false;
+    box.replaceChildren();
+    const lines = el('details', '', box, 'trial');
+    el('summary', 'Proposed swim · ' + profile.duration[0] + ' min', lines);
+    for (const line of timedLines()) el('p', line, lines);
+    const remove = el('button', 'Remove timing', lines, 'text');
+    remove.onclick = () => {
+      detach();
+      changed();
+      validate();
+      $('build-swim').focus();
+    };
+  }
   function validate() {
-    planner?.draw(profile, system);
+    showTiming();
+    planner?.draw(profile, system, attached);
     const message = Outing.issue(profile);
     $('issue').textContent = message;
     // Check each field separately, then each adjacent pair in pressure order.
@@ -321,7 +512,7 @@
     const summary = $('draft-values');
     summary.replaceChildren();
     el('strong', 'Personal draft', summary);
-    const values = message ? [message] : Outing.rows(profile, system);
+    const values = message ? [message] : [...Outing.rows(profile, system), ...timedLines()];
     el('div', [$('goal').value, ...values].join('\n'), summary, 'paper');
 
     if (blanks.length) el('p', 'Still open · ' + blanks.join(', '), summary, 'fine');
@@ -343,10 +534,138 @@
     previewPlaces();
     show('findGoal', $('goal').selectedIndex > 0);
   }
+  $('goal').addEventListener('change', detach);
   $('goal').addEventListener('change', goalLink);
   $('goal').addEventListener('change', validate);
   click('findGoal', () => explore([0, 4, 5, 3, 1][$('goal').selectedIndex]));
+  // JB-116/117. Snapshot only. Transfer is a separate, confirmed Pro edit.
+  let bedPick = null;
+  $('stage').addEventListener('invalidate-pick', () => {
+    bedPick = null;
+  });
+  $('stage').addEventListener('ruler', ({ detail: d }) => {
+    const box = modal('Measured legs');
+    const notes = el('div', '', box);
+    const step = el('label', 'Distance per kick cycle (' + (d.metric ? 'm' : 'ft') + ')', box);
+    const length = el('input', '', step);
+    const shift = el('label', 'Add to true course (degrees)', box);
+    const degrees = el('input', '', shift);
+    Object.assign(length, { type: 'number', step: 'any', value: +d.stride.toFixed(5) });
+    Object.assign(degrees, { type: 'number', step: 'any', min: -180, max: 180, value: d.offset });
+    const apply = el('button', 'Update courses', box, 'outline');
+    el(
+      'p',
+      'Read from the open circle to the solid one. Dashed lines are earlier measurements. Each leg is a separate straight span, including slope. Keep up to 24. New legs replace the oldest. Changing the lake level or wreck clears them. The compass stays on true north.',
+      box,
+      'fine',
+    );
+    const refresh = () => {
+      notes.replaceChildren();
+      if (d.missed) el('p', 'Try closer to the cove.', notes);
+      else if (d.p) {
+        const feet = pool.valueAsNumber - Site.level.origin - d.p.y;
+        el('strong', 'Last point · ' + d.point(d.p), notes);
+        el('button', 'Zoom to this point', notes, 'outline wide').onclick = () => {
+          $('modal').close();
+          d.zoom(d.p);
+        };
+        // Include boundary triangles touching the replacement patch.
+        const rebuilt =
+          flags.wreck && Math.hypot(d.p.x - Site.wreck.x, d.p.z - Site.wreck.z) < 21 + 2.5 * Math.SQRT2;
+        if (rebuilt)
+          el(
+            'p',
+            'This is the reconstructed slope under the truck. Choose a point outside the wreck to transfer a bed depth.',
+            notes,
+          );
+        if (!rebuilt && feet >= 1) {
+          const leg = d.saved.find((item) => item.b === d.p);
+          bedPick = {
+            feet,
+            level: pool.valueAsNumber,
+            wreck: flags.wreck,
+            source: leg ? 'Leg ' + leg.number + ' end' : 'Map point',
+          };
+          el('p', 'In Settings → Pro, choose Edit dive plan to use this depth.', notes, 'fine');
+        }
+      }
+      if (!d.saved.length) el('p', 'Tap two points on the map to compare them.', notes);
+      for (const item of [...d.saved].reverse()) {
+        const card = el('div', '', notes, 'paper');
+        el('strong', 'Leg ' + item.number + ' · ' + d.format(item.a.distanceTo(item.b)), card);
+        el('p', d.point(item.a) + ' → ' + d.point(item.b), card);
+        el('p', d.course(item.a, item.b), card);
+        el('button', 'Remove leg ' + item.number, card, 'text').onclick = () => {
+          d.remove(item);
+          bedPick = null;
+          if (d.p === item.b) d.p = null;
+          refresh();
+          apply.focus();
+        };
+      }
+      if (d.saved.length)
+        el('button', 'Clear all legs', notes, 'outline').onclick = () => {
+          d.erase();
+          bedPick = d.p = null;
+          refresh();
+          apply.focus();
+        };
+    };
+    apply.onclick = () => {
+      const stride = length.valueAsNumber;
+      const factor = d.metric ? 0.3048 : 1;
+      if (!(stride >= factor * 0.5 && stride <= factor * 20) || !degrees.value || !degrees.validity.valid) {
+        $('modal-status').textContent =
+          'Use ' +
+          (d.metric ? '0.1524–6.096 m' : '0.5–20 ft') +
+          ' per cycle and a correction from −180 to +180°.';
+        return;
+      }
+      d.update(degrees.valueAsNumber, +length.defaultValue === stride ? null : stride);
+      length.defaultValue = length.value;
+      refresh();
+      $('modal-status').textContent = 'Courses updated for these legs.';
+    };
+    length.defaultValue = length.value;
+    bedPick = null;
+    refresh();
+  });
+  function measuredLimit() {
+    const action = $('bed-limit');
+    action.hidden = !bedPick || bedPick.level !== pool.valueAsNumber || bedPick.wreck !== flags.wreck;
+    if (action.hidden) return;
+    const pick = bedPick;
+    const value =
+      system === 'SI'
+        ? [String(+(pick.feet * 0.3048).toFixed(1)), 'm']
+        : [String(+pick.feet.toFixed(1)), 'ft'];
+    const label = Outing.display(value, Outing.unit('depth', system)) + (system === 'SI' ? ' m' : ' ft');
+    action.textContent = pick.source + ' · Set draft limit to ≈' + label;
+    action.onclick = () => {
+      if (
+        bedPick !== pick ||
+        !confirm(
+          'Replace your draft depth limit with the estimated bed depth of ' +
+            label +
+            ' at lake level ' +
+            pick.level +
+            ' ft?' +
+            (attached ? ' This removes the timed swim.' : '') +
+            ' Your invitation stays the same.',
+        )
+      )
+        return;
+      detach();
+      profile.depth = value;
+      $('include').checked = false;
+      origin('Estimated bed depth · ' + pick.level + ' ft lake level');
+      changed();
+      drawPlan();
+      inputs.depth.input.focus();
+    };
+  }
   function drawPlan() {
+    measuredLimit();
     goalLink();
     $('units').value = system;
     show('restore-height', JSON.stringify(profile.altitude) !== JSON.stringify(standard.profile.altitude));
@@ -412,6 +731,8 @@
       return;
     changed();
     planner?.reset();
+    attached = undefined;
+    show('draft-swim', false);
     origin('Personal draft');
     profile = { altitude: [...standard.profile.altitude] };
     $('include').checked = false;
@@ -432,6 +753,7 @@
     const canceled = state === 'Canceled';
     const prep = state === 'Preparing' || state === 'Changed';
     const goal = group ? group.goal : $('goal').value;
+    const shore = goal === 'Shore orientation';
     const copy = $('spoken');
     copy.replaceChildren();
     $('brief-source').textContent = group ? 'Group rehearsal' : 'Personal rehearsal';
@@ -478,24 +800,33 @@
     show('open-items', prep);
     if (prep) {
       const pairs = group ? group.profile : profile;
-      el('strong', group ? 'Group · ' + group.date + ' MT' : 'Personal draft', questions);
+      el(
+        'strong',
+        group ? 'Group · ' + (group.original ? DiveGuide.when(group) : group.date + ' MT') : 'Personal draft',
+        questions,
+      );
       const items = el('ul', '', questions);
       const ask = (text) => el('li', text, items);
       if (group) ask('Where and when will everyone meet?');
       if (goal === Outing.goals[0]) ask('What would everyone like to see?');
       if (team === 'To discuss') ask('Who will keep track of the back of the group?');
-      const blanks = Outing.comparePressures(pairs, group ? group.system : system).missing;
-      if (Outing.issue(pairs)) ask(Outing.issue(pairs));
-      if (blanks.length) ask('Which values do we still need? ' + blanks.join(', ') + '.');
-      if (!group) for (const box of all('#kit input')) if (!box.checked) ask(box.parentElement.textContent);
-      ask('What might we change once we see the water?');
+      if (shore) ask('Which path is open, and where can we stop for a head count?');
+      else {
+        const blanks = Outing.comparePressures(pairs, group ? group.system : system).missing;
+        if (Outing.issue(pairs)) ask(Outing.issue(pairs));
+        if (blanks.length) ask('Which values do we still need? ' + blanks.join(', ') + '.');
+        if (!group) for (const box of all('#kit input')) if (!box.checked) ask(box.parentElement.textContent);
+        ask('What might we change once we see the water?');
+      }
     }
     const say = el('article', '', copy);
     el('small', 'Opening words', say);
     const intro = canceled
       ? '“Our outing is canceled. Let’s make sure everyone has the update.”'
       : state === 'Returned'
-        ? '“What surprised you? How did the dive compare with our plan?”'
+        ? shore
+          ? '“Which part of the walk surprised you?”'
+          : '“What surprised you? How did the dive compare with our plan?”'
         : state === 'Ended early'
           ? '“We finished early. Let’s talk about what changed and how everyone is doing.”'
           : state === 'Changed'
@@ -503,7 +834,7 @@
             : '“Welcome to Juniper Breaks! Let’s find the inlet together and take a look beneath the bluff.”';
     if (!prep || state === 'Changed') el('p', intro, say);
     const cards = [{ title: state, lines: [intro], role: 'say' }];
-    if (prep) {
+    if (prep && !shore) {
       const suggestion = [
         'Which part of the site would you most like to see?',
         'If we miss the truck, what else would you love to see?',
@@ -522,7 +853,7 @@
           ? problem
             ? [DiveGuide.when(group), group.host, problem].filter(Boolean).join('\n')
             : Outing.describe(group)
-          : problem || ['Objective · ' + goal, ...Outing.rows(profile, system)].join('\n'),
+          : problem || ['Objective · ' + goal, ...Outing.rows(profile, system), ...timedLines()].join('\n'),
         copy,
         problem ? 'notice' : 'paper',
       );
@@ -533,91 +864,112 @@
       const ul = el('ul', '', copy);
       lines.forEach((t) => el('li', t, ul));
     };
-    if (prep) {
-      prompts('Before entering', [
-        'Introduce everyone. Ask about goals, experience, comfort and gear. Who’s paired up?',
-        team === 'No sweep'
-          ? 'Who will account for the back of the group without a sweep?'
-          : team === 'With a sweep'
-            ? 'Who accepts the sweep role and how will you communicate?'
-            : 'Decide whether anyone will act as sweep.',
-        'Which limits and gas plan has the team agreed on? What still needs a decision?',
-      ]);
-      if (state === 'Changed') {
-        prompts('What’s different?', [
-          'Put the two versions side by side. Ask one buddy pair to talk through the changes.',
+    if (shore && !canceled) {
+      if (state === 'Changed')
+        prompts('What’s different?', ['Confirm the new walking route and meeting point.']);
+      prompts('On shore', ['Check the group count and the route back. Leave time for questions.']);
+    } else {
+      if (prep) {
+        prompts('Before entering', [
+          'Introduce everyone. Ask about goals, experience, comfort and gear. Who’s paired up?',
+          team === 'No sweep'
+            ? 'Who will account for the back of the group without a sweep?'
+            : team === 'With a sweep'
+              ? 'Who accepts the sweep role and how will you communicate?'
+              : 'Decide whether anyone will act as sweep.',
+          'Which limits and gas plan has the team agreed on? What still needs a decision?',
         ]);
-        cards.at(-1).say =
-          'Which parts of our old plan can we set aside? Walk me through what we’re doing instead. Who else needs the update?';
-        cards.at(-1).think = cards.at(-1).lines[0];
-      }
-      prompts(
-        'At the water',
-        [
-          'Compare the entry, exit and alternatives with conditions here. Discuss visibility, temperature, boat traffic, lines and other hazards.',
-          'Confirm the dive flag arrangement, signals, recalls and lost buddy plan. Include light signals if applicable.',
-          'Ask someone to point out the exit and an alternative from here.',
-        ],
-        'entry',
-      );
-      prompts('Buddy check', [
-        'Ask each pair to show the signals they’ll use. Which ones are hardest to see in this water?',
-        'Who will call the group back? How will everyone recognize that signal?',
-        'Have each pair talk through their plan if they lose sight of one another.',
-      ]);
-      prompts(
-        'Rehearse the swim',
-        [
-          'How will you check in on comfort, spacing and gas? What would change or end the plan?',
-          team === 'With a sweep'
-            ? 'Ask the sweep to talk through a handoff if a buddy pair wants to return early.'
-            : 'If one pair wants to return early, who stays with each part of the group?',
+        if (state === 'Changed') {
+          prompts('What’s different?', [
+            'Put the two versions side by side. Ask one buddy pair to talk through the changes.',
+          ]);
+          cards.at(-1).say =
+            'Which parts of our old plan can we set aside? Walk me through what we’re doing instead. Who else needs the update?';
+          cards.at(-1).think = cards.at(-1).lines[0];
+        }
+        prompts(
+          'At the water',
           [
-            'What would each pair like to look for?',
-            'What could we explore together if we never find the wheels?',
-            'Where does the wall change shape? Ask a buddy to point it out.',
-            'What shapes would give away a fish tucked among the rocks?',
-            'Which two features would you use to describe this inlet to a friend?',
-          ][Outing.goals.indexOf(goal)],
-        ],
-        'objective',
-      );
-    }
-    if (prep)
-      prompts('Emergency roles', [
-        'Who will make the call, and where does their phone work?',
-        'Who has the oxygen and first aid kit? Who’s trained to use them?',
-        'Who can describe our location and meet responders? What’s our backup?',
-      ]);
-    prompts(
-      canceled ? 'Follow up' : 'Back on shore',
-      canceled
-        ? [
-            'Contact each person directly. Check that everyone got the news.',
-            'Keep any future outing separate from this cancellation.',
-          ]
-        : [
-            'Account for the group. Invite each diver to describe their own experience.',
-            'Compare times, depths and sightings. Review logs, cleanup and travel plans.',
+            'Compare the entry, exit and alternatives with conditions here. Discuss visibility, temperature, boat traffic, lines and other hazards.',
+            'Confirm the dive flag arrangement, signals, recalls and lost buddy plan. Include light signals if applicable.',
+            'Ask someone to point out the exit and an alternative from here.',
           ],
-    );
-    const questionsForGroup = (title, lines) => prompts(title, lines, null, 'say');
-    if (state === 'Ended early') {
-      questionsForGroup('What changed?', [
-        'What led us to turn back? What would you want to change before another visit?',
-      ]);
-    }
-    if (state === 'Returned' || state === 'Ended early') {
-      questionsForGroup('Your own dive', [
-        'What do you want to remember in your own dive log?',
-        'Where did you feel most at ease? Is there a skill you’d like to practice with an instructor?',
-      ]);
-      questionsForGroup('Compare sightings', [
-        'What did each buddy notice? If the wreck stayed out of sight, what stood out instead?',
-        'Which detail in the preview would you draw differently now?',
-      ]);
+          'entry',
+        );
+        prompts('Buddy check', [
+          'Ask each pair to show the signals they’ll use. Which ones are hardest to see in this water?',
+          'Who will call the group back? How will everyone recognize that signal?',
+          'Have each pair talk through their plan if they lose sight of one another.',
+        ]);
+        prompts(
+          'Rehearse the swim',
+          [
+            'How will you check in on comfort, spacing and gas? What would change or end the plan?',
+            team === 'With a sweep'
+              ? 'Ask the sweep to talk through a handoff if a buddy pair wants to return early.'
+              : 'If one pair wants to return early, who stays with each part of the group?',
+            [
+              'What would each pair like to look for?',
+              'What could we explore together if we never find the wheels?',
+              'Where does the wall change shape? Ask a buddy to point it out.',
+              'What shapes would give away a fish tucked among the rocks?',
+              'Which two features would you use to describe this inlet to a friend?',
+            ][Outing.goals.indexOf(goal)],
+          ],
+          'objective',
+        );
+      }
+      if (prep)
+        prompts('While guiding', [
+          'At the entry, count pairs and look for a rushed breath or a buddy falling behind. Pause for a real answer.',
+          'Keep the people at the back in sight. Check spacing, lights, gas, depth and time at each regroup.',
+          'Before pointing out a find, check the group first. Make room for the last pair to see it too.',
+          'At the turn, get an answer from every pair. Count everyone again at the surface and on shore.',
+        ]);
+      if (prep)
+        prompts('Emergency roles', [
+          'Who will make the call, and where does their phone work?',
+          'Who has the oxygen and first aid kit? Who’s trained to use them?',
+          'Who can describe our location and meet responders? What’s our backup?',
+        ]);
+      prompts(
+        canceled ? 'Follow up' : 'Back on shore',
+        canceled
+          ? [
+              'Contact each person directly. Check that everyone got the news.',
+              'Keep any future outing separate from this cancellation.',
+            ]
+          : [
+              'Account for the group. Invite each diver to describe their own experience.',
+              'Compare times, depths and sightings. Review logs, cleanup and travel plans.',
+            ],
+      );
+      const questionsForGroup = (title, lines) => prompts(title, lines, null, 'say');
+      if (state === 'Ended early') {
+        questionsForGroup('What changed?', [
+          'What led us to turn back? What would you want to change before another visit?',
+        ]);
+      }
+      if (state === 'Returned' || state === 'Ended early') {
+        prompts('Close the loop', [
+          'Count names against your roster. Check how everyone feels. Follow up privately on problems.',
+          'Point out the MySSI codes. Check actual times and depths together. Never read them from the preview.',
+          'Check for stray gear and line, clean the kit and review the drive home before the group leaves.',
+        ]);
+        questionsForGroup('Your own dive', [
+          'Let’s count everyone back in. Who wants a hand logging the dive? Before we pack up, is anyone heading over a pass?',
+          'Thanks for diving with me. Who saw something the rest of us swam right past?',
+          'What do you want to remember in your own dive log?',
+          'Where did you feel most at ease? Is there a skill you’d like to practice with an instructor?',
+        ]);
+        questionsForGroup('Compare sightings', [
+          'What did each buddy notice? If the wreck stayed out of sight, what stood out instead?',
+          'Which detail in the preview would you draw differently now?',
+        ]);
+      }
     }
     if (!canceled) {
+      const questionsForGroup = (title, lines) => prompts(title, lines, null, 'say');
       questionsForGroup('Guide feedback', [
         'What helped you picture the dive? What could I show you another way?',
       ]);
@@ -625,7 +977,7 @@
     // Keep the full checklist alongside a single read-aloud sequence.
     let sequence = cards;
     if (prep) {
-      sequence = DiveGuide.script(Juniper, group || { goal, profile }, team);
+      sequence = DiveGuide.script(Juniper, group || { goal, profile, swim: attached, system }, team);
       if (state === 'Changed')
         sequence.unshift(
           cards[0],
@@ -640,7 +992,9 @@
         }
       }
     }
-    const label = group ? activeHeading(owner) : 'Personal rehearsal';
+    const label = group
+      ? 'Guide · ' + activeHeading(owner) + (group.host ? ' · ' + group.host : '')
+      : 'Personal rehearsal';
     const scenario = 'Your rehearsal · ' + state + (prep && team !== 'To discuss' ? ' · ' + team : '');
     presenter?.prepare({
       owner,
@@ -648,7 +1002,7 @@
       source: label + '\n' + scenario,
       objective: prep ? goal : null,
       check: () => {
-        if (prep && !group && validate()) {
+        if (prep && !shore && !group && validate()) {
           report('Check your proposed values before rehearsing.');
           return false;
         }
@@ -672,11 +1026,20 @@
   click('rehearse-group', () => rehearse(false));
   // JB-064. The opt-in summary uses the same source as the link, never the private notes.
   function proposalText() {
+    const shore = $('goal').value === 'Shore orientation';
+    $('proposal-label').textContent = shore
+      ? 'Include the shore walk'
+      : 'Include my objective and proposed values';
     const included = $('include').checked;
+    show('include-swim', !!attached);
     show('outgoing-proposal', included);
-    $('outgoing-proposal').textContent = included
-      ? Outing.issue(profile) || [$('goal').value, ...Outing.rows(profile, system)].join('\n')
-      : '';
+    $('outgoing-proposal').textContent =
+      included && shore
+        ? 'Shore orientation · Dive limits stay in your draft.'
+        : included
+          ? Outing.issue(profile) ||
+            [$('goal').value, ...Outing.rows(profile, system), ...timedLines()].join('\n')
+          : '';
   }
   $('include').onchange = proposalText;
   // Outgoing and incoming copies never share the draft object.
@@ -892,7 +1255,8 @@
     show('copyLink', pro && online);
     copyNotice();
     if (!pro || !online) return;
-    const link = location.origin + location.pathname + Outing.encode(e);
+    // JB-123. Direct index.html visits share the same directory as redirected guests.
+    const link = location.origin + location.pathname.replace(/index\.html$/, '') + Outing.encode(e);
     $('copyLink').onclick = async function copyFromPreview() {
       if (session.pending || session.active !== owner) return;
       resetManual();
@@ -949,7 +1313,8 @@
     const include = $('include').checked;
     try {
       if (!$('date').value || !$('date').validity.valid) throw Error('Choose an outing date.');
-      if (include && validate()) throw Error($('issue').textContent);
+      const shareLimits = include && $('goal').value !== 'Shore orientation';
+      if (shareLimits && validate()) throw Error($('issue').textContent);
       if (
         opt &&
         priorWelcome &&
@@ -975,7 +1340,8 @@
         meet: $('meet').value.trim(),
         goal: include ? $('goal').value : Outing.goals[0],
         system: include ? system : 'US',
-        profile: include ? structuredClone(profile) : {},
+        profile: shareLimits ? structuredClone(profile) : {},
+        swim: shareLimits ? attached : undefined,
       });
       Outing.decode(Outing.encode(outgoing));
       if (outgoing.message) {
@@ -996,13 +1362,15 @@
     if (!group || group.status === 'Canceled' || Outing.issue(group.profile)) return;
     if (
       !confirm(
-        'Replace your objective and proposed limits? Cylinder notes, checklist and briefing notes will stay.',
+        'Replace your objective, proposed limits and swim timing? Cylinder notes, checklist and briefing notes will stay.',
       )
     )
       return;
     origin(group === standard ? 'Copied from the example dive' : 'Copied from ' + DiveGuide.when(group));
     system = group.system;
     profile = structuredClone(group.profile);
+    attached = group.swim;
+    show('draft-swim', false);
     $('include').checked = false;
     $('goal').value = group.goal;
     drawPlan();
@@ -1216,12 +1584,9 @@
     const owner = session.active;
     guide.display(owner?.edition, owner?.source);
     $('meet-pin').hidden = owner?.edition.status === 'Canceled';
-    $('meet-pin').textContent = owner
-      ? '📍 Lake parking · Picnic Road ↗'
-      : '📍 Meeting point · Picnic Road ↗';
     $('adventure-tab').disabled = !canTour || owner?.edition.status === 'Canceled';
     if (night !== DiveGuide.dark(Juniper, owner?.edition)) $('night').click();
-    document.body.dataset.month = owner?.edition.date.slice(5, 7) || '';
+    document.body.dataset.month = owner?.edition.date?.slice(5, 7) || '';
     seasonOptions();
     show('standard-plan', !owner);
     show('standard-brief', !owner);
@@ -1287,6 +1652,7 @@
     show('hello', true);
     show('limits', true);
     show('link-error', false);
+    stopReplay();
     if ($('modal').open) $('modal').close();
     resetManual();
     $('copyLink').onclick = null;
@@ -1297,7 +1663,9 @@
     let next;
     try {
       if (legacy) throw Error();
-      next = Outing.decode(raw);
+      next = raw.startsWith('#first=') ? Outing.original(raw) : Outing.decode(raw);
+      // Older guides could attach retained dive numbers to a shore walk.
+      if (next.goal === 'Shore orientation') next = { ...next, profile: {} };
     } catch {
       session.clear();
       activeBanner();
@@ -1311,6 +1679,7 @@
       return;
     }
     if (document.body.classList.contains('full')) expand(false);
+    if (next.original && welcome.open) $('display-units').value = next.system;
     receivedHash = raw;
     session.activate(next, 'Received');
     activeBanner();
@@ -1321,12 +1690,16 @@
     if (canceled) el('p', Outing.cancellation, panel);
     else {
       if (next.message) el('p', next.message, panel);
-      el('div', next.meet || 'Meeting details to come', panel);
+      if (!next.original) el('div', next.meet || 'Meeting details to come', panel);
       if (next.leader) el('div', 'MySSI buddy · ' + Outing.buddyName(next), panel);
       if (next.goal !== Outing.goals[0])
         el(
           'div',
-          next.goal === 'Truck & trailer' ? 'Dive goal · Explore the wreck' : 'Dive goal · ' + next.goal,
+          next.goal === 'Shore orientation'
+            ? next.goal
+            : next.goal === 'Truck & trailer'
+              ? 'Dive goal · Explore the wreck'
+              : 'Dive goal · ' + next.goal,
           panel,
         );
       if (Outing.issue(next.profile)) el('p', 'Ask for a corrected proposal.', panel);
@@ -1362,7 +1735,8 @@
   const pins = [];
   Object.assign(pool, { min: Site.level.min, max: Site.level.max, step: 0.01, value: Site.level.reference });
   function changePool(value) {
-    scene?.resetMeasure?.();
+    bedPick = null;
+    scene?.clearMeasure?.();
     pool.value = value;
     const elevation = pool.valueAsNumber;
     stopAt = Site.stopAt(elevation);
@@ -1456,7 +1830,50 @@
   pool.oninput = () => changePool(pool.valueAsNumber);
   click('pool-reset', () => changePool(Site.level.reference));
   changePool(Site.level.reference);
+  // JB-118. Follow and its stop share one cursor. Display at whole seconds.
+  let instrument, lastSecond, lastLevel;
+  function updateWatch() {
+    const visible = following && diver && typeof BuddyInstrument !== 'undefined' && BuddyInstrument;
+    show('buddy-watch', !!visible);
+    if (!visible) return;
+    const level = pool.valueAsNumber;
+    const metric = $('display-units').value === 'SI';
+    const second = [BuddyInstrument.clock(t, stopAt, holdSeconds), t === stopAt, t > stopAt, metric].join(
+      '/',
+    );
+    if (lastLevel === level && lastSecond === second) return;
+    try {
+      if (lastLevel !== level) instrument = BuddyInstrument.build(level);
+      const values = BuddyInstrument.screen(instrument.sample(t, holdSeconds), metric);
+      $('buddy-data').textContent = values.slice(0, 3).join(' · ') + '\n' + values.slice(3).join(' · ');
+      lastLevel = level;
+      lastSecond = second;
+    } catch {
+      lastLevel = lastSecond = instrument = undefined;
+      $('buddy-data').textContent = 'Readings unavailable';
+    }
+  }
+  click('buddy-watch', () => {
+    const box = modal('Buddy computer');
+    el('strong', $('buddy-data').textContent, box, 'paper');
+    el(
+      'p',
+      'Follow tracks one buddy on this 30:30 example, separate from your plan. The clock starts just below the surface. Travel plays at 30×. Jump past the stop and the clock includes all three minutes.',
+      box,
+    );
+    el(
+      'p',
+      'Air · AL80 at 3,000 psi · 18 L/min at depth · freshwater · 0.85 bar at the surface. The arrow shows vertical speed.',
+      box,
+    );
+    el(
+      'p',
+      'NDL estimates additional whole minutes at this depth before a direct ascent at 9 m/min. ZH-L16C, fixed GF 85%, starting in equilibrium at the lake. No earlier dives or personal settings are included.',
+      box,
+    );
+  });
   function draw() {
+    updateWatch();
     $('progress').value = Math.round(t * 1000);
     const holding = following && stopAt !== null && t === stopAt && holdSeconds < Site.safety.seconds;
     show('hold-strip', holding);
@@ -1658,6 +2075,7 @@
     startAdventure(true);
   });
   $('display-units').onchange = () => {
+    updateWatch();
     showWaterLayer();
     scene?.layers();
   };
@@ -1798,6 +2216,7 @@
   }
   // A guest can deliberately hide the object a buddy would point to.
   const subjects = {
+    2: ['cliff', 'The point sticks out just east of the V.', 'Show people on the bluff'],
     3: ['animals', 'Turn wildlife on and look between the boulders.', 'Show wildlife'],
     4: ['wreck', 'Here’s the bare slope. Want to see where the pickup sits?', 'Show wreck'],
   };
@@ -1943,7 +2362,11 @@
     route: 'Swim path',
     buddies: 'Divers',
     contours: 'Contours',
+    soundings: 'Bed depths',
     trees: 'Trees',
+    cliff: 'People on the bluff',
+    rocks: 'Boulders',
+    flag: 'Dive flag',
     boats: 'Boats',
     animals: 'Wildlife',
     motion: 'Ambient motion',
@@ -1952,7 +2375,10 @@
     const input = check('map-settings', 'layer-' + k, name, flags[k]);
     input.onchange = () => {
       flags[k] = input.checked;
-      if (k === 'wreck') scene?.resetMeasure?.();
+      if (k === 'wreck') {
+        bedPick = null;
+        scene?.clearMeasure?.();
+      }
       if (!$('story').hidden && subjects[selected]?.[0] === k) describeStop();
       if (k === 'buddies' && !flags.buddies && following) {
         pause();
@@ -2030,7 +2456,7 @@
   }
   // Do not make the tour, notes or invitation wait for optional reading.
   async function fieldGuide() {
-    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=8.2');
+    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=RC1');
     journal = createFieldGuide(
       $,
       (index) => {
@@ -2049,7 +2475,7 @@
   // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=8.2');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=RC1');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(
@@ -2057,6 +2483,7 @@
       if (globalThis.CoveAtlas) {
         try {
           CoveAtlas.ready();
+          document.dispatchEvent(new Event('cove-relief'));
           guide.refreshMap();
           show('levels', true);
           paintPlaces?.();
@@ -2083,7 +2510,9 @@
       if (typeof createScene === 'undefined') {
         await Promise.all(
           modules
-            .filter((name) => !terrainNames.includes(name))
+            .filter(
+              (name) => !terrainNames.includes(name) && !(name === 'conditions' && globalThis.CoveWater),
+            )
             .map(async (name) => {
               try {
                 await moduleFile(name);
