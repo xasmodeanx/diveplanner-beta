@@ -1036,7 +1036,7 @@
     el('p', 'Member ID · ' + id + '\n' + email, details, 'paper');
     codeCard(details, 'Buddy · ' + first + ' ' + last, Outing.buddyPayload(e.leader));
   }
-  click('codes', () => {
+  function showCodes() {
     const dest = modal('MySSI codes');
 
     const owner = session.active;
@@ -1069,7 +1069,7 @@
     site.onclick = () => select(false);
     buddy.onclick = () => select(true);
     select(false);
-  });
+  }
   // JB-042. Label the snapshot independently of the editable plan.
   function editionTitle({ edition, source }) {
     if (edition.status === 'Canceled') return 'Outing canceled';
@@ -1297,7 +1297,7 @@
       if (id === 'standard-brief') briefing();
     };
   }
-  const guide = DiveGuide.mount(Juniper, $, el, () => pool.valueAsNumber, preferences.display);
+  const guide = DiveGuide.mount(Juniper, $, el, () => pool.valueAsNumber, preferences.display, showCodes);
   click('home', () => {
     if (session.pending) return report('Wait for the link to finish copying before reloading.');
     if (dirty || all('#notes textarea').some((n) => n.value)) {
@@ -2017,7 +2017,7 @@
   }
   // Do not make the tour, notes or invitation wait for optional reading.
   async function fieldGuide() {
-    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=Explore5');
+    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=Plan1');
     journal = createFieldGuide(
       $,
       (index, title) => {
@@ -2038,7 +2038,7 @@
   // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=Explore5');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=Plan1');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(

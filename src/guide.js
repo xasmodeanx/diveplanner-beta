@@ -39,7 +39,7 @@ const DiveGuide = (() => {
   }
 
   const directions = (to) => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(to);
-  function mount(site, $, el, level, setUnits) {
+  function mount(site, $, el, level, setUnits, showCodes) {
     const root = $('itinerary');
     const pin = directions(site.latitude + ',' + site.longitude);
     $('meet-pin').href = pin;
@@ -54,19 +54,8 @@ const DiveGuide = (() => {
     function refreshMap() {
       repaint?.();
     }
-    function shortcut(id, target) {
-      target.tabIndex = -1;
-      $(id).onclick = () => {
-        // JB-060. Scroll the plan alone. Scrolling all ancestors can tuck
-        // the jump bar behind the fixed phone header.
-        const main = target.closest('main');
-        const margin = $('plan-jumps').getBoundingClientRect().height + 12;
-        main.scrollTop += target.getBoundingClientRect().top - main.getBoundingClientRect().top - margin;
-        target.focus({ preventScroll: true });
-      };
-    }
-    function link(parent, title, url) {
-      Object.assign(el('a', title + ' ↗', parent), {
+    function link(parent, title, url, inline = false) {
+      Object.assign(el('a', inline ? title : title + ' ↗', parent), {
         href: url,
         target: '_blank',
         rel: 'noopener noreferrer',
@@ -78,9 +67,6 @@ const DiveGuide = (() => {
       const canceled = e.status === 'Canceled';
       root.replaceChildren();
       repaint = updateValues = null;
-      for (const id of ['to-meet', 'to-gear', 'to-dive']) $(id).onclick = null;
-      $('plan-jumps').hidden = canceled;
-      $('codes').hidden = canceled;
       if (canceled) {
         el('small', 'Canceled · ' + when(e), root);
         el('h1', 'Outing canceled', root);
@@ -91,7 +77,7 @@ const DiveGuide = (() => {
       const night = dark(site, e);
       const cover = el('div', '', root, 'plan-cover');
       Object.assign(el('img', '', cover), {
-        src: 'assets/lake.svg?v=Explore5' + (night ? '#moon' : ''),
+        src: 'assets/lake.svg?v=Plan1' + (night ? '#moon' : ''),
         alt: '',
       });
       const badge = el(
@@ -115,7 +101,6 @@ const DiveGuide = (() => {
                 : 'Our day at the lake',
         cover,
       );
-      shortcut('to-meet', cover);
       function chapter(label, title, copy) {
         const block = el('article', '', root, 'stop-card');
         el('small', label, block);
@@ -123,6 +108,38 @@ const DiveGuide = (() => {
         if (copy) el('p', copy, block);
         return block;
       }
+      function logButton(parent) {
+        const button = el('button', 'MySSI codes', parent, 'primary wide');
+        button.id = 'codes';
+        button.onclick = showCodes;
+      }
+      // JB-189. Getting ready and entering the park are separate from
+      // the meeting the organizer actually chose.
+      const shore = e.goal === 'Shore orientation';
+      if (!shore) {
+        const kit = chapter('Before you leave', 'Need gear or tanks?');
+        const rental = el('p', 'Reserve rentals and tanks with ', kit);
+        link(rental, site.shop, site.shopUrl, true);
+        rental.append(' and pick them up before heading to the lake.');
+        const list = el('ul', '', kit, 'packing');
+        for (const [label, items] of [
+          ['Scuba kit', 'Mask, fins, boots, regulators, BCD, weights and a full tank.'],
+          ['Light and cutting tool', 'Bring a dive torch and a line cutter for fishing line.'],
+          ['Exposure protection', 'Plan on a 7 mm wetsuit or a drysuit. In midsummer, a 5 mm wetsuit may work depending on the water temperature at your dive depth.'],
+          ['Winter and spring', 'Pack a hood and gloves.'],
+        ]) {
+          const item = el('li', '', list);
+          el('strong', label, item);
+          item.append(items);
+        }
+        link(kit, 'Directions to the shop', directions(site.shop + ', ' + site.address));
+      }
+      const park = chapter('At the park', 'Passes & parking');
+      const access = el('p', 'If your vehicle has a ', park);
+      link(access, 'Keep Colorado Wild Pass', site.wildPass, true);
+      access.append(' linked to its plate, show your registration with the CPW logo or your digital pass. If you don’t have a valid park pass, pick up a day pass at the entrance.');
+      link(park, site.passLabel, site.park);
+      link(park, 'Lake parking · ' + site.meeting, pin);
       const meet = chapter(
         'Meet the group',
         received ? e.meet || 'Check with your guide for the meeting point.' : site.meeting,
@@ -130,37 +147,17 @@ const DiveGuide = (() => {
       if (received && !e.time) el('p', 'Check with your guide for the meeting time.', meet);
       if (!received) {
         el('p', site.crew, meet);
-        link(meet, 'Directions to lake parking', pin);
       }
       if (e.host || e.message) {
         const welcome = el('blockquote', '', meet);
         if (e.host) el('strong', e.host, welcome);
         if (e.message) el('p', e.message, welcome);
       }
-      const shore = e.goal === 'Shore orientation';
-      $('to-gear').textContent = shore ? 'Park' : 'Gear & park';
-      $('to-dive').textContent = shore ? 'Walk' : 'Dive';
-      if (!shore) {
-        const kit = chapter(
-          'Need gear or tanks?',
-          site.shop,
-          'Call ahead to reserve your gear. Pick it up before you head to the lake.',
-        );
-        shortcut('to-gear', kit);
-        el('p', site.address, kit);
-        link(kit, 'Directions to the shop', directions(site.shop + ', ' + site.address));
-        el('a', site.phone, kit).href = 'tel:+1' + site.phone.replaceAll('-', '');
-      }
-      const park = chapter('At the park', 'Passes & parking', site.access);
-      if (shore) shortcut('to-gear', park);
-      if (received) link(park, 'Lake parking · ' + site.meeting, pin);
-      link(park, site.passLabel, site.park);
       const route = chapter(
         'At the water',
         e.goal === 'To discuss' ? 'Choosing a route' : e.goal,
         site.route[e.goal],
       );
-      shortcut('to-dive', route);
       const goal = e.goal;
       if (goal !== 'Shore orientation') el('p', night ? site.afterDark : site.conditions, route);
       if (!shore) {
@@ -233,11 +230,12 @@ const DiveGuide = (() => {
       const chart = el('div', '', landmarks, 'atlas');
       repaint = globalThis.CoveAtlas?.tour(chart, goal, level());
       if (goal === 'Shore orientation') {
-        chapter(
+        const end = chapter(
           'On foot',
           'Back to the pullout',
           'Let’s pick our way back together. Which landmarks can you still see from the shore?',
         );
+        logButton(end);
         return;
       }
       const team = chapter(
@@ -255,8 +253,7 @@ const DiveGuide = (() => {
           (received && e.leader ? ' and add ' + Outing.buddyName(e) + ' as a buddy.' : '.'),
       );
       if (!received && e.leader) el('p', 'Example buddy · ' + Outing.buddyName(e), after, 'fine');
-      const log = el('button', 'MySSI codes', after, 'primary wide');
-      log.onclick = () => $('codes').click();
+      logButton(after);
     }
     return { display, refreshMap, refreshUnits };
   }

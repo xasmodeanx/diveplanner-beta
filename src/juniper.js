@@ -23,15 +23,14 @@ const Juniper = (() => {
     timezone: 'America/Denver',
     latitude: 38.2714019,
     longitude: -104.758087,
-    access:
-      'Each vehicle needs a valid park pass. If yours isn’t covered, pick up a day pass. Check for closures before you leave.',
     passLabel: 'Lake Pueblo passes & alerts',
     safety:
       'Look out for boats and fishing line. Stay within 100 feet of our dive flag. Cliff jumping is prohibited here.',
     rulesLabel: 'Colorado water rules',
     shop: 'Diventures Colorado Springs',
     address: '4940 Rusina Road, Colorado Springs, CO 80907',
-    phone: '719-599-3483',
+    shopUrl: 'https://www.diventures.com/locations/colorado-springs/',
+    wildPass: 'https://cpw.state.co.us/keep-colorado-wild-pass',
     park: 'https://cpw.state.co.us/state-parks/lake-pueblo-state-park',
     rules: 'https://cpw.state.co.us/activities/water-activities',
     route: {

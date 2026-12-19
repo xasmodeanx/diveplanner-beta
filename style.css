@@ -1196,7 +1196,7 @@ body:not(.interactive) aside {
   height: 86px;
   flex: none;
   margin-left: -0.55rem;
-  background: url('assets/bubbles.webp?v=Explore5') no-repeat calc(200% / 3) 0 / 400% 100%;
+  background: url('assets/bubbles.webp?v=Plan1') no-repeat calc(200% / 3) 0 / 400% 100%;
   image-rendering: pixelated;
 }
 .guide-tools {
@@ -3034,39 +3034,11 @@ body.ready.reading.unlocked[data-mode='explore'] #ocean {
   }
 }
 /* JB-060 · Guest plan. Keep the meeting and the host’s note together. */
-#plan-jumps {
-  display: flex;
-  position: sticky;
-  z-index: 1;
-  top: 0;
-  padding: 0.48rem 0;
-  gap: 0.2rem;
-  background: var(--paper);
-  box-shadow: 0 1px var(--line);
-  margin-bottom: 0.8rem;
-}
-#plan-jumps button {
-  flex: auto;
-  padding: 0.4rem 0.18rem;
-  border-radius: 3rem;
-  color: var(--sea);
-  font-size: 0.9rem;
-  min-height: 44px;
-}
-#plan-jumps button:hover,
-#plan-jumps #codes {
-  background: var(--foam);
-}
-#plan-jumps #codes:hover {
-  color: var(--paper);
-  background: var(--sea);
-}
+#dossier { padding-top: .85rem; }
+#emergency { margin-top: .85rem; overflow-wrap: anywhere; }
 #itinerary {
   gap: 0.85rem;
   grid-template-columns: minmax(0, 1fr);
-}
-#itinerary > * {
-  scroll-margin-block-start: 4.5rem;
 }
 #itinerary .plan-cover {
   display: grid;
@@ -3104,23 +3076,25 @@ body.ready.reading.unlocked[data-mode='explore'] #ocean {
   margin: 0.3rem 0 0;
   letter-spacing: -0.035em;
 }
-#itinerary .stop-card {
+#dossier .stop-card {
+  /* Keep the offscreen unit announcement within the scrolling card. */
+  position: relative;
   padding: clamp(1rem, 4vw, 1.5rem);
   box-shadow: none;
 }
-#itinerary .stop-card small {
+#dossier .stop-card small {
   letter-spacing: 0.13em;
   margin-bottom: 0.4rem;
 }
-#itinerary .stop-card h2 {
+#dossier .stop-card h2 {
   font-size: 1.55rem;
   letter-spacing: -0.027em;
   text-wrap: balance;
 }
-#itinerary .stop-card :last-child {
+#dossier .stop-card :last-child {
   margin-bottom: 0;
 }
-#itinerary .stop-card a {
+#dossier .stop-card > a {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3131,7 +3105,27 @@ body.ready.reading.unlocked[data-mode='explore'] #ocean {
   border-radius: 0.85rem;
   line-height: 1.3;
 }
-#itinerary .stop-card a:hover {
+#dossier .stop-card p a {
+  display: inline;
+  margin: 0;
+  text-decoration: underline;
+  text-underline-offset: .17em;
+}
+#emergency > a.primary {
+  background: var(--sea);
+  color: var(--paper);
+  justify-content: center;
+}
+#emergency h3 { margin: 1.2rem 0 .4rem; }
+#emergency .fine { margin-top: 1rem; }
+.packing {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+}
+.packing li { padding: .65rem 0; border-top: 1px solid var(--line); }
+.packing strong { display: block; color: var(--sea); }
+#dossier .stop-card a:hover {
   text-decoration: underline;
 }
 #itinerary blockquote {
@@ -3150,28 +3144,12 @@ body.ready.reading.unlocked[data-mode='explore'] #ocean {
 #itinerary .atlas-bar button {
   padding-inline: 0.38rem;
 }
-@media (max-width: 355px) {
-  #plan-jumps button {
-    font-size: 0.8rem;
-  }
-}
 body.interactive[data-mode='dossier'] {
   display: flex;
   overflow: hidden;
   height: 100vh;
   height: 100dvh;
 }
-#plan-jumps {
-  padding-inline: 0.5rem;
-  margin-inline: -0.5rem;
-  border-radius: 0 0 1.25rem 1.25rem;
-}
-@media (max-height: 450px) {
-  #plan-jumps {
-    position: static;
-  }
-}
-
 @media (max-width: 370px) {
   body[data-mode='dossier'] .brand img {
     display: none;
@@ -4002,9 +3980,6 @@ body[data-mode='plan'] aside {
   overflow: hidden;
   clip-path: inset(50%);
 }
-#itinerary button, #itinerary a {
-  scroll-margin-block-start: 5rem;
-}
 .swim-card ol {
   list-style: none;
   margin: 0;
@@ -4067,7 +4042,6 @@ body[data-mode='plan'] aside {
 #viewer #tape .saved-leg { stroke: #62ffed; stroke-dasharray: 5 4; }
 
 
-#plan-jumps #codes:not(:hover) { color: var(--sea); background: transparent; }
 #viewer #tape .saved-leg { stroke-width: 3; }
 
 /* JB-158–161. Entry choices, one guide and distinct map tools. */
