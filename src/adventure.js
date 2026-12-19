@@ -406,12 +406,14 @@ function createAdventure($, reduced, onLeave) {
     $('rails').hidden = $('lines').hidden = free;
     $('audio-toggle').hidden = free || !sound;
     dialog.classList.toggle('roaming', free);
+    // A modal makes everything outside it inert. Borrow the live header until exit.
+    if (free) $('swim-nav').prepend($('site-header'));
     dialog.showModal();
     driver = world?.cinematic?.($, free, reduced, plain, water, anchor);
     dialog.classList.toggle('reading', !driver);
     if (free) {
       if (!driver) return exit();
-      $('leave-swim').focus();
+      $('open-world').focus({preventScroll:true});
     } else {
       const entry = bookmark?.index || 0;
       index = entry;
@@ -424,12 +426,16 @@ function createAdventure($, reduced, onLeave) {
     sound?.stop();
     const shot = driver?.end();
     driver = null;
+    if (free) {
+      $('settings').open = false;
+      $('status').before($('site-header'));
+    }
     dialog.close();
     onLeave(free ? saved : done ? null : { index, shot }, done, free);
   }
   $('prev-beat').onclick = () => advance(index - 1);
   $('advance').onclick = () => advance(index + 1);
-  $('exit-beat').onclick = $('leave-swim').onclick = () => exit();
+  $('exit-beat').onclick = () => exit();
   dialog.oncancel = (e) => {
     e.preventDefault();
     exit();

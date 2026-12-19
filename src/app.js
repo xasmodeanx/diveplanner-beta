@@ -37,6 +37,7 @@
   });
   settings.onkeydown = (e) => {
     if (e.key === 'Escape') {
+      e.preventDefault();
       closeSettings();
       settings.querySelector('summary').focus();
     }
@@ -80,7 +81,8 @@
   });
   document.addEventListener('input', (e) => {
     if (e.target.closest('#plan,#brief,#composer')) changed();
-    if (e.target.closest('#plan') && !e.target.closest('.prep-card')) {
+    if (e.target.closest('#plan')) show('editor-error', false);
+    if (e.target.closest('.limits-card,#gas-panel')) {
       $('include').checked = false;
       if (e.target.id !== 'units') origin('Edited plan');
     }
@@ -98,7 +100,9 @@
     else document.querySelector('nav [data-tab=dossier]').focus();
   });
   // The header always opens this tab’s Plan. Only the explicit switch enables editing.
-  function mode(tab) {
+  function mode(tab, proof = false) {
+    buddyScan?.cancel();
+    show('proof', proof);
     if (!preferences.pro && (tab === 'plan' || tab === 'brief')) tab = 'dossier';
     const editing = tab === 'plan' || tab === 'brief';
     show('pro-actions', editing);
@@ -110,7 +114,8 @@
     drawer(false);
     options(false);
     document.body.dataset.mode = tab;
-    if (tab === 'dossier') guide.display(session.active?.edition, session.active?.source);
+    if (tab === 'dossier') guide.display(session.active?.edition, proof ? 'Received' : session.active?.source, proof);
+    if (tab === 'plan') proposalText();
     for (const id of ['explore', 'plan', 'brief', 'dossier']) show(id, tab === id);
     all('header nav button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === (editing ? 'dossier' : tab)));
     if (tab === 'plan') measuredLimit();
@@ -171,7 +176,6 @@
     $('qr-preview').replaceChildren();
     $('copyLink').onclick = null;
     $('copy-state').textContent = '';
-    show('composer', false);
     show('edition-view', false);
     resetManual();
     if (!box.open) box.showModal();
@@ -327,13 +331,6 @@
   const planner = typeof ProPlanner === 'undefined' ? null : ProPlanner.mount($, el, runTeam);
   show('limit-plot', !!planner);
   show('tank-notes', !!planner);
-  for (const button of all('#work-jumps button'))
-    button.onclick = () => {
-      const target = $(button.dataset.part);
-      target.tabIndex = -1;
-      target.scrollIntoView({ block: 'start' });
-      target.focus({ preventScroll: true });
-    };
   function origin(label) {
     $('draft-origin').textContent = label;
   }
@@ -444,24 +441,13 @@
     show('issue', !!message);
     return message;
   }
-  let paintPlaces;
-  function previewPlaces() {
-    paintPlaces = null;
-    const host = $('plan-places');
-    host.replaceChildren();
-    if ($('preview-places').open)
-      paintPlaces = globalThis.CoveAtlas?.tour(host, $('goal').value, pool.valueAsNumber);
-  }
-  $('preview-places').ontoggle = previewPlaces;
-  show('preview-places', !!globalThis.CoveAtlas);
   function goalLink() {
-    previewPlaces();
-    show('findGoal', $('goal').selectedIndex > 0);
+    show('shore-note', $('goal').value === 'Shore orientation');
+    proposalText();
   }
   $('goal').addEventListener('change', detach);
   $('goal').addEventListener('change', goalLink);
   $('goal').addEventListener('change', validate);
-  click('findGoal', () => explore([0, 4, 5, 3, 1][$('goal').selectedIndex]));
   // JB-116/117. Snapshot only. Transfer is a separate, confirmed Pro edit.
   let bedPick = null;
   $('stage').addEventListener('invalidate-pick', () => {
@@ -914,10 +900,15 @@
     const shore = $('goal').value === 'Shore orientation';
     $('proposal-label').textContent = shore
       ? 'Include the shore walk'
-      : 'Include my objective and proposed values';
+      : 'Include the route and proposed dive';
     const included = $('include').checked;
     show('include-swim', !!attached);
-    show('outgoing-proposal', included);
+    show('outgoing', included);
+    const parts = ['Meeting details'];
+    if ($('personalize').checked) parts.push('welcome');
+    if (included) parts.push(shore ? 'shore walk' : 'route and limits');
+    if ($('add-leader').checked) parts.push('buddy QR');
+    $('sharing-summary').textContent = parts.join(' · ') + (included ? '' : ' · No dive proposal');
     $('outgoing-proposal').textContent =
       included && shore
         ? 'Shore orientation · Dive limits stay in your plan.'
@@ -927,17 +918,18 @@
           : '';
   }
   $('include').onchange = proposalText;
+  $('plan').addEventListener('input', () => queueMicrotask(proposalText));
   // Outgoing and incoming copies never share the draft object.
 
-  function compose() {
-    modal('Invite your group');
-    show('composer', true);
-    proposalText();
-    copyNotice();
-    show('leader-fields', $('add-leader').checked);
-    show('personal', $('personalize').checked);
+  function editPlan() {
+    if ($('modal').open) $('modal').close();
+    mode('plan');
+    $('plan').querySelector('h1').focus({preventScroll:true});
   }
-  click('share', compose);
+  click('edit-proof', editPlan);
+  click('send-proof', () => {
+    if (preferences.pro && !$('proof').hidden && session.active?.source === 'Your preview') viewEdition(true);
+  });
   let earlierNotice = '';
   let priorWelcome = '';
   const contextKey = () => JSON.stringify([$('date').value, $('time').value, $('meet').value.trim()]);
@@ -951,6 +943,7 @@
   $('add-leader').checked = false;
   $('add-leader').onchange = () => show('leader-fields', $('add-leader').checked);
   function clearLeader() {
+    buddyScan?.reset();
     $('add-leader').checked = false;
     show('leader-fields', false);
     for (const input of all('#leader-fields input')) input.value = '';
@@ -981,7 +974,7 @@
       session.clear();
       activeBanner();
     }
-    compose();
+    editPlan();
   });
   function resetManual() {
     show('manual', false);
@@ -993,7 +986,7 @@
     const visible = pending ? 'Copy in progress. Wait before copying another link.' : message;
     for (const [id, pro] of [
       ['copy-state', !!$('copyLink').onclick],
-      ['compose-state', !$('composer').hidden],
+      ['compose-state', true],
     ]) {
       $(id).textContent = pro ? visible : '';
       show(id, pro && !!visible);
@@ -1032,16 +1025,22 @@
         for (let x = 0; x < size; x++) if (code.isDark(y, x)) c.fillRect(6 * (x + 4), 6 * (y + 4), 6, 6);
       parent.append(canvas);
       if (miniature) parent.hidden = false;
+      return canvas;
     } catch {
       if (!miniature) el('p', 'QR image unavailable. Reopen the guide to try again.', parent);
     }
   }
+  const buddyScan = globalThis.BuddyPhoto?.mount($, person =>
+    codeCard(document.createElement('div'), '', Outing.buddyPayload(person)), changed);
+  if (!buddyScan) show('scan-label', false);
   // JB-190. The welcome never reads the guest's outing or buddy details.
   function siteCode(parent, miniature = false) {
     codeCard(parent, Juniper.name + ' · Site ID ' + Juniper.siteCode, 'site;' + Juniper.siteCode, miniature);
   }
-  siteCode($('site-qr'), true);
-  click('site-qr', () => siteCode(modal('Dive site QR code')));
+  for (const id of ['site-qr', 'header-qr']) {
+    siteCode($(id), true);
+    click(id, () => siteCode(modal('Dive site QR code')));
+  }
   click('emergency-info', () => {
     const host = modal('Emergency Information');
     const contacts = el('div', '', host, 'emergency-calls');
@@ -1053,10 +1052,10 @@
   });
   function showLeader(dest, e) {
     if (!e?.leader) return;
-    const { first, last, email, id } = e.leader;
+    const { first, last, email, id, pro } = e.leader;
     const details = el('details', '', dest);
     el('summary', 'MySSI logbook · ' + Outing.buddyName(e) + ' · Show ID, email and QR', details);
-    el('p', 'Member ID · ' + id + '\n' + email, details, 'paper');
+    el('p', 'Diver ID · ' + id + (pro ? ' · SSI Pro ' + pro : '') + '\n' + email, details, 'paper');
     codeCard(details, first + ' ' + last + ' · Diver ID ' + id, Outing.buddyPayload(e.leader));
   }
   function showCodes() {
@@ -1081,10 +1080,10 @@
       buddy.setAttribute('aria-pressed', person);
       if (!person) return siteCode(panel);
       // JB-137. Only the built-in buddy carries the author's professional number.
-      const pro = owner ? '' : Juniper.authorProId;
+      const pro = owner ? edition.leader.pro : Juniper.authorProId;
       const label = Outing.buddyName(edition) + ' · Diver ID ' + edition.leader.id;
-      const payload = Outing.buddyPayload(edition.leader);
-      codeCard(panel, pro ? label + ' · SSI Pro ' + pro : label, pro ? payload + ';leaderNr:' + pro : payload);
+      const payload = Outing.buddyPayload({ ...edition.leader, pro });
+      codeCard(panel, pro ? label + ' · SSI Pro ' + pro : label, payload);
     }
     site.onclick = () => select(false);
     buddy.onclick = () => select(true);
@@ -1100,17 +1099,17 @@
   function viewEdition(pro = false) {
     const owner = session.active;
     const e = owner.edition;
-    modal(pro ? 'Preview link' : editionTitle(owner));
+    modal(pro ? 'Share guest plan' : editionTitle(owner));
     show('edition-view', true);
     $('edition-text').textContent = Outing.describe(e);
     if (e.leader) {
-      if (pro) el('strong', 'The link includes this buddy’s ID and email.', $('qr-preview'));
+      if (pro) el('strong', 'The link includes the buddy’s name, diver ID, email and any SSI Pro ID.', $('qr-preview'));
       showLeader($('qr-preview'), e);
     }
     const online = location.protocol !== 'file:';
     const advice = pro
       ? online
-        ? ''
+        ? 'Anyone with the link can read and forward it. It may stay in browser history.'
         : 'Open the website to share a link.'
       : e.status === 'Canceled'
         ? ''
@@ -1145,17 +1144,7 @@
             ? 'Earlier link copied. Check before pasting.'
             : 'Earlier copy failed. Copy the link you want to send.';
         copyNotice();
-        // Keep this warning out of guest details and presentation cards.
-        if (
-          preferences.pro &&
-          result === 'copied' &&
-          session.active === owner &&
-          !document.querySelector('#cards[open], #cinema[open]')
-        ) {
-          if (!$('modal').open) report(earlierNotice);
-          else if ($('edition-view').hidden && $('composer').hidden)
-            $('modal-status').textContent = earlierNotice;
-        }
+        // Feedback stays with this organizer in the editor or a new sharing dialog.
         return;
       }
       if (result === 'busy') {
@@ -1174,8 +1163,27 @@
     };
     copyNotice();
   }
-  click('editInvite', compose);
-  click('preview', () => {
+  click('editInvite', editPlan);
+  click('share', () => {
+    if ($('plan').hidden) mode('plan');
+    preferences.tools(false);
+    proposalText();
+    const target = $('date').value ? $('review-panel') : $('date');
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'center'});
+  });
+  click('preview', previewGuest);
+  // JB-064. Proofread the link itself in the same renderer a recipient uses.
+  function previewGuest() {
+    if (!preferences.pro) return;
+    if ($('plan').hidden) mode('plan');
+    // JB-193. Never carry the previous buddy into a pending or rejected replacement.
+    if ($('add-leader').checked && buddyScan?.blocked) {
+      $('buddy-photo').focus({preventScroll:true});
+      $('scan-status').scrollIntoView({block:'center'});
+      return;
+    }
+    show('editor-error', false);
     const opt = $('personalize').checked;
     const include = $('include').checked;
     try {
@@ -1200,6 +1208,7 @@
               last: $('last-name').value.trim(),
               id: $('member').value.trim(),
               email: $('mail').value.trim(),
+              pro: $('professional').value.trim() || undefined,
             }
           : undefined,
         host: opt ? $('host').value.trim() : '',
@@ -1210,18 +1219,22 @@
         profile: shareLimits ? structuredClone(profile) : {},
         swim: shareLimits ? attached : undefined,
       });
-      Outing.decode(Outing.encode(outgoing));
+      const proof = Outing.decode(Outing.encode(outgoing));
       if (outgoing.message) {
         priorWelcome = '';
         welcomeContext = contextKey();
       }
-      session.activate(outgoing, 'Your preview');
+      session.activate(proof, 'Your preview');
       activeBanner();
-      viewEdition(true);
+      mode('dossier', true);
+      $('edit-proof').focus({preventScroll:true});
     } catch (error) {
-      $('modal-status').textContent = error.message;
+      $('editor-error').textContent = error.message;
+      show('editor-error', true);
+      $('editor-error').focus();
+      $('editor-error').scrollIntoView({block:'center'});
     }
-  });
+  }
   click('received', () => viewEdition());
   click('readGroup', () => viewEdition());
   click('copyGroup', () => useProposal(session.active?.edition));
@@ -1338,7 +1351,6 @@
   });
   click('adventure-tab', () => startAdventure());
   click('open-world', openOverview);
-  click('create-link', compose);
   // Scene-only preview. Rebuild both controls on an outing change so a
   // previous guest's selection cannot override the next outing's month.
   function showWaterLayer() {
@@ -1435,7 +1447,7 @@
     show('standard-brief', !owner);
     show('received', !!owner);
     show('group-tools', !!owner);
-    show('to-outing', !!owner);
+    show('group-panel', !!owner || !$('standard-plan').hidden);
     $('active-context').textContent =
       owner && owner.edition.status !== 'Canceled'
         ? [owner.edition.meet, owner.edition.goal].filter(Boolean).join(' · ')
@@ -1455,6 +1467,8 @@
     if (document.body.dataset.mode === 'brief') briefing();
   }
   function incoming(event) {
+    buddyScan?.cancel();
+    show('proof', false);
     $('definition').close();
     adventure.exit();
     direct = null;
@@ -1566,7 +1580,6 @@
     const elevation = pool.valueAsNumber;
     poolLabel(elevation);
     scene?.level(elevation);
-    previewPlaces();
   }
   function poolLabel(elevation) {
     const label = CoveSettings.length(elevation);
@@ -1709,7 +1722,6 @@
       drawPlan();
     }
     guide.refreshUnits();
-    previewPlaces();
     $('gas-tip').textContent = CoveSettings.metric()
       ? 'Each swim starts with a full tank. At 34.5 bar you’ll get an alert. If you’re still underwater at 13.8 bar, you’ll return to the map.'
       : 'Each swim starts with a full tank. At 500 psi you’ll get an alert. If you’re still underwater at 200 psi, you’ll return to the map.';
@@ -1849,10 +1861,17 @@
     welcome.close();
     startAdventure();
   });
-  click('swim-adventure', () => {
-    adventure.exit();
-    startAdventure();
-  });
+  // Leave the modal first, then run the ordinary mode, home or Pro action.
+  $('site-header').addEventListener('click', event => {
+    if ($('swim-nav').contains($('site-header')) && event.target.closest('nav button,#home,#pro')) {
+      adventure.exit();
+    }
+  }, true);
+  if (globalThis.ResizeObserver) {
+    new ResizeObserver(([entry]) => {
+      if (entry.contentRect.height) $('cinema').style.setProperty('--bar', entry.contentRect.height + 'px');
+    }).observe($('swim-nav'));
+  }
   // JB-173. Both shortcuts use the guest Plan tab and preserve the active outing.
   function visitPlan() {
     const plan = document.querySelector('header [data-tab="dossier"]');
@@ -1861,10 +1880,6 @@
   }
   click('visit', () => {
     welcome.close();
-    visitPlan();
-  });
-  click('swim-plan', () => {
-    adventure.exit();
     visitPlan();
   });
   $('cinema').addEventListener('model-return', () => {
@@ -2037,7 +2052,7 @@
   }
   // Do not make the tour, notes or invitation wait for optional reading.
   async function fieldGuide() {
-    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=Plan2');
+    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=Plan3');
     journal = createFieldGuide(
       $,
       (index, title) => {
@@ -2058,7 +2073,7 @@
   // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=Plan2');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=Plan3');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(
@@ -2069,7 +2084,6 @@
           document.dispatchEvent(new Event('cove-relief'));
           guide.refreshMap();
           show('levels', true);
-          paintPlaces?.();
         } catch {}
       }
       return true;

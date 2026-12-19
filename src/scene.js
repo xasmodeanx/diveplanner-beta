@@ -468,9 +468,53 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
   moon.scale.setScalar(465);
   moon.visible = false;
   scene.add(moon);
-  function moonlight(view, visible) {
-    moon.visible = visible;
-    if (visible) moon.position.copy(view.position).addScaledVector(moonDirection, 1300);
+  // JB-195. A skybox fixed to the eye keeps a distant horizon during camera changes.
+  // The water shader refracts the same daylight direction below the surface.
+  const daylight = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: { sunshine: { value: sun.position.clone().normalize() }, grain: lake.uniforms.grain },
+    vertexShader: `
+      varying vec3 sight;
+      void main() {
+        sight = position;
+        vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
+        gl_Position = clip.xyww;
+      }`,
+    fragmentShader: `
+      uniform sampler2D grain;
+      uniform vec3 sunshine;
+      varying vec3 sight;
+      void main() {
+        vec3 ray = normalize(sight);
+        float h = max(ray.y, 0.);
+        float elevation = pow(h, .58);
+        vec3 blue = mix(vec3(.77,.90,.99), vec3(.025,.31,.73), elevation);
+        blue += vec3(.0,.044,.085)*sin(3.14159*h);
+        // Faint high cirrus stretches east-west, fading into the horizon.
+        vec2 st = ray.xz / (h + .24) * vec2(.017,.043);
+        float mist = texture2D(grain,st).r*.60 + texture2D(grain,st*2.4).g*.27
+                   + texture2D(grain,st*5.).b*.13;
+        blue = mix(blue,vec3(1.),smoothstep(.70,.92,mist)*smoothstep(.02,.22,h)*.68);
+        float d = length(ray - sunshine);
+        float halo = .17*exp(-d*3.) + .42*exp(-d*13.) + .92*exp(-d*55.);
+        vec3 offset = ray - sunshine;
+        float azimuth = atan(dot(offset,normalize(cross(sunshine,vec3(0.,1.,0.)))),offset.y+.00001);
+        float rays = pow(abs(cos(6.*azimuth)), 24.) * exp(-d*22.);
+        blue = mix(blue,vec3(1.,.90,.63),.46*exp(-d*8.));
+        blue += vec3(1.,.82,.43)*(halo + rays*.66);
+        blue = mix(blue,vec3(1.,1.,.96),1.-smoothstep(.012,.016,d));
+        gl_FragColor = vec4(blue,1.);
+      }`,
+  }));
+  daylight.frustumCulled = false;
+  daylight.visible = false;
+  daylight.renderOrder = 900;
+  scene.add(daylight);
+  function skyLight(view, above, dark) {
+    daylight.visible = above && !dark;
+    moon.visible = above && dark;
+    if (moon.visible) moon.position.copy(view.position).addScaledVector(moonDirection, 1300);
   }
   const world = globalThis.DiveWorld?.mount({
     camera,
@@ -569,7 +613,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
       needle.style.transform = 'rotate(' + angle + 'rad)';
     }
     renderer.domElement.style.filter = '';
-    moonlight(camera, night && camera.position.y > pool - Site.level.origin);
+    skyLight(camera, camera.position.y >= pool - Site.level.origin, night);
     crew?.lights(camera, lake, pool - Site.level.origin);
     renderer.render(scene, camera);
     world?.paint();
@@ -647,6 +691,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
       }
       lens.lookAt(target);
       const wet = lens.position.y < pool - Site.level.origin;
+      skyLight(lens, !wet, false);
       scene.background.setHex(wet ? 0x358697 : 0x83cfd3);
       scene.fog.color.copy(scene.background);
       scene.fog.density = wet ? 0.009 : 0.0009;
@@ -748,7 +793,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
                 reduced: motion,
                 plain,
                 night,
-                moonlight,
+                skyLight,
                 pool: level,
                 anchor,
                 swimPair,

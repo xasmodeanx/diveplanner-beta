@@ -62,7 +62,7 @@ const DiveGuide = (() => {
       });
     }
     // JB-060. Keep every section readable in order. Hashes belong to the outing.
-    function display(received, source) {
+    function display(received, source, proof = false) {
       const e = received || site.standard;
       const canceled = e.status === 'Canceled';
       root.replaceChildren();
@@ -77,7 +77,7 @@ const DiveGuide = (() => {
       const night = dark(site, e);
       const cover = el('div', '', root, 'plan-cover');
       Object.assign(el('img', '', cover), {
-        src: 'assets/lake.svg?v=Plan2' + (night ? '#moon' : ''),
+        src: 'assets/lake.svg?v=Plan3' + (night ? '#moon' : ''),
         alt: '',
       });
       const badge = el(
@@ -224,7 +224,10 @@ const DiveGuide = (() => {
           if (!grid.hidden) redraw();
           feedback.textContent = '';
         };
-        updateValues();
+        if (proof && !grid.hidden) {
+          units = e.system;
+          redraw();
+        } else updateValues();
         toggle.onclick = () => {
           if (conflict) return;
           setUnits(units === 'US' ? 'SI' : 'US');
@@ -249,7 +252,7 @@ const DiveGuide = (() => {
         'Before we get wet',
         'We’ll pair up, check our gear and practice signals. Speak up if anything feels off. Anyone can call the dive.',
       );
-      el('p', CoveSettings.metric()
+      el('p', (proof ? e.system === 'SI' : CoveSettings.metric())
         ? site.safety.replace('100 feet', '30.48 metres') : site.safety, team).id = 'flag-distance';
       link(team, site.rulesLabel, site.rules);
       const after = chapter(

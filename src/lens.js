@@ -17,7 +17,7 @@ globalThis.createCoveLens = function ({
   reduced,
   plain,
   night = false,
-  moonlight,
+  skyLight,
   pool,
   anchor,
   swimPair,
@@ -357,12 +357,15 @@ globalThis.createCoveLens = function ({
     }
     on(window, 'blur', reset);
     on(document, 'visibilitychange', reset);
+    on($('modal'), 'beforetoggle', reset);
+    on($('modal'), 'close', reset);
+    on($('settings'), 'toggle', reset);
     on($('definition'), 'close', reset);
     on($('definition'), 'beforetoggle', reset);
     on($('swim-hud'), 'click', reset);
     const keyName = (e) => e.key.length === 1 ? e.key.toLowerCase() : e.key;
     on($('cinema'), 'keydown', (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || $('settings').open) return;
       if (['w', 'a', 's', 'd', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'q', 'e'].includes(keyName(e))) {
         $('swim-tip').hidden = true;
         if (!e.repeat) keys.add(keyName(e));
@@ -539,7 +542,7 @@ globalThis.createCoveLens = function ({
     }
   }
   function render(now) {
-    if (document.hidden || (free && ($('swim-map').open || $('definition').open))) {
+    if (document.hidden || (free && ($('swim-map').open || $('definition').open || $('settings').open || $('modal').open))) {
       previous = 0;
       return;
     }
@@ -593,7 +596,7 @@ globalThis.createCoveLens = function ({
     if (free && lakeWater && visibilityFeet !== null)
       sample.haze = sample.swimHaze = contrast / visibilityFeet;
     const fog = wet ? (lakeWater ? sample.color : 0x358697) : 0x88cddc;
-    moonlight?.(lens, night && !wet);
+    skyLight?.(lens, !wet, night);
     scene.background.setHex(night ? (wet ? 0x071e29 : 0x091632) : fog);
     lake.light(lakeWater || !wet ? 1 : 0, wet ? lit : night, wet, false, !free, night);
     const wide = !free && ['joke', 'axle', 'circle', 'trailer'].includes(key);

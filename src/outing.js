@@ -212,7 +212,7 @@ const Outing = (() => {
     return result;
   }
   function validateLeader(person) {
-    const { first, last, id, email } = person || {};
+    const { first, last, id, email, pro } = person || {};
     if (
       ![first, last, id, email].every((s) => plain(s, 80) && s === s.trim() && s && !/[;:]/.test(s)) ||
       first.length > 32 ||
@@ -223,10 +223,23 @@ const Outing = (() => {
       throw Error(
         'Check the leader’s first and last name, member ID and email. Leave out colons and semicolons.',
       );
-    return Object.freeze({ first, last, id, email });
+    if (pro !== undefined && (typeof pro !== 'string' || !/^[0-9]{1,24}$/.test(pro)))
+      throw Error('Enter the numeric SSI Pro ID or leave it blank.');
+    return Object.freeze({ first, last, id, email, ...(pro === undefined ? {} : { pro }) });
   }
-  function buddyPayload({ id, first, last, email }) {
-    return 'buddy;' + id + ';firstName:' + first + ';lastName:' + last + ';email:' + email;
+  function buddyPayload({ id, first, last, email, pro }) {
+    return 'buddy;' + id + ';firstName:' + first + ';lastName:' + last + ';email:' + email +
+      (pro ? ';leaderNr:' + pro : '');
+  }
+  // JB-194. Accept the two observed MySSI forms only. Never infer IDs from an image caption.
+  function readBuddy(text) {
+    const match = typeof text === 'string' && text.length <= 360 &&
+      /^buddy;([^;]+);firstName:([^;]+);lastName:([^;]+);email:([^;]+)(?:;leaderNr:([0-9]+))?$/.exec(text);
+    if (!match) throw Error('Choose a MySSI buddy QR code.');
+    const [, id, first, last, email, pro] = match;
+    const person = validateLeader({id, first, last, email, pro});
+    if (buddyPayload(person) !== text) throw Error('Check the MySSI code.');
+    return person;
   }
   // JB-054. A fixed tuple compresses field names and omits empty sections.
   // The prefix identifies the format independently of the site release.
@@ -252,7 +265,7 @@ const Outing = (() => {
   function encode(input) {
     const { date, host, message, meet, goal, system, profile, leader, time, swim } = edition(input);
     const data = [date, meet, host, message, goal, system, profile];
-    if (leader) data.push([leader.first, leader.last, leader.id, leader.email]);
+    if (leader) data.push([leader.first, leader.last, leader.id, leader.email, ...(leader.pro ? [leader.pro] : [])]);
     // JB-B6-2. Preserve the exact untimed v1 bytes. Timed links reserve the buddy slot.
     if (time) {
       if (!leader) data.push(null);
@@ -277,8 +290,8 @@ const Outing = (() => {
     if (swim !== undefined) e.swim = swim;
     if (time !== undefined && time !== null) e.time = time;
     if (buddy) {
-      const [first, last, id, email] = buddy;
-      e.leader = { first, last, id, email };
+      const [first, last, id, email, pro] = buddy;
+      e.leader = { first, last, id, email, pro };
     }
     if (encode(e) !== hash) throw Error('Invalid invitation');
     return edition(e);
@@ -313,6 +326,7 @@ const Outing = (() => {
     fields,
     timeline,
     buddyPayload,
+    readBuddy,
     buddyName,
     goals,
     unit,

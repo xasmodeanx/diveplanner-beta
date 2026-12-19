@@ -480,14 +480,15 @@ void main() {
   vec2 uv = skyRay.xz / (.54+height);
   float cloud = texture2D(grain,uv*.018).r*.60 + texture2D(grain,uv*.051).g*.40;
   float ridge = .06+.11*texture2D(grain,skyRay.xz*.033).g;
-  vec3 sky = mix(vec3(.89,.97,.93),vec3(.22,.67,.88),height);
-  sky = mix(sky,vec3(.96,1.,.96),smoothstep(.43,.68,cloud)*.92);
+  vec3 sky = mix(vec3(.89,.97,.93),vec3(.10,.49,.90),height);
+  sky = mix(sky,vec3(.96,1.,.96),smoothstep(.72,.91,cloud)*.65);
   vec3 moonlit = mix(vec3(.025,.06,.13),vec3(.13,.28,.43),smoothstep(.39,.68,cloud));
   sky = mix(sky,moonlit,dark);
   sky = mix(mirror*.7,sky,smoothstep(ridge-.025,ridge+.025,height));
   vec3 light = normalize(mix(vec3(-30.,60.,26.),moon,dark));
   float alignment = clamp(dot(skyRay,light),0.,1.);
   float glow = .23*pow(alignment,8.)+1.0*pow(alignment,60.)+2.2*pow(alignment,620.);
+  glow += (1.-dark)*1.4*smoothstep(.99945,.9999,alignment);
   float folds = max(0.,s.x*.62-s.y*.78);
   glow += (pow(alignment,5.)+.14*dark)*smoothstep(.12,.27,folds)*.65;
   sky += mix(vec3(1.,.96,.73),vec3(.52,.77,1.),dark)*glow;

@@ -1211,7 +1211,7 @@ body:not(.interactive) aside {
   height: 86px;
   flex: none;
   margin-left: -0.55rem;
-  background: url('assets/bubbles.webp?v=Plan2') no-repeat calc(200% / 3) 0 / 400% 100%;
+  background: url('assets/bubbles.webp?v=Plan3') no-repeat calc(200% / 3) 0 / 400% 100%;
   image-rendering: pixelated;
 }
 .guide-tools {
@@ -1847,7 +1847,7 @@ body.unlocked .hero > .plain-guide {
   border: 1px solid #8ecbc759;
   box-shadow: 0 4px 18px #06192438;
 }
-#cinema button {
+#cinema button:not(:where(header *)) {
   font-size: clamp(0.86rem, 3.5vw, 1rem);
   min-height: 46px;
   padding: 0.47rem 0.72rem;
@@ -1856,7 +1856,7 @@ body.unlocked .hero > .plain-guide {
 #cinema button:disabled {
   opacity: 0.58;
 }
-#cinema .primary {
+#cinema .primary:not(:where(header *)) {
   background: #58e6dc;
   color: #042133;
 }
@@ -2007,7 +2007,7 @@ body.unlocked .hero > .plain-guide {
   }
 }
 @media (max-width: 375px) {
-  #cinema button {
+  #cinema button:not(:where(header *)) {
     padding: 0.42rem 0.52rem;
   }
   #lines {
@@ -3199,11 +3199,9 @@ body.interactive[data-mode='dossier'] {
 }
 
 /* JB-061–064 · Guide's private work surface */
-@media (min-width: 801px) {
-  body[data-mode='plan'] main {
-    grid-template-columns: clamp(395px, 39vw, 530px) minmax(0, 1fr);
-  }
-}
+body:is([data-mode='plan'],[data-mode='brief']) main { display: block; overflow: auto; }
+body:is([data-mode='plan'],[data-mode='brief']) #viewer { display: none; }
+body:is([data-mode='plan'],[data-mode='brief']) aside { max-width: 44rem; overflow: visible; margin: auto; }
 body[data-mode='plan'] aside {
   padding: clamp(0.8rem, 2.4vw, 1.5rem);
   background: linear-gradient(165deg, var(--foam), var(--paper) 65%);
@@ -3346,10 +3344,6 @@ body[data-mode='plan'] aside {
   background: none;
   border: none;
 }
-#plan #findGoal {
-  min-height: 44px;
-  padding: 0;
-}
 #limit-plot {
   margin: 0.8rem 0 0.55rem;
   border-radius: 1rem;
@@ -3449,25 +3443,6 @@ body[data-mode='plan'] aside {
   }
 }
 
-#work-jumps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin: 0 0 0.65rem;
-}
-#work-jumps button {
-  flex: 1 1 auto;
-  min-height: 44px;
-  padding: 0.35rem 0.5rem;
-  font-size: 0.94rem;
-  color: var(--sea);
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 0.9rem;
-}
-#work-jumps button:hover {
-  border-color: var(--sea);
-}
 .work-card {
   scroll-margin-top: 1rem;
 }
@@ -4125,21 +4100,11 @@ button.term, #cinema button.term {
 #swim-nav {
   position: absolute;
   inset: 0 0 auto;
-  padding: max(.25rem,env(safe-area-inset-top)) .4rem .25rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .5rem;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 2px 10px #021f3280;
+  z-index: 5;
 }
-#cinema #swim-nav button { padding: 0 clamp(.4rem, 2vw, 1.25rem); min-height: 44px; }
-#swim-nav nav { display: flex; flex: 1; gap: .25rem; max-width: 28rem; }
-#cinema #swim-nav nav button { flex: 1 0 auto; padding-inline: .42rem; }
-@media (hover: none) {
-  #cinema #swim-nav nav button:hover:not(:active) { color: var(--ink); background: transparent; }
-}
+#swim-nav header { position: relative; }
 /* JB-174. View options sit inside the scene, just below its navigation. */
 #cinema #swim-nav #pocket {
   position: absolute;
@@ -4187,7 +4152,7 @@ header .tools { gap: .15rem; }
   #welcome .pad { padding-block: .65rem; }
   #welcome #destinations button { min-height: 44px; }
 }
-#cinema.roaming #instruments { top: calc(60px + env(safe-area-inset-top)); }
+#cinema.roaming #instruments { top: calc(var(--bar, 100px) + .55rem); }
 .roaming #deck { pointer-events: none; }
 .roaming #vista { user-select: none; -webkit-touch-callout: none; }
 #swim-hud { display: grid; justify-items: center; gap: .4rem; }
@@ -4231,7 +4196,6 @@ header .tools { gap: .15rem; }
 }
 @media (max-width: 370px) {
   #viewer .dock { gap: .3rem; }
-  #cinema #swim-nav nav button { font-size: .85rem; padding-inline: .24rem; }
   #viewer .dock button { padding-inline: .44rem; font-size: .84rem; }
   #computer { padding-inline: .5rem; }
 }
@@ -4243,3 +4207,53 @@ header .tools { gap: .15rem; }
 #swim-map .atlas .row { display: flex; gap: .5rem; }
 #swim-map .atlas .row button { flex: 1; padding-inline: .3rem; }
 #swim-map .atlas .row button[aria-pressed='true']::before { content: '✓'; }
+
+/* JB-184. One two-line lockup on the map, in Plan and inside Free swim. */
+.masthead { display: flex; gap: .5rem; align-items: center; min-width: 0; }
+#site-header .brand small {
+  display: block;
+  letter-spacing: .07em;
+  margin: .12rem 0 0;
+  font-size: .65rem;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+#site-header .brand > span { line-height: 1.05; }
+#header-qr { padding: 0; flex: none; min-width: 44px; min-height: 44px; }
+#header-qr canvas { width: 40px; margin: 0; border-radius: .32rem; }
+@media (max-width: 420px) {
+  .masthead { gap: .18rem; }
+  #site-header .brand > span { font-size: 1rem; }
+  #site-header .brand small { font-size: .58rem; }
+  #site-header:has(#received:not([hidden])) .brand > span { font-size: clamp(.72rem, 3.6vw, .95rem); }
+  #site-header:has(#received:not([hidden])) .brand small { font-size: .52rem; letter-spacing: .02em; }
+  #site-header #received { font-size: .68rem; line-height: 1.1; max-width: 5.3rem; }
+}
+@media (max-width: 360px) {
+  #site-header { padding-inline: .4rem; column-gap: .1rem; }
+  #site-header .brand { gap: .2rem; }
+  #site-header .tools { gap: 0; }
+  #site-header #received { max-width: 3.6rem; }
+}
+#proof {
+  display: flex; align-items: center; justify-content: space-between; gap: .25rem;
+  position: sticky; top: 0; z-index: 2; padding: .45rem 0; background: var(--paper);
+}
+#proof button { padding-inline: .7rem; }
+#proof strong { text-align: center; font-size: .86rem; color: var(--quiet); }
+#editor-error, #compose-state { margin: .6rem 0; padding: .85rem; border: 1px solid var(--sea); border-radius: 1rem; }
+#plan, #pro-actions { max-width: 40rem; margin-inline: auto; }
+#plan .work-title #units { max-width: 8rem; }
+#plan .limits-card > small:nth-of-type(2) { display: block; margin-top: 1.25rem; }
+#plan .work-card .check { display: flex; align-items: center; gap: .6rem; min-height: 44px; }
+#plan .check input { flex: none; width: 1.15rem; }
+#plan #buddy-photo { padding: .65rem; font-size: .85rem; }
+#scan-status:empty { display: none; }
+#plan #outgoing-proposal { white-space: pre-line; }
+#plan .review-card .wide { margin-top: .6rem; }
+#plan #draft-origin { font-size: .89rem; color: var(--quiet); }
+@media (max-width: 440px) {
+  #proof button { font-size: .85rem; padding-inline: .48rem; }
+  #plan .work-title { flex-wrap: wrap; }
+  #plan #leader-fields .grid { grid-template-columns: 1fr; }
+}
