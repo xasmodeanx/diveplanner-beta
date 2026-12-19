@@ -206,6 +206,11 @@
   }
   // JB-161. Native buttons give the same contextual help by touch and keyboard.
   const definitions = {
+    altitude: 'The lake sits high above sea level. Air pressure at the surface is lower here than it is at the coast.',
+    visibility: 'Suspended silt and plankton can make it hard to see your buddy, even in daylight.',
+    freshwater: 'Lake Pueblo is fresh water. With the same gear, you’ll be less buoyant here than in salt water.',
+    wreck: 'A wreck dive takes you to a sunken vehicle or vessel. At Juniper Breaks, there’s a pickup and trailer.',
+    night: 'After dark, your dive light illuminates a small part of the cove at a time.',
     thermocline: 'A layer of water where the temperature drops quickly as you go deeper.',
     ndl: 'No-decompression limit. Time left at this depth on the dive computer before a direct ascent would require decompression stops.',
     inlet: 'The little V where the lake reaches into the shore.',
@@ -1007,15 +1012,16 @@
     });
   }
   // Render locally with a four-module quiet zone. Never send QR fields to a service.
-  function codeCard(parent, label, value) {
-    el('h3', label, parent);
+  function codeCard(parent, label, value, miniature = false) {
+    if (!miniature) el('h3', label, parent);
     try {
       const code = qrcode(0, 'M');
       qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
       code.addData(value, 'Byte');
       code.make();
       const size = code.getModuleCount();
-      const canvas = el('canvas', '', parent, 'scan');
+      const canvas = document.createElement('canvas');
+      canvas.className = 'scan';
       canvas.width = canvas.height = (size + 8) * 6;
       canvas.setAttribute('aria-label', label);
       const c = canvas.getContext('2d');
@@ -1024,20 +1030,37 @@
       c.fillStyle = '#000';
       for (let y = 0; y < size; y++)
         for (let x = 0; x < size; x++) if (code.isDark(y, x)) c.fillRect(6 * (x + 4), 6 * (y + 4), 6, 6);
+      parent.append(canvas);
+      if (miniature) parent.hidden = false;
     } catch {
-      el('p', 'QR image unavailable. Reopen the guide to try again.', parent);
+      if (!miniature) el('p', 'QR image unavailable. Reopen the guide to try again.', parent);
     }
   }
+  // JB-190. The welcome never reads the guest's outing or buddy details.
+  function siteCode(parent, miniature = false) {
+    codeCard(parent, Juniper.name + ' · Site ID ' + Juniper.siteCode, 'site;' + Juniper.siteCode, miniature);
+  }
+  siteCode($('site-qr'), true);
+  click('site-qr', () => siteCode(modal('Dive site QR code')));
+  click('emergency-info', () => {
+    const host = modal('Emergency Information');
+    const contacts = el('div', '', host, 'emergency-calls');
+    for (const [label, number] of [
+      ['Call 911', '911'],
+      ['DAN · +1 919-684-9111', '+19196849111'],
+      ['Park office · 719-561-9320', '+17195619320'],
+    ]) el('a', label, contacts, number === '911' ? 'primary' : 'outline').href = 'tel:' + number;
+  });
   function showLeader(dest, e) {
     if (!e?.leader) return;
     const { first, last, email, id } = e.leader;
     const details = el('details', '', dest);
     el('summary', 'MySSI logbook · ' + Outing.buddyName(e) + ' · Show ID, email and QR', details);
     el('p', 'Member ID · ' + id + '\n' + email, details, 'paper');
-    codeCard(details, 'Buddy · ' + first + ' ' + last, Outing.buddyPayload(e.leader));
+    codeCard(details, first + ' ' + last + ' · Diver ID ' + id, Outing.buddyPayload(e.leader));
   }
   function showCodes() {
-    const dest = modal('MySSI codes');
+    const dest = modal('MySSI QR codes');
 
     const owner = session.active;
     if (owner) el('div', activeHeading(owner), dest, 'paper');
@@ -1047,13 +1070,6 @@
     }
     const edition = owner?.edition ?? standard;
     if (!owner) el('small', 'Example dive', dest);
-    if (edition.leader)
-      el(
-        'p',
-        'The buddy code includes ' + Outing.buddyName(edition) + '’s member ID and email.',
-        dest,
-        'fine',
-      );
     const tabs = el('div', '', dest, 'code-tabs');
     const panel = el('div', '', dest);
     const site = el('button', 'Dive site', tabs);
@@ -1063,8 +1079,12 @@
       panel.replaceChildren();
       site.setAttribute('aria-pressed', !person);
       buddy.setAttribute('aria-pressed', person);
-      if (person) codeCard(panel, Outing.buddyName(edition), Outing.buddyPayload(edition.leader));
-      else codeCard(panel, Juniper.name, 'site;' + Juniper.siteCode);
+      if (!person) return siteCode(panel);
+      // JB-137. Only the built-in buddy carries the author's professional number.
+      const pro = owner ? '' : Juniper.authorProId;
+      const label = Outing.buddyName(edition) + ' · Diver ID ' + edition.leader.id;
+      const payload = Outing.buddyPayload(edition.leader);
+      codeCard(panel, pro ? label + ' · SSI Pro ' + pro : label, pro ? payload + ';leaderNr:' + pro : payload);
     }
     site.onclick = () => select(false);
     buddy.onclick = () => select(true);
@@ -2017,7 +2037,7 @@
   }
   // Do not make the tour, notes or invitation wait for optional reading.
   async function fieldGuide() {
-    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=Plan1');
+    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=Plan2');
     journal = createFieldGuide(
       $,
       (index, title) => {
@@ -2038,7 +2058,7 @@
   // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=Plan1');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=Plan2');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(

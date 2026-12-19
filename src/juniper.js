@@ -18,6 +18,7 @@ const Juniper = (() => {
     standard,
     name: 'Juniper Breaks',
     siteCode: '916052',
+    authorProId: '131593',
     crew: 'Guide · Jason Barnett / Sweep · Rick Whitcomb',
     meeting: 'Picnic Road pullout',
     timezone: 'America/Denver',

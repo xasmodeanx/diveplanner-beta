@@ -502,10 +502,28 @@ body:not(.interactive):has(#welcome[open]) main { visibility: hidden; }
 .pad {
   padding: 1.4rem 1.7rem;
 }
-#welcome h1 {
-  font-size: 2.6rem;
-  margin-top: 0.45rem;
+.welcome-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem;
+  margin-block: .35rem .5rem;
 }
+#welcome .welcome-heading h1 {
+  font-size: clamp(1.46rem, calc(8.9vw - .3rem), 2.6rem);
+  margin: 0;
+}
+#site-qr {
+  flex: none;
+  padding: 0;
+  border-radius: .4rem;
+  background: white;
+  overflow: hidden;
+}
+#site-qr .scan { margin: 0; width: 58px; }
+.packing { padding-inline-start: 1.2rem; }
+.packing li + li { margin-top: .6rem; }
+.packing strong { display: block; }
 #limits {
   background: var(--foam);
   border-radius: 0.75rem;
@@ -965,9 +983,6 @@ body:not(.interactive) aside {
   }
 }
 @media (max-width: 355px) {
-  .brand img {
-    display: none;
-  }
   .tools .primary {
     padding-inline: 0.55rem;
   }
@@ -1196,7 +1211,7 @@ body:not(.interactive) aside {
   height: 86px;
   flex: none;
   margin-left: -0.55rem;
-  background: url('assets/bubbles.webp?v=Plan1') no-repeat calc(200% / 3) 0 / 400% 100%;
+  background: url('assets/bubbles.webp?v=Plan2') no-repeat calc(200% / 3) 0 / 400% 100%;
   image-rendering: pixelated;
 }
 .guide-tools {
@@ -1584,7 +1599,8 @@ header {
 /* JB-184, JB-187. Settings expose two switches and a single mode action.
    The workspace tools are in Plan, never nested inside Settings. */
 .menu #pro { justify-content: center; margin: .35rem 0 .75rem; }
-.menu .setting {
+.menu .setting,
+#guest-units {
   display: grid;
   grid-template-columns: 1fr 2.65rem 1fr;
   align-items: center;
@@ -1593,6 +1609,21 @@ header {
   background: none;
   color: var(--quiet);
   font-size: .92rem;
+}
+#guest-units { width: 100%; min-height: 44px; margin: .25rem auto .6rem; }
+#guest-units span:first-child { text-align: right; }
+#guest-units span:last-child { text-align: left; }
+.dive-types { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; margin: .85rem 0; }
+.dive-types strong { margin-right: .25rem; }
+.dive-types button {
+  padding: .45rem .75rem;
+  min-height: 40px;
+  background: var(--foam);
+  color: var(--sea);
+  border-radius: 2rem;
+  font-size: .93rem;
+  text-decoration: underline dotted;
+  text-underline-offset: .2em;
 }
 .setting i {
   background: var(--foam);
@@ -2489,9 +2520,6 @@ body.unlocked #pins button [data-i] {
     max-width: 10rem;
     padding: 0.15rem;
   }
-  header:has(#received:not([hidden])) .brand img {
-    display: none;
-  }
   header:has(#received:not([hidden])) .brand span {
     font-size: 1rem;
   }
@@ -3111,20 +3139,19 @@ body.ready.reading.unlocked[data-mode='explore'] #ocean {
   text-decoration: underline;
   text-underline-offset: .17em;
 }
-#emergency > a.primary {
-  background: var(--sea);
-  color: var(--paper);
+#emergency-info { margin-top: .5rem; }
+#content .emergency-calls a {
+  display: flex;
+  align-items: center;
   justify-content: center;
+  min-height: 48px;
+  padding: .75rem .45rem;
+  border-radius: .9rem;
+  font-weight: 800;
+  text-decoration: none;
 }
-#emergency h3 { margin: 1.2rem 0 .4rem; }
-#emergency .fine { margin-top: 1rem; }
-.packing {
-  list-style: none;
-  margin: 1rem 0;
-  padding: 0;
-}
-.packing li { padding: .65rem 0; border-top: 1px solid var(--line); }
-.packing strong { display: block; color: var(--sea); }
+#content .emergency-calls .outline { background: var(--foam); color: var(--sea); }
+#content .emergency-calls .primary { background: var(--sea); color: var(--paper); font-size: 1.2rem; }
 #dossier .stop-card a:hover {
   text-decoration: underline;
 }
@@ -3150,10 +3177,10 @@ body.interactive[data-mode='dossier'] {
   height: 100vh;
   height: 100dvh;
 }
-@media (max-width: 370px) {
-  body[data-mode='dossier'] .brand img {
-    display: none;
-  }
+@media (max-width: 420px) {
+  .brand { gap: .35rem; }
+  .brand img { width: 28px; flex-shrink: 0; }
+  header:has(#received:not([hidden])) .brand img { width: 23px; }
 }
 @media (min-width: 561px) and (max-height: 540px) {
   body.ready.unlocked.reading[data-mode='explore'] aside {
@@ -4153,6 +4180,9 @@ header .tools { gap: .15rem; }
   header:has(#received:not([hidden])) { column-gap: .2rem; }
 }
 @media (max-width: 365px) {
+  #welcome .welcome-heading { margin-block: .1rem .2rem; }
+  #welcome #hello .teller { margin-block: .25rem; }
+  #welcome #destinations { padding-block: 0; }
   #welcome #destinations { gap: .3rem; margin-top: .4rem; }
   #welcome .pad { padding-block: .65rem; }
   #welcome #destinations button { min-height: 44px; }

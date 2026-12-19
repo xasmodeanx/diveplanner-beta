@@ -77,7 +77,7 @@ const DiveGuide = (() => {
       const night = dark(site, e);
       const cover = el('div', '', root, 'plan-cover');
       Object.assign(el('img', '', cover), {
-        src: 'assets/lake.svg?v=Plan1' + (night ? '#moon' : ''),
+        src: 'assets/lake.svg?v=Plan2' + (night ? '#moon' : ''),
         alt: '',
       });
       const badge = el(
@@ -109,7 +109,7 @@ const DiveGuide = (() => {
         return block;
       }
       function logButton(parent) {
-        const button = el('button', 'MySSI codes', parent, 'primary wide');
+        const button = el('button', 'MySSI QR codes', parent, 'primary wide');
         button.id = 'codes';
         button.onclick = showCodes;
       }
@@ -123,10 +123,9 @@ const DiveGuide = (() => {
         rental.append(' and pick them up before heading to the lake.');
         const list = el('ul', '', kit, 'packing');
         for (const [label, items] of [
-          ['Scuba kit', 'Mask, fins, boots, regulators, BCD, weights and a full tank.'],
+          ['Scuba kit', 'Mask, snorkel, fins, boots, regulators, BCD, weights, a full tank and a surface marker buoy (SMB).'],
           ['Light and cutting tool', 'Bring a dive torch and a line cutter for fishing line.'],
-          ['Exposure protection', 'Plan on a 7 mm wetsuit or a drysuit. In midsummer, a 5 mm wetsuit may work depending on the water temperature at your dive depth.'],
-          ['Winter and spring', 'Pack a hood and gloves.'],
+          ['Exposure protection', 'Plan on a 7 mm wetsuit or a drysuit. In midsummer, a 5 mm wetsuit may work depending on the water temperature at your dive depth. In winter and spring, pack a hood and gloves.'],
         ]) {
           const item = el('li', '', list);
           el('strong', label, item);
@@ -139,7 +138,6 @@ const DiveGuide = (() => {
       link(access, 'Keep Colorado Wild Pass', site.wildPass, true);
       access.append(' linked to its plate, show your registration with the CPW logo or your digital pass. If you don’t have a valid park pass, pick up a day pass at the entrance.');
       link(park, site.passLabel, site.park);
-      link(park, 'Lake parking · ' + site.meeting, pin);
       const meet = chapter(
         'Meet the group',
         received ? e.meet || 'Check with your guide for the meeting point.' : site.meeting,
@@ -153,6 +151,7 @@ const DiveGuide = (() => {
         if (e.host) el('strong', e.host, welcome);
         if (e.message) el('p', e.message, welcome);
       }
+      link(meet, 'Lake parking · ' + site.meeting, pin);
       const route = chapter(
         'At the water',
         e.goal === 'To discuss' ? 'Choosing a route' : e.goal,
@@ -166,18 +165,32 @@ const DiveGuide = (() => {
           'Proposed dive',
           'We’ll review conditions and agree on our limits together at the lake.',
         );
+        const tags = el('div', '', values, 'dive-types');
+        tags.setAttribute('role', 'group');
+        tags.setAttribute('aria-label', 'Dive types');
+        el('strong', 'Type', tags);
+        const types = [['altitude', 'Altitude'], ['visibility', 'Limited Vis'],
+          ['freshwater', 'Freshwater'], ['wreck', 'Wreck']];
+        if (night) types.push(['night', 'Night']);
+        for (const [term, text] of types) {
+          const tag = el('button', text, tags);
+          tag.dataset.term = term;
+          tag.setAttribute('aria-haspopup', 'dialog');
+        }
         let units = $('display-units').value;
         const conflict = Outing.issue(e.profile);
         if (conflict) el('p', conflict + ' Ask your guide for a corrected link.', values, 'notice');
         // JB-112. Let guests choose their units before reading any limits.
-        const toggle = el('button', '', values, 'outline');
+        const toggle = $('display-units').cloneNode(true);
         toggle.id = 'guest-units';
+        values.append(toggle);
         const feedback = el('span', '', values, 'unit-status');
         feedback.setAttribute('role', 'status');
         const grid = el('dl', '', values);
         grid.hidden = !!conflict || !Object.keys(e.profile).length;
         const timing = e.swim ? el('div', '', values, 'swim-card') : null;
         function redraw() {
+          const labels = Outing.guestValues(e.profile, units);
           grid.replaceChildren();
           if (timing) {
             timing.replaceChildren();
@@ -189,7 +202,9 @@ const DiveGuide = (() => {
             if (typeof Itinerary === 'undefined' || typeof Itinerary.schedule !== 'function') {
               for (const line of Outing.timeline(e.swim, units)) el('li', line, list, 'swim-time');
             } else
-              for (const { elapsed, stage, depth } of Itinerary.schedule(e.swim, units)) {
+              for (const { elapsed, stage, depth } of Itinerary.schedule(e.swim, units, undefined, {
+                maximum: labels.depth, format: Outing.guestNumber,
+              })) {
                 const row = el('li', '', list, 'swim-time');
                 el('strong', elapsed + ' · ', row);
                 el('span', stage, row);
@@ -197,20 +212,11 @@ const DiveGuide = (() => {
               }
           }
           for (const [key, [label]] of Object.entries(Outing.fields)) {
-            const qty = e.profile[key];
-            const unit = Outing.unit(key, units);
             el('dt', label, grid);
-            el(
-              'dd',
-              qty
-                ? qty[1] === unit
-                  ? qty.join(' ')
-                  : '≈ ' + Outing.display(qty, unit) + ' ' + unit
-                : 'To discuss',
-              grid,
-            );
+            el('dd', labels[key] ?? 'To discuss', grid);
           }
-          toggle.textContent = units === 'US' ? 'Show m / bar' : 'Show ft / psi';
+          toggle.value = units;
+          toggle.setAttribute('aria-checked', units === 'SI');
         }
         toggle.hidden = grid.hidden;
         updateValues = () => {
@@ -252,7 +258,6 @@ const DiveGuide = (() => {
         'Back at the cars, we’ll count everyone in and get warm. Open MySSI to log the site' +
           (received && e.leader ? ' and add ' + Outing.buddyName(e) + ' as a buddy.' : '.'),
       );
-      if (!received && e.leader) el('p', 'Example buddy · ' + Outing.buddyName(e), after, 'fine');
       logButton(after);
     }
     return { display, refreshMap, refreshUnits };

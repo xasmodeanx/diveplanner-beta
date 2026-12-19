@@ -52,7 +52,7 @@ const CoveSettings = (() => {
         });
       }
     }
-    el('strong', 'Created by Jason Barnett', host);
+    el('strong', 'Created by Jason Barnett · SSI Pro ' + Juniper.authorProId, host);
     paragraph('Juniper Breaks is a dive simulation for exploring Lake Pueblo and reviewing a dive plan. Use your training, dive computer and conditions at the lake to guide your actual dive.');
     el('h3', 'How we mapped the cove', host);
     paragraph('We built the land and lakebed from 101,745 distinct elevation points in the Bureau of Reclamation’s ',

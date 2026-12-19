@@ -33,6 +33,30 @@ const Outing = (() => {
     const places = target === 'bar' ? 8 : target === 'm' ? 7 : 6;
     return v.toFixed(places).replace(/\.?0+$/, '');
   }
+  // JB-112. Guest labels only. Retain whole units for larger numbers and
+  // restore precision if nearby pressure limits would become indistinguishable.
+  function guestNumber(value, digits = 2) {
+    if (!value) return '0';
+    const places = Math.max(0, digits - 1 - Math.floor(Math.log10(value)));
+    return places ? value.toFixed(places).replace(/\.?0+$/, '') : value.toFixed(0);
+  }
+  function guestValues(profile, system) {
+    const result = {};
+    const pressures = ['start', 'turn', 'reserve'].filter(key => profile[key]);
+    for (let digits = 2; digits <= 16; digits++) {
+      for (const [key, qty] of Object.entries(profile)) {
+        const target = unit(key, system);
+        const count = fields[key][1] === 'pressure' ? digits : 2;
+        result[key] = qty[1] === target ? qty[0] : guestNumber(magnitude(qty) / scale[target], count);
+      }
+      if (pressures.every((key, i) => !i || +result[key] < +result[pressures[i - 1]])) break;
+    }
+    for (const [key, qty] of Object.entries(profile)) {
+      const target = unit(key, system);
+      result[key] = (qty[1] === target ? '' : '≈ ') + result[key] + ' ' + target;
+    }
+    return result;
+  }
   function quantity(key, raw, system, source) {
     const target = unit(key, system);
     if (source && display(source, target) === raw) return source;
@@ -293,6 +317,8 @@ const Outing = (() => {
     goals,
     unit,
     display,
+    guestValues,
+    guestNumber,
     quantity,
     issue,
     comparePressures,

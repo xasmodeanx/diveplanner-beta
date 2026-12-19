@@ -90,12 +90,14 @@ const Itinerary = (() => {
     return { ...swim, at, stages, track, maxM };
   }
   // Public elapsed landmarks are derived from the same numeric input as the replay.
-  function schedule(values, system, route = cove) {
-    const { stages } = describe(values, route);
+  function schedule(values, system, route = cove, guest) {
+    const { stages, maxM } = describe(values, route);
     return stages.map(({ min, m, name }, i) => {
       const seconds = Math.round(min * 60);
       const at = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-      const depth = system === 'SI' ? m + ' m' : +(m / 0.3048).toFixed(6) + ' ft';
+      const raw = system === 'SI' ? m : +(m / 0.3048).toFixed(6);
+      const label = guest ? guest.format(raw) : String(raw);
+      const depth = guest && m === maxM ? guest.maximum : (+label === raw ? '' : '≈ ') + label + (system === 'SI' ? ' m' : ' ft');
       return {
         elapsed: at,
         stage: name,
