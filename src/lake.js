@@ -392,6 +392,13 @@ void main(){
   scene.add(motes);
   function update(time, eyeHeight) {
     uniforms.elapsed.value = time;
+    const depth = uniforms.water.value - eyeHeight;
+    underside.visible = depth > 0 && !uniforms.cutaway.value;
+    if (underside.visible) {
+      // Keep the plane beyond the swim lens near clip in the last inch.
+      underside.position.y = eyeHeight + Math.max(0.06, depth);
+      if (scene.background?.isColor) below.deep.value.copy(scene.background);
+    }
     motes.visible =
       uniforms.natural.value === 1 && uniforms.fade.value > 0 && eyeHeight < uniforms.water.value;
   }
@@ -403,6 +410,96 @@ void main(){
   sheet.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
   sheet.name = 'Reservoir surface';
   sheet.renderOrder = 2;
+
+  // JB-172. Look up through the water from below. One pass on the reverse
+  // face keeps the map, bed geometry and actual water level independent.
+  // The beam is independent of the sun, even with the light switched on.
+  const below = {
+    elapsed: uniforms.elapsed,
+    grain: uniforms.grain,
+    haze: uniforms.haze,
+    deep: { value: new T.Color(0x358697) },
+    dark: { value: 0 },
+    moon: { value: new T.Vector3(0, 0.42, 1) },
+  };
+  const underside = addMesh(sheet.geometry, new T.ShaderMaterial({
+    uniforms: below,
+    side: T.BackSide,
+    extensions: { derivatives: true },
+    vertexShader: vertexSource,
+    fragmentShader: `
+varying vec3 pos;
+uniform sampler2D grain;
+uniform vec3 deep,moon;
+uniform float elapsed,haze,dark;
+
+// Wind ripples in world feet. Filter the short waves as they recede.
+vec2 slope(vec2 p) {
+  vec2 wind = mat2(.8,.6,-.6,.8) * p;
+  float t = elapsed;
+  vec2 broad = texture2D(grain,(wind*vec2(.46,.92)+t*vec2(.14,-.45))/256.).gb-.5;
+  vec2 q = wind + .29*broad;
+  vec4 cycles = vec4(dot(q,vec2(.95,3.1)),dot(q,vec2(-2.3,5.2)),
+                     dot(q,vec2(3.4,9.5)),dot(q,vec2(-5.6,17.1)));
+  vec4 waves = cos(cycles-t*vec4(3.2,4.3,5.7,7.4)) *
+               (1.-smoothstep(vec4(.65),vec4(3.),fwidth(cycles)));
+  vec2 fine = texture2D(grain,(q*vec2(3.8,7.4)+t*vec2(.6,-1.4))/256.).rg-.5;
+  // Short, wind-driven crests bend over the slower swells. The grain
+  // texture supplies a mip-filtered slope field for the smallest ripples.
+  vec2 chop = q + .19*fine + waves.xz*.038;
+  vec2 ripple = texture2D(grain,(chop*vec2(9.,24.)+t*vec2(.81,-3.))/256.).gb-.5;
+  vec2 tilt = vec2(dot(waves,vec4(.031,-.035,.018,-.014)),
+                   dot(waves,vec4(.092,.074,.052,.038))) + .21*broad + .164*fine + .135*ripple;
+  return mat2(.8,-.6,.6,.8)*tilt;
+}
+void main() {
+  vec3 path = pos-cameraPosition;
+  float range = length(path);
+  vec3 ray = path/range;
+  vec2 s = slope(pos.xz);
+  vec3 normal = normalize(vec3(-s.x,1.,-s.y));
+  float cosine = clamp(dot(normal,ray),0.,1.);
+  // Snell's window. Beyond the critical angle we see reflected water.
+  float eta = 1.333;
+  float k = 1.-eta*eta*(1.-cosine*cosine);
+  float width = clamp(fwidth(k)*.65,.006,.18);
+  float transmitted = smoothstep(-width,width,k);
+  float airCos = sqrt(max(0.,k));
+  vec3 skyRay = eta*ray + (airCos-eta*cosine)*normal;
+  float r = (eta*cosine-airCos)/max(.001,eta*cosine+airCos);
+  float p = (cosine-eta*airCos)/max(.001,cosine+eta*airCos);
+  float reflection = .5*(r*r+p*p);
+  vec3 bounce = reflect(ray,normal);
+  float shallows = 1.-clamp(-bounce.y,0.,1.);
+  vec3 mirror = mix(deep*.30,deep*1.24,shallows);
+  mirror += vec3(.02,.11,.10)*smoothstep(.06,.32,length(s))*(1.-dark);
+
+  // A refracted sky with cloud banks, a low ridge and a fixed light source.
+  float height = clamp(skyRay.y,0.,1.);
+  vec2 uv = skyRay.xz / (.54+height);
+  float cloud = texture2D(grain,uv*.018).r*.60 + texture2D(grain,uv*.051).g*.40;
+  float ridge = .06+.11*texture2D(grain,skyRay.xz*.033).g;
+  vec3 sky = mix(vec3(.89,.97,.93),vec3(.22,.67,.88),height);
+  sky = mix(sky,vec3(.96,1.,.96),smoothstep(.43,.68,cloud)*.92);
+  vec3 moonlit = mix(vec3(.025,.06,.13),vec3(.13,.28,.43),smoothstep(.39,.68,cloud));
+  sky = mix(sky,moonlit,dark);
+  sky = mix(mirror*.7,sky,smoothstep(ridge-.025,ridge+.025,height));
+  vec3 light = normalize(mix(vec3(-30.,60.,26.),moon,dark));
+  float alignment = clamp(dot(skyRay,light),0.,1.);
+  float glow = .23*pow(alignment,8.)+1.0*pow(alignment,60.)+2.2*pow(alignment,620.);
+  float folds = max(0.,s.x*.62-s.y*.78);
+  glow += (pow(alignment,5.)+.14*dark)*smoothstep(.12,.27,folds)*.65;
+  sky += mix(vec3(1.,.96,.73),vec3(.52,.77,1.),dark)*glow;
+  vec3 surface = mix(mirror,sky,transmitted*(1.-reflection));
+  // Red light goes first. Haze and path length veil both the sky and reflections.
+  float fog = .016 + haze*.74;
+  vec3 through = exp(-range*(vec3(.05,.006,.002)+fog));
+  gl_FragColor = vec4(mix(deep,surface,through),1.);
+}`,
+  }));
+  underside.name = 'Water from below';
+  underside.position.copy(sheet.position);
+  underside.visible = false;
   const curtains = addMesh(sides(true), terrainMat(3));
   curtains.renderOrder = 1;
   curtains.frustumCulled = false;
@@ -535,7 +632,8 @@ void main(){
     uniforms.beam.value.subVectors(target, source).normalize();
     uniforms.aperture.value = radius;
   }
-  function light(mode, night, first, close, vista = false) {
+  function light(mode, night, first, close, vista = false, dark = night) {
+    below.dark.value = Number(dark);
     clearGuides();
     shaft.visible = buddy.visible = false;
     uniforms.buddyOn.value = 0;
@@ -554,6 +652,7 @@ void main(){
   pool(level);
   return {
     uniforms,
+    moonDirection: below.moon.value,
     lamp,
     pool,
     light,

@@ -1514,9 +1514,7 @@
     location.reload();
   });
   click('adventure-tab', () => startAdventure());
-  click('open-world', () => {
-    openGuide();
-  });
+  click('open-world', openOverview);
   click('create-link', compose);
   // Scene-only preview. Rebuild both controls on an outing change so a
   // previous guest's selection cannot override the next outing's month.
@@ -1836,10 +1834,13 @@
   function guideFocus(node) {
     if (document.body.classList.contains('reading')) node.focus({ preventScroll: true });
   }
-  function openGuide() {
-    explore(-1);
-    drawer(true);
-    guideFocus($('guide-heading'));
+  // JB-159, JB-171. Fresh entry and exits share the same map framing.
+  // A bookmark belongs to Resume only. Explicit landmark links keep their view.
+  function openOverview() {
+    options(false);
+    explore(-1, true);
+    const button = scene ? $('book') : $('guide-heading');
+    if (!button.hidden) button.focus({ preventScroll: true });
   }
   function drawer(open) {
     document.body.classList.toggle('reading', open);
@@ -1883,21 +1884,11 @@
   const canTour = typeof createAdventure === 'function' && typeof CoveLink !== 'undefined';
   const adventure = !canTour
     ? { exit() {}, loss() {} }
-    : createAdventure($, reduced, (index, saved, done, shot, free) => {
+    : createAdventure($, reduced, (saved, done, free) => {
         bookmark = saved;
         if (!free) finished = done;
-        if (free) {
-          explore(-1);
-          scene?.overview(true);
-          $('book').focus({ preventScroll: true });
-          return;
-        }
-        daylight();
-        explore(index);
-        if (shot?.eye && !done) scene?.returnHere(shot);
+        openOverview();
         updateStoryteller();
-        const button = scene ? (index >= 0 ? $('fold') : $('book')) : $('guide-heading');
-        if (!button.hidden) button.focus({ preventScroll: true });
       });
   function startAdventure(free = false) {
     if (!canTour) return;
@@ -1925,26 +1916,26 @@
     if (night !== !!values[8]) $('night').click();
     scene.restoreView(values);
   }
-  function focusStop(index) {
+  function focusStop(index, instant = false) {
     scene?.resetMeasure?.();
     selected = index;
     flags.reading = !$('journal').hidden;
     if (document.body.dataset.mode !== 'explore') mode('explore');
     pins.forEach((p, i) => p.classList.toggle('active', i === index));
     if (index >= 0) scene?.focus(index);
-    else scene?.overview();
+    else scene?.overview(instant);
   }
   const restroom = Site.stops.findIndex((stop) => stop[3] === 'restroom');
   click('across-loop', () => {
     explore(selected === 0 ? restroom : 0);
     $('across-loop').focus({ preventScroll: true });
   });
-  function explore(index) {
+  function explore(index, instant = false) {
     freeMap();
     show('back', true);
     journal?.pause();
     show('journal', false);
-    focusStop(index);
+    focusStop(index, instant);
     drawer(index >= 0);
     guidePage(index >= 0 ? 'stop' : 'home');
     show('story', index >= 0);
@@ -2169,9 +2160,7 @@
           ? 'Start adventure →'
           : direct
             ? 'Open view →'
-            : scene
-              ? 'Explore the cove'
-              : 'Explore in text'
+            : 'Explore on my own'
       : percent < 45
         ? 'Loading the lake…'
         : percent < 75
@@ -2203,7 +2192,7 @@
   }
   // Do not make the tour, notes or invitation wait for optional reading.
   async function fieldGuide() {
-    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=Explore1');
+    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=Explore2');
     journal = createFieldGuide(
       $,
       (index) => {
@@ -2222,7 +2211,7 @@
   // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=Explore1');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=Explore2');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(
@@ -2320,7 +2309,7 @@
   welcome.addEventListener('close', () => {
     if (!welcome.open && direct) openView();
     else if (!welcome.open && !document.querySelector('dialog[open]') &&
-      document.body.dataset.mode === 'explore') openGuide();
+      document.body.dataset.mode === 'explore') openOverview();
   });
   window.addEventListener('hashchange', incoming);
   mode(earlyNote ? 'brief' : 'explore');

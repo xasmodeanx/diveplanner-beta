@@ -563,7 +563,7 @@ globalThis.createCoveLens = function ({
     const fog = wet ? (lakeWater ? sample.color : 0x358697) : 0x88cddc;
     moonlight?.(lens, night && !wet);
     scene.background.setHex(night ? (wet ? 0x071e29 : 0x091632) : fog);
-    lake.light(lakeWater || !wet ? 1 : 0, wet ? lit : night, wet, false, !free);
+    lake.light(lakeWater || !wet ? 1 : 0, wet ? lit : night, wet, false, !free, night);
     const wide = !free && ['joke', 'axle', 'circle', 'trailer'].includes(key);
     if (lakeWater && !wide) {
       lake.conditions(sample);

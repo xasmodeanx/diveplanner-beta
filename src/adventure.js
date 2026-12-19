@@ -442,8 +442,7 @@ function createAdventure($, reduced, onLeave) {
     const shot = driver?.end();
     driver = null;
     dialog.close();
-    const place = free ? (shot?.place ?? -1) : done ? -1 : CoveStory[index][1];
-    onLeave(place, free ? saved : done ? null : { index, shot }, done, shot, free);
+    onLeave(free ? saved : done ? null : { index, shot }, done, free);
   }
   $('prev-beat').onclick = () => advance(index - 1);
   $('advance').onclick = () => advance(index + 1);

@@ -1240,7 +1240,7 @@ body:not(.interactive) aside {
   height: 86px;
   flex: none;
   margin-left: -0.55rem;
-  background: url('assets/bubbles.webp?v=Explore1') no-repeat calc(200% / 3) 0 / 400% 100%;
+  background: url('assets/bubbles.webp?v=Explore2') no-repeat calc(200% / 3) 0 / 400% 100%;
   image-rendering: pixelated;
 }
 .guide-tools {
@@ -4186,6 +4186,15 @@ button.term, #cinema button.term {
   border-radius: .15em;
 }
 #cinema button.term { color: #84fff2; padding-block: .4rem; }
+/* The browser's tap overlay can linger over the borrowed WebGL canvas.
+   Show the press on the launching button and keep keyboard focus visible. */
+:is(#adventure-tab, #walk, #dive, #swim-adventure, #exit-beat, #leave-swim, #open-world) {
+  -webkit-tap-highlight-color: transparent;
+}
+:is(#adventure-tab, #walk, #dive, #swim-adventure, #exit-beat, #leave-swim, #open-world):active {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
 /* JB-162–170. Keep navigation inside the active dialog. Only the NDL
    label intercepts a gesture in the instrument panel. */
 #swim-nav {

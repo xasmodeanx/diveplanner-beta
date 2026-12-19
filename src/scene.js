@@ -432,6 +432,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
   // direction in world space as they look around or leave the story.
   const moonDirection = v(marks.inlet.x + 144, 0, marks.inlet.z + 7).normalize();
   moonDirection.y = 0.42;
+  lake.moonDirection.copy(moonDirection);
   const disk = document.createElement('canvas');
   disk.width = disk.height = 256;
   const sky = disk.getContext('2d');
@@ -715,20 +716,6 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
       controls.target.fromArray(values, 3);
       controls.update();
       redraw = true;
-    },
-    returnHere(shot) {
-      const eye = v(...shot.eye),
-        at = v(...shot.aim);
-      if (eye.distanceTo(at) < 1) at.z -= 2;
-      eye.y = Math.max(eye.y, at.y + 1.8);
-      camera.clearViewOffset();
-      controls.target.copy(at);
-      camera.position.copy(eye);
-      controls.update();
-      redraw = true;
-      const delta = camera.position.clone().sub(at);
-      delta.setLength(Math.max(7, delta.length() * 1.34));
-      fly(at, delta, reduced);
     },
     cinematic:
       typeof createCoveLens === 'function' && typeof createPixels === 'function'
