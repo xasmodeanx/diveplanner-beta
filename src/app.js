@@ -72,6 +72,9 @@
     selected = -1;
   function changed() {
     dirty = true;
+    reviewed = null;
+    if (presenter) presenter.reset();
+    required();
   }
   window.addEventListener('beforeunload', (event) => {
     if (dirty || session.pending) {
@@ -80,12 +83,11 @@
     }
   });
   document.addEventListener('input', (e) => {
-    if (e.target.closest('#plan,#brief,#composer')) changed();
-    if (e.target.closest('#plan')) show('editor-error', false);
-    if (e.target.closest('.limits-card,#gas-panel')) {
-      $('include').checked = false;
-      if (e.target.id !== 'units') origin('Edited plan');
-    }
+    if (!e.target.closest('#plan') || e.target.closest('#dossier')) return;
+    changed();
+    show('editor-error', false);
+    if (e.target.closest('.limits-card,#gas-panel') && e.target.id !== 'units') origin('Edited plan');
+    if (step === 2 && e.target.closest('#divers')) gasSummary();
   });
   function top() {
     document.querySelector('aside').scrollTop = 0;
@@ -101,25 +103,33 @@
   });
   // The header always opens this tab’s Plan. Only the explicit switch enables editing.
   function mode(tab, proof = false) {
+    if (!preferences.pro && ['plan','brief','tools'].includes(tab)) tab = 'dossier';
+    const briefing = tab === 'brief' && briefingPlan();
+    if (tab === 'brief' && !briefing) return;
     buddyScan?.cancel();
+    restoreGuest();
     show('proof', proof);
-    if (!preferences.pro && (tab === 'plan' || tab === 'brief')) tab = 'dossier';
-    const editing = tab === 'plan' || tab === 'brief';
-    show('pro-actions', editing);
-    preferences.tools(false);
+    const editing = ['plan','brief','tools'].includes(tab);
+    show('pro-actions', editing || proof);
+    show('dive-tools', tab === 'tools');
     for (const button of all('#pro-actions [data-tab]'))
       button.setAttribute('aria-pressed', button.dataset.tab === tab);
+    $('share').setAttribute('aria-pressed', proof);
     if (document.body.classList.contains('full')) expand(false);
     scene?.resetMeasure?.();
     drawer(false);
     options(false);
     document.body.dataset.mode = tab;
     if (tab === 'dossier') guide.display(session.active?.edition, proof ? 'Received' : session.active?.source, proof);
-    if (tab === 'plan') proposalText();
+
     for (const id of ['explore', 'plan', 'brief', 'dossier']) show(id, tab === id);
     all('header nav button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === (editing ? 'dossier' : tab)));
-    if (tab === 'plan') measuredLimit();
-    if (tab === 'brief') briefing();
+    if (tab === 'plan') {
+      measuredLimit();
+      renderStep();
+    }
+    if (briefing) $('brief-source').textContent = briefing === standard ? 'Example dive' :
+      DiveGuide.when(briefing) + ' · ' + briefing.goal;
     updateStoryteller();
     top();
   }
@@ -240,7 +250,7 @@
   click('help', help);
 
   // Plan edits update exactly one source quantity. A unit change redraws only.
-  fill('goal', Outing.goals);
+  fill('goal', Outing.goals.slice(1, 4));
   $('goal').value = standard.goal;
   // JB-110. Keep a public route snapshot separate from all private settings.
   const editableSwim =
@@ -261,19 +271,21 @@
       oxygen: profile.oxygen?.[0],
       apply(swim, oxygen) {
         const { maxM, minutes } = Itinerary.describe(swim);
-        attached = Object.freeze([...swim]);
-        profile = {
+        const candidate = {
           ...profile,
           depth: [String(maxM), 'm'],
           duration: [String(minutes), 'min'],
           oxygen: [String(oxygen), '%'],
         };
+        const result = limits(candidate, swim);
+        if (result.message) return result.message;
+        profile = candidate;
+        attached = Object.freeze([...swim]);
         $('goal').value = 'Truck & trailer';
-        $('include').checked = false;
         changed();
         stopReplay();
         $('modal').close();
-        mode('plan');
+        move(2);
         origin('Timed swim in your plan');
         drawPlan();
         $('build-swim').focus();
@@ -302,10 +314,10 @@
       });
     }
     click('dive-replay', () => {
-      disposeReplay = showDiveReplay(modal('Replay a dive'), el, system, null, undefined, draftOptions());
+      disposeReplay = showDiveReplay(modal('Replay a dive'), el, system, null, undefined);
     });
   }
-  // JB-061–064. Limits and private equipment are optional enhancements.
+  // Comparison tools use separate example data.
   if (typeof GasExample !== 'undefined' && typeof showGasExamples === 'function') {
     show('gas-examples', true);
     click('gas-examples', () => {
@@ -384,7 +396,6 @@
   function detach() {
     if (!attached) return;
     attached = undefined;
-    $('include').checked = false;
     $('draft-swim').hidden = false;
     $('draft-swim').textContent = 'Timing removed after the edit. The proposed values stay in your plan.';
   }
@@ -430,20 +441,13 @@
       if (ids.length) input.setAttribute('aria-describedby', ids.join(' '));
       else input.removeAttribute('aria-describedby');
     }
-    const blanks = compare();
-    const summary = $('draft-values');
-    summary.replaceChildren();
-    el('strong', 'Current plan', summary);
-    const values = message ? [message] : [...Outing.rows(profile, system), ...timedLines()];
-    el('div', [$('goal').value, ...values].join('\n'), summary, 'paper');
-
-    if (blanks.length) el('p', 'Still open · ' + blanks.join(', '), summary, 'fine');
+    compare();
+    if (step === 2) gasSummary();
     show('issue', !!message);
     return message;
   }
   function goalLink() {
-    show('shore-note', $('goal').value === 'Shore orientation');
-    proposalText();
+    $('route-copy').textContent = Juniper.route[$('goal').value];
   }
   $('goal').addEventListener('change', detach);
   $('goal').addEventListener('change', goalLink);
@@ -543,11 +547,12 @@
   function measuredLimit() {
     const action = $('bed-limit');
     action.hidden = !bedPick || bedPick.level !== pool.valueAsNumber || bedPick.wreck !== flags.wreck;
+    if (!action.hidden && bedPick.feet > 60) action.hidden = true;
     if (action.hidden) return;
     const pick = bedPick;
     const value =
       system === 'SI'
-        ? [String(+(pick.feet * 0.3048).toFixed(1)), 'm']
+        ? [String(+(pick.feet * 0.3048).toFixed(6)), 'm']
         : [String(+pick.feet.toFixed(1)), 'ft'];
     const label = Outing.display(value, Outing.unit('depth', system)) + (system === 'SI' ? ' m' : ' ft');
     action.textContent = pick.source + ' · Set depth limit to ≈' + label;
@@ -567,7 +572,6 @@
         return;
       detach();
       profile.depth = value;
-      $('include').checked = false;
       origin('Estimated bed depth · ' + CoveSettings.length(pick.level) + ' lake level');
       changed();
       drawPlan();
@@ -598,7 +602,6 @@
   click('restore-height', () => {
     origin('Edited plan');
     profile.altitude = [...standard.profile.altitude];
-    $('include').checked = false;
     changed();
     drawPlan();
   });
@@ -625,18 +628,10 @@
     system = $('units').value;
     drawPlan();
   };
-  drawPlan();
-  [
-    'Confirm meeting details and park access',
-    'Review conditions with the guide',
-    'Arrange gear, rentals and fills',
-    'Discuss dive flag and emergency roles',
-    'Check cleaning and travel arrangements',
-  ].forEach((s, i) => check('kit', 'kit' + i, s));
   click('reset', () => {
     if (
       !confirm(
-        'Clear the objective, limits, cylinder and rate notes, and checklist? Your briefing notes and invitation will stay.',
+        'Clear the proposed limits, cylinders and rates?',
       )
     )
       return;
@@ -646,289 +641,208 @@
     show('draft-swim', false);
     origin('Current plan');
     profile = { altitude: [...standard.profile.altitude] };
-    $('include').checked = false;
-    $('goal').selectedIndex = 0;
-    all('#kit input').forEach((n) => (n.checked = false));
     drawPlan();
+    required();
   });
   const activeHeading = ({ source, edition }) => source + ' · ' + DiveGuide.when(edition);
-  const presenter =
-    typeof createPresenter === 'function' ? createPresenter({ $, el, show, pool, site: Juniper }) : null;
-  show('script-key', !!presenter);
-  function briefing() {
-    $('cue-map').replaceChildren();
-    $('cards').close();
-    const owner = session.active;
-    const { outcome: state, team } = session.briefing;
-    const canceled = state === 'Canceled';
-    const prep = state === 'Preparing' || state === 'Changed';
-    const goal = $('goal').value;
-    const shore = goal === 'Shore orientation';
-    const copy = $('spoken');
-    copy.replaceChildren();
-    $('brief-source').textContent = 'Pro Mode · Current plan';
-    $('brief-intro').textContent = canceled
-      ? 'Make sure everyone gets the update.'
-      : 'Your briefing follows the plan in the editor. Notes stay off the cards.';
-    $('outcome').value = state;
-    $('sweep').value = team;
-    show('sweep-label', prep);
-    // Derive private questions from the active source each time. Never
-    // compose guide cards or a group copy from a personal checklist.
-    const questions = $('questions');
-    questions.replaceChildren();
-    $('open-items').open = false;
-    show('open-items', prep);
-    if (prep) {
-      const pairs = profile;
-      el('strong', 'Current plan', questions);
-      const items = el('ul', '', questions);
-      const ask = (text) => el('li', text, items);
-      ask('Where and when will everyone meet?');
-      if (goal === Outing.goals[0]) ask('What would everyone like to see?');
-      if (team === 'To discuss') ask('Who will keep track of the back of the group?');
-      if (shore) ask('Which path is open, and where can we stop for a head count?');
-      else {
-        const blanks = Outing.comparePressures(pairs, system).missing;
-        if (Outing.issue(pairs)) ask(Outing.issue(pairs));
-        if (blanks.length) ask('Which values do we still need? ' + blanks.join(', ') + '.');
-        for (const box of all('#kit input')) if (!box.checked) ask(box.parentElement.textContent);
-        ask('What might we change once we see the water?');
+  // JB-196–202. Exactly one editable plan. A section view never owns a link.
+  const steps = ['Meet the group', 'Route', 'Proposed dive', 'MySSI QR codes'];
+  const parts = [['composer','clearInvite'], ['route-step'],
+    ['limits-step','gas-panel','prep-panel'], ['logbook-card']];
+  let step = 0, section = null, reviewed = null;
+  function required() {
+    for (const id of ['host','message']) $(id).required = $('personalize').checked;
+    for (const id of ['first-name','last-name','member','mail']) $(id).required = $('add-leader').checked;
+    for (const key of ['depth','duration','oxygen','start','turn','reserve']) $(key).required = true;
+    for (const field of all('#plan input,#plan select')) {
+      const blank = field.required && !field.value.trim();
+      field.closest('label')?.classList.toggle('missing', blank);
+    }
+  }
+  function restoreGuest() {
+    section = null;
+    $('proof').after($('dossier'));
+    show('emergency', true);
+  }
+  function renderStep(preview = null) {
+    restoreGuest();
+    show('dossier', !!preview);
+    show('step-guest', !!preview);
+    show('editor-error', false);
+    $('compose-state').after($('editor-error'));
+    $('step-title').textContent = steps[step];
+    const index = step + 1;
+    $('step-count').textContent = 'Step ' + index + ' of 4';
+    $('step-edit').setAttribute('aria-pressed', !preview);
+    $('step-view').setAttribute('aria-pressed', !!preview);
+    $('step-back').disabled = !step;
+    $('step-next').textContent = step === 3 ? 'Review' : 'Next';
+    parts.forEach((ids, pos) => ids.forEach(id => show(id, !preview && pos === step)));
+    required();
+    if (preview) {
+      section = { edition: preview, source: 'Guest view' };
+      guide.display(preview, 'Received', true);
+      for (const node of all('#itinerary > *')) node.hidden = node.dataset.step !== String(step);
+      show('emergency', false);
+      $('step-guest').append($('dossier'));
+    } else if (step === 2) validate();
+    top();
+  }
+  function move(to) {
+    buddyScan?.cancel();
+    step = to;
+    if (document.body.dataset.mode !== 'plan') mode('plan');
+    else renderStep();
+    $('step-title').focus({preventScroll:true});
+  }
+  function fail(pos, field, message) {
+    move(pos);
+    $('editor-error').textContent = message;
+    show('editor-error', true);
+    const target = typeof field === 'string' ? $(field) : field;
+    const focus = target?.getClientRects().length ? target : $('editor-error');
+    const label = focus.closest('label');
+    if (label?.closest('#divers')) $('divers').after($('editor-error'));
+    else if (label && label.closest('#plan')) label.after($('editor-error'));
+    else $('compose-state').after($('editor-error'));
+    focus.focus({preventScroll:true});
+    focus.scrollIntoView({block:'center'});
+    return null;
+  }
+  function limits(candidate = profile, swim = attached) {
+    if (typeof PlanLimits === 'undefined' || !planner?.team)
+      return {key: 'depth', message: 'Dive checks unavailable. Reload to check this dive.'};
+    const team = planner.team();
+    const bad = team.findIndex(row => row.field);
+    if (bad >= 0) {
+      const {field, message} = team[bad];
+      const result = PlanLimits.check(candidate, swim, []);
+      if (result.key !== 'add-diver') return result;
+      return {key: all('#divers fieldset')[bad].querySelector('[data-gear="' + field + '"]'),
+        message: 'Diver ' + (bad + 1) + ' · ' + message};
+    }
+    return PlanLimits.check(candidate, swim, team);
+  }
+  function gasSummary() {
+    const result = limits();
+    const box = $('gas-check');
+    box.classList.toggle('notice', !!result.message);
+    $('divers-caption').textContent = attached ? 'Gas check follows the timed swim.' :
+      'Gas check uses the full time at maximum depth, turning halfway.';
+    if (result.message) {
+      box.textContent = result.message;
+      return;
+    }
+    const unit = system === 'SI' ? 'bar' : 'psi';
+    const pressure = bar => Math.floor(bar / (unit === 'psi' ? DiveProfile.psiBar : 1) * 10) / 10 + ' ' + unit;
+    box.replaceChildren();
+    el('strong', 'Within the depth, NDL and gas limits', box);
+    for (const [i, end] of result.ends.entries())
+      el('div', 'Diver ' + (i + 1) + ' · Turn ' + pressure(result.turns[i]) + ' · Surface ' + pressure(end), box);
+  }
+  function snapshot(last) {
+    required();
+    for (let pos = 0; pos <= last; pos++) {
+      if (pos === 3 && $('add-leader').checked && buddyScan?.blocked)
+        return fail(3, 'buddy-photo', 'Check the buddy photo or enter the details by hand.');
+      for (const part of parts[pos]) {
+        for (const field of $(part).querySelectorAll('[required]')) {
+          if (!field.value.trim() || !field.validity.valid) {
+            const label = field.closest('label').firstChild.textContent.trim() || field.id;
+            return fail(pos, field, 'Check the required field · ' + label);
+          }
+        }
+      }
+      if (pos === 1 && !$('goal').value) return fail(1, 'goal', 'Choose a route.');
+      if (pos === 2) {
+        const result = limits();
+        if (result.message) return fail(2, result.key, result.message);
       }
     }
-    const say = el('article', '', copy);
-    el('small', 'Opening words', say);
-    const intro = canceled
-      ? '“Our outing is canceled. Let’s make sure everyone has the update.”'
-      : state === 'Returned'
-        ? shore
-          ? '“Which part of the walk surprised you?”'
-          : '“What surprised you? How did the dive compare with our plan?”'
-        : state === 'Ended early'
-          ? '“We finished early. Let’s talk about what changed and how everyone is doing.”'
-          : state === 'Changed'
-            ? '“Our plan has changed. Let’s walk through the differences together before we decide what comes next.”'
-            : '“Welcome to Juniper Breaks! Let’s find the inlet together and take a look beneath the bluff.”';
-    if (!prep || state === 'Changed') el('p', intro, say);
-    const cards = [{ title: state, lines: [intro], role: 'say' }];
-    if (prep && !shore) {
-      const suggestion = [
-        'Which part of the site would you most like to see?',
-        'If we miss the truck, what else would you love to see?',
-        'See the cliff above the V? Where does the wall continue underwater?',
-        'Have a look among the rocks. Which animals would you like to spot?',
-        'Can you point out the parking area and the V?',
-      ][Outing.goals.indexOf(goal)];
-      const question = '“' + suggestion + '”';
-      if (state === 'Changed') el('p', question, say);
-      cards[0].lines.push(question);
-      const problem = validate();
-      el('h3', 'Current plan', copy);
-      el(
-        'div',
-        problem || ['Objective · ' + goal, ...Outing.rows(profile, system), ...timedLines()].join('\n'),
-        copy,
-        problem ? 'notice' : 'paper',
-      );
-    }
-    const prompts = (title, lines, visual, role = 'think') => {
-      cards.push({ title, lines, visual, role });
-      el('h3', title, copy);
-      const ul = el('ul', '', copy);
-      lines.forEach((t) => el('li', t, ul));
+    const opt = $('personalize').checked;
+    if (opt && priorWelcome && $('message').value.trim() === priorWelcome && contextKey() !== welcomeContext)
+      return fail(0, 'message', 'The meeting changed. Update or remove the old welcome.');
+    const dive = last >= 2;
+    const buddy = last === 3 && $('add-leader').checked;
+    const outgoing = {
+      date: $('date').value, time: $('time').value, meet: $('meet').value.trim(),
+      host: opt ? $('host').value.trim() : '', message: opt ? $('message').value.trim() : '',
+      goal: $('goal').value || standard.goal, system,
+      profile: dive ? profile : {}, swim: dive ? attached : undefined,
     };
-    if (shore && !canceled) {
-      if (state === 'Changed')
-        prompts('What’s different?', ['Confirm the new walking route and meeting point.']);
-      prompts('On shore', ['Check the group count and the route back. Leave time for questions.']);
-    } else {
-      if (prep) {
-        prompts('Before entering', [
-          'Introduce everyone. Ask about goals, experience, comfort and gear. Who’s paired up?',
-          team === 'No sweep'
-            ? 'Who will account for the back of the group without a sweep?'
-            : team === 'With a sweep'
-              ? 'Who accepts the sweep role and how will you communicate?'
-              : 'Decide whether anyone will act as sweep.',
-          'Which limits and gas plan has the team agreed on? What still needs a decision?',
-        ]);
-        if (state === 'Changed') {
-          prompts('What’s different?', [
-            'Put the two versions side by side. Ask one buddy pair to talk through the changes.',
-          ]);
-          cards.at(-1).say =
-            'Which parts of our old plan can we set aside? Walk me through what we’re doing instead. Who else needs the update?';
-          cards.at(-1).think = cards.at(-1).lines[0];
-        }
-        prompts(
-          'At the water',
-          [
-            'Compare the entry, exit and alternatives with conditions here. Discuss visibility, temperature, boat traffic, lines and other hazards.',
-            'Confirm the dive flag arrangement, signals, recalls and lost buddy plan. Include light signals if applicable.',
-            'Ask someone to point out the exit and an alternative from here.',
-          ],
-          'entry',
-        );
-        prompts('Buddy check', [
-          'Ask each pair to show the signals they’ll use. Which ones are hardest to see in this water?',
-          'Who will call the group back? How will everyone recognize that signal?',
-          'Have each pair talk through their plan if they lose sight of one another.',
-        ]);
-        prompts(
-          'Rehearse the swim',
-          [
-            'How will you check in on comfort, spacing and gas? What would change or end the plan?',
-            team === 'With a sweep'
-              ? 'Ask the sweep to talk through a handoff if a buddy pair wants to return early.'
-              : 'If one pair wants to return early, who stays with each part of the group?',
-            [
-              'What would each pair like to look for?',
-              'What could we explore together if we never find the wheels?',
-              'Where does the wall change shape? Ask a buddy to point it out.',
-              'What shapes would give away a fish tucked among the rocks?',
-              'Which two features would you use to describe this inlet to a friend?',
-            ][Outing.goals.indexOf(goal)],
-          ],
-          'objective',
-        );
-      }
-      if (prep)
-        prompts('While guiding', [
-          'At the entry, count pairs and look for a rushed breath or a buddy falling behind. Pause for a real answer.',
-          'Keep the people at the back in sight. Check spacing, lights, gas, depth and time at each regroup.',
-          'Before pointing out a find, check the group first. Make room for the last pair to see it too.',
-          'At the turn, get an answer from every pair. Count everyone again at the surface and on shore.',
-        ]);
-      if (prep)
-        prompts('Emergency roles', [
-          'Who will make the call, and where does their phone work?',
-          'Who has the oxygen and first aid kit? Who’s trained to use them?',
-          'Who can describe our location and meet responders? What’s our backup?',
-        ]);
-      prompts(
-        canceled ? 'Follow up' : 'Back on shore',
-        canceled
-          ? [
-              'Contact each person directly. Check that everyone got the news.',
-              'Keep any future outing separate from this cancellation.',
-            ]
-          : [
-              'Account for the group. Invite each diver to describe their own experience.',
-              'Compare times, depths and sightings. Review logs, cleanup and travel plans.',
-            ],
-      );
-      const questionsForGroup = (title, lines) => prompts(title, lines, null, 'say');
-      if (state === 'Ended early') {
-        questionsForGroup('What changed?', [
-          'What led us to turn back? What would you want to change before another visit?',
-        ]);
-      }
-      if (state === 'Returned' || state === 'Ended early') {
-        prompts('Close the loop', [
-          'Count names against your roster. Check how everyone feels. Follow up privately on problems.',
-          'Point out the MySSI codes. Check actual times and depths together. Never read them from the preview.',
-          'Check for stray gear and line, clean the kit and review the drive home before the group leaves.',
-        ]);
-        questionsForGroup('Your own dive', [
-          'Let’s count everyone back in. Who wants a hand logging the dive? Before we pack up, is anyone heading over a pass?',
-          'Thanks for diving with me. Who saw something the rest of us swam right past?',
-          'What do you want to remember in your own dive log?',
-          'Where did you feel most at ease? Is there a skill you’d like to practice with an instructor?',
-        ]);
-        questionsForGroup('Compare sightings', [
-          'What did each buddy notice? If the wreck stayed out of sight, what stood out instead?',
-          'Which detail in the preview would you draw differently now?',
-        ]);
-      }
+    try {
+      Outing.edition(outgoing);
+    } catch (err) {
+      return fail(/clock|time|date/i.test(err.message) ? 0 : last, 'time', err.message);
     }
-    if (!canceled) {
-      const questionsForGroup = (title, lines) => prompts(title, lines, null, 'say');
-      questionsForGroup('Guide feedback', [
-        'What helped you picture the dive? What could I show you another way?',
-      ]);
+    if (buddy) outgoing.leader = {
+      first: $('first-name').value.trim(), last: $('last-name').value.trim(),
+      id: $('member').value.trim(), email: $('mail').value.trim(),
+      pro: $('professional').value.trim() || undefined,
+    };
+    try {
+      return Outing.decode(Outing.encode(Outing.edition(outgoing)));
+    } catch (err) {
+      return fail(last, buddy ? 'first-name' : 'editor-error', err.message);
     }
-    // Keep the full checklist alongside a single read-aloud sequence.
-    let sequence = cards;
-    if (prep) {
-      // Only our validated preview supplies a meeting clock. A received
-      // outing must never silently change the editor's briefing.
-      const timing = owner?.source === 'Your preview' ? owner.edition : null;
-      sequence = DiveGuide.script(Juniper, {
-        goal, profile, swim: attached, system, date: timing?.date, time: timing?.time,
-      }, team);
-      if (state === 'Changed')
-        sequence.unshift(
-          cards[0],
-          cards.find((c) => c.title === 'What’s different?'),
-        );
-      const script = el('div', '', say, 'written-cues');
-      for (const card of sequence) {
-        if (!card.say) continue;
-        el('h3', card.title, script);
-        for (const key of ['think', 'say', 'plan', 'hype']) {
-          if (card[key]) el('p', DiveGuide.cueLabel(key) + ' · ' + card[key], script, 'script-' + key);
-        }
-      }
-    }
-    const label = 'Current plan';
-    const scenario = 'Your rehearsal · ' + state + (prep && team !== 'To discuss' ? ' · ' + team : '');
-    presenter?.prepare({
-      owner,
-      sequence,
-      source: label + '\n' + scenario,
-      objective: prep ? goal : null,
-      check: () => {
-        if (prep && !shore && validate()) {
-          report('Check your proposed values before rehearsing.');
-          return false;
-        }
-        return true;
-      },
-    });
   }
-  $('sweep').onchange = $('outcome').onchange = () => {
-    session.briefing.team = $('sweep').value;
-    session.briefing.outcome = $('outcome').value;
-    briefing();
-  };
-  click('rehearse-draft', () => {
-    mode('brief');
-    $('brief').querySelector('h1').focus();
+  function complete() {
+    const result = snapshot(step);
+    if (!result) return null;
+    return step === 3 ? result : fail(step, 'step-next', 'Complete this step and continue through MySSI QR codes.');
+  }
+  function previewGuest() {
+    if (!preferences.pro) return;
+    const proof = complete();
+    if (!proof) return;
+    if (proof.message) {
+      priorWelcome = '';
+      welcomeContext = contextKey();
+    }
+    session.activate(proof, 'Your preview');
+    reviewed = session.active;
+    activeBanner();
+    mode('dossier', true);
+    $('edit-proof').focus({preventScroll:true});
+  }
+  function canShare() {
+    if (!preferences.pro || $('proof').hidden || !reviewed || session.active !== reviewed) return false;
+    const proof = complete();
+    if (proof && Outing.encode(proof) === Outing.encode(reviewed.edition)) return true;
+    if (proof) fail(0, 'date', 'The plan changed. Review it again.');
+    return false;
+  }
+  click('step-edit', () => move(step));
+  click('step-view', () => {
+    const preview = snapshot(step);
+    if (preview) renderStep(preview);
   });
-  // JB-064. The opt-in summary uses the same source as the link, never the private notes.
-  function proposalText() {
-    const shore = $('goal').value === 'Shore orientation';
-    $('proposal-label').textContent = shore
-      ? 'Include the shore walk'
-      : 'Include the route and proposed dive';
-    const included = $('include').checked;
-    show('include-swim', !!attached);
-    show('outgoing', included);
-    const parts = ['Meeting details'];
-    if ($('personalize').checked) parts.push('welcome');
-    if (included) parts.push(shore ? 'shore walk' : 'route and limits');
-    if ($('add-leader').checked) parts.push('buddy QR');
-    $('sharing-summary').textContent = parts.join(' · ') + (included ? '' : ' · No dive proposal');
-    $('outgoing-proposal').textContent =
-      included && shore
-        ? 'Shore orientation · Dive limits stay in your plan.'
-        : included
-          ? Outing.issue(profile) ||
-            [$('goal').value, ...Outing.rows(profile, system), ...timedLines()].join('\n')
-          : '';
+  click('step-back', () => move(Math.max(0, step - 1)));
+  click('step-next', () => {
+    if (step === 3) return previewGuest();
+    if (snapshot(step)) move(step + 1);
+  });
+  click('share', previewGuest);
+  const presenter = typeof createPresenter === 'function' && createPresenter($, el);
+  function briefingPlan() {
+    if (!presenter) return fail(step, 'editor-error', 'Briefing cards could not load.');
+    if (!dirty && !session.active && !$('date').value && !$('time').value && !$('meet').value)
+      return standard;
+    const plan = complete();
+    return plan;
   }
-  $('include').onchange = proposalText;
-  $('plan').addEventListener('input', () => queueMicrotask(proposalText));
-  // Outgoing and incoming copies never share the draft object.
+  for (const id of ['pre-dive', 'post-dive']) click(id, () => {
+    const plan = briefingPlan();
+    if (plan) presenter.open(plan, id === 'post-dive');
+  });
 
   function editPlan() {
     if ($('modal').open) $('modal').close();
-    mode('plan');
-    $('plan').querySelector('h1').focus({preventScroll:true});
+    move(step);
   }
   click('edit-proof', editPlan);
   click('send-proof', () => {
-    if (preferences.pro && !$('proof').hidden && session.active?.source === 'Your preview') viewEdition(true);
+    if (canShare()) viewEdition(true);
   });
   let earlierNotice = '';
   let priorWelcome = '';
@@ -951,8 +865,7 @@
   function resetConsent() {
     $('add-leader').checked = false;
     show('leader-fields', false);
-    $('personalize').checked = $('include').checked = false;
-    proposalText();
+    $('personalize').checked = false;
     show('personal', false);
   }
   $('time').oninput =
@@ -970,6 +883,7 @@
     welcomeContext = contextKey();
     clearLeader();
     resetConsent();
+    changed();
     if (session.active?.source === 'Your preview') {
       session.clear();
       activeBanner();
@@ -1061,7 +975,7 @@
   function showCodes() {
     const dest = modal('MySSI QR codes');
 
-    const owner = session.active;
+    const owner = section || session.active;
     if (owner) el('div', activeHeading(owner), dest, 'paper');
     if (owner?.edition.status === 'Canceled') {
       el('p', 'This outing was canceled. No codes to show.', dest);
@@ -1123,7 +1037,7 @@
     // Current invitations always open at the site root.
     const link = location.origin + location.pathname.replace(/index\.html$/, '') + Outing.encode(e);
     $('copyLink').onclick = async function copyFromPreview() {
-      if (session.pending || session.active !== owner) return;
+      if (session.pending || session.active !== owner || !canShare()) return;
       resetManual();
       $('modal-status').textContent = '';
       earlierNotice = '';
@@ -1164,94 +1078,24 @@
     copyNotice();
   }
   click('editInvite', editPlan);
-  click('share', () => {
-    if ($('plan').hidden) mode('plan');
-    preferences.tools(false);
-    proposalText();
-    const target = $('date').value ? $('review-panel') : $('date');
-    target.focus({preventScroll:true});
-    target.scrollIntoView({block:'center'});
-  });
-  click('preview', previewGuest);
-  // JB-064. Proofread the link itself in the same renderer a recipient uses.
-  function previewGuest() {
-    if (!preferences.pro) return;
-    if ($('plan').hidden) mode('plan');
-    // JB-193. Never carry the previous buddy into a pending or rejected replacement.
-    if ($('add-leader').checked && buddyScan?.blocked) {
-      $('buddy-photo').focus({preventScroll:true});
-      $('scan-status').scrollIntoView({block:'center'});
-      return;
-    }
-    show('editor-error', false);
-    const opt = $('personalize').checked;
-    const include = $('include').checked;
-    try {
-      if (!$('date').value || !$('date').validity.valid) throw Error('Choose an outing date.');
-      const shareLimits = include && $('goal').value !== 'Shore orientation';
-      if (shareLimits && validate()) throw Error($('issue').textContent);
-      if (
-        opt &&
-        priorWelcome &&
-        $('message').value.trim() === priorWelcome &&
-        contextKey() !== welcomeContext
-      ) {
-        $('message').focus();
-        throw Error('The date or meeting point changed. Update or remove the old welcome.');
-      }
-      const outgoing = Outing.edition({
-        date: $('date').value,
-        time: $('time').value || undefined,
-        leader: $('add-leader').checked
-          ? {
-              first: $('first-name').value.trim(),
-              last: $('last-name').value.trim(),
-              id: $('member').value.trim(),
-              email: $('mail').value.trim(),
-              pro: $('professional').value.trim() || undefined,
-            }
-          : undefined,
-        host: opt ? $('host').value.trim() : '',
-        message: opt ? $('message').value.trim() : '',
-        meet: $('meet').value.trim(),
-        goal: include ? $('goal').value : Outing.goals[0],
-        system: include ? system : 'US',
-        profile: shareLimits ? structuredClone(profile) : {},
-        swim: shareLimits ? attached : undefined,
-      });
-      const proof = Outing.decode(Outing.encode(outgoing));
-      if (outgoing.message) {
-        priorWelcome = '';
-        welcomeContext = contextKey();
-      }
-      session.activate(proof, 'Your preview');
-      activeBanner();
-      mode('dossier', true);
-      $('edit-proof').focus({preventScroll:true});
-    } catch (error) {
-      $('editor-error').textContent = error.message;
-      show('editor-error', true);
-      $('editor-error').focus();
-      $('editor-error').scrollIntoView({block:'center'});
-    }
-  }
   click('received', () => viewEdition());
-  click('readGroup', () => viewEdition());
   click('copyGroup', () => useProposal(session.active?.edition));
   function useProposal(group) {
     if (!group || group.status === 'Canceled' || Outing.issue(group.profile)) return;
     if (
       !confirm(
-        'Replace your objective, proposed limits and swim timing? Cylinder notes, checklist and briefing notes will stay.',
+        'Replace the route, limits and timing? Check your cylinders and rates again before continuing.',
       )
     )
       return;
+    if (!Outing.goals.slice(1, 4).includes(group.goal)) return fail(1, 'goal', 'Choose a dive route.');
+    if (group.profile.depth && +Outing.display(group.profile.depth, 'm') > 18.288)
+      return fail(1, 'goal', 'This dive is deeper than 60 ft. Choose a shallower plan.');
     origin(group === standard ? 'Copied from the example dive' : 'Copied from ' + DiveGuide.when(group));
     system = group.system;
     profile = structuredClone(group.profile);
     attached = group.swim;
     show('draft-swim', false);
-    $('include').checked = false;
     $('goal').value = group.goal;
     drawPlan();
     changed();
@@ -1320,20 +1164,11 @@
   }
   // JB-057. Original public divePlan and buddy code from 9f97cca. No date,
   // current conditions or implied assignment to a visiting guide's group.
-  for (const id of ['standard-plan', 'standard-brief']) {
-    const box = $(id);
-    el('p', Juniper.crew, box, 'paper');
-    el('div', Outing.details(standard), box, 'paper');
-    const use = el('button', 'Use example in the plan', box, 'text');
-    use.onclick = () => {
-      useProposal(standard);
-      if (id === 'standard-brief') briefing();
-    };
-  }
+  click('standard-plan', () => useProposal(standard));
   const guide = DiveGuide.mount(Juniper, $, el, () => pool.valueAsNumber, preferences.display, showCodes);
   click('home', () => {
     if (session.pending) return report('Wait for the link to finish copying before reloading.');
-    if (dirty || all('#notes textarea').some((n) => n.value)) {
+    if (dirty) {
       return report(
         session.active?.source === 'Received'
           ? 'Reopen the original message link in a new tab to keep your work here.'
@@ -1443,17 +1278,10 @@
     if (night !== DiveGuide.dark(Juniper, owner?.edition)) $('night').click();
     document.body.dataset.month = owner?.edition.date?.slice(5, 7) || '';
     seasonOptions();
-    show('standard-plan', !owner);
-    show('standard-brief', !owner);
+    const received = owner?.source === 'Received' && owner.edition.status !== 'Canceled';
+    show('standard-plan', !received);
     show('received', !!owner);
-    show('group-tools', !!owner);
-    show('group-panel', !!owner || !$('standard-plan').hidden);
-    $('active-context').textContent =
-      owner && owner.edition.status !== 'Canceled'
-        ? [owner.edition.meet, owner.edition.goal].filter(Boolean).join(' · ')
-        : '';
-    $('active-plan').textContent = owner ? activeHeading(owner) : '';
-    show('copyGroup', !!owner && Object.keys(owner.edition.profile).length > 0);
+    show('copyGroup', received && Object.keys(owner.edition.profile).length > 0);
     $('received').textContent = '';
     if (owner) {
       const canceled = owner.edition.status === 'Canceled';
@@ -1464,7 +1292,7 @@
       // A historical notice can interrupt a story far below the header.
       if (canceled && document.body.dataset.mode === 'explore') top();
     }
-    if (document.body.dataset.mode === 'brief') briefing();
+
   }
   function incoming(event) {
     buddyScan?.cancel();
@@ -1487,8 +1315,6 @@
     } catch {}
     const view = !legacy && canTour && CoveLink.parse(raw);
     if (view) {
-      // A startup shortcut should never take over a note already being typed.
-      if (!event && earlyNote) return;
       if (session.active?.edition.status === 'Canceled' || $('cards').open || $('modal').open) return;
       direct = view;
       show('link-error', false);
@@ -1496,7 +1322,14 @@
       if (!welcome.open) openView();
       return;
     }
-    if ($('cards').open) return presenter.interrupt(() => reviewLink(raw, legacy));
+    if ($('cards').open) $('cards').close();
+    if (presenter) presenter.reset();
+    reviewed = null;
+    step = 0;
+    if (event) {
+      if (preferences.pro) $('pro').click();
+      else mode('dossier');
+    }
     reviewLink(raw, legacy);
   }
   function reviewLink(raw, legacy) {
@@ -1717,7 +1550,7 @@
     rememberedLight();
     journal?.refreshUnits();
     // A proposal with unfinished fields or explicit units owns its input scale.
-    if (!editorUnitsChosen && !Outing.issue(profile)) {
+    if (!editorUnitsChosen && $('proof').hidden && !section && !Outing.issue(profile)) {
       system = $('display-units').value;
       drawPlan();
     }
@@ -2050,9 +1883,9 @@
       document.head.append(tag);
     });
   }
-  // Do not make the tour, notes or invitation wait for optional reading.
+  // Do not make the tour or invitation wait for optional reading.
   async function fieldGuide() {
-    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=Plan3');
+    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=Plan4');
     journal = createFieldGuide(
       $,
       (index, title) => {
@@ -2073,7 +1906,7 @@
   // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=Plan3');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=Plan4');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(
@@ -2152,9 +1985,7 @@
       if (readyToEnter) clearTimeout(timer);
     }
   }
-  // Native notes can already have a selection when the last script arrives.
-  const writing = document.querySelector('#notes textarea:focus');
-  const earlyNote = writing || all('#notes textarea').find((n) => n.value);
+  drawPlan();
   document.body.classList.add('interactive');
   fieldGuide().catch(() => console.warn('Field guide unavailable'));
   const welcome = $('welcome');
@@ -2163,7 +1994,6 @@
     welcome.showModal();
     $('welcome-title').focus({ preventScroll: true });
   }
-  if (earlyNote && all('#notes textarea').some((n) => n.value)) changed();
   welcome.oncancel = (e) => {
     if (!readyToEnter) e.preventDefault();
   };
@@ -2176,7 +2006,6 @@
   mode('explore');
   activeBanner();
   incoming();
-  if (earlyNote) report('Your notes are in Pro Mode under Briefing.');
   welcome.scrollTop = 0;
   start();
 })();

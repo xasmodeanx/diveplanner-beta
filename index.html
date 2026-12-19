@@ -5,25 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<title>Juniper Breaks · Plan 3 · Lake Pueblo</title>
+<title>Juniper Breaks · Plan 4 · Lake Pueblo</title>
 <link rel="icon" href="assets/flag.svg">
-<link rel="stylesheet" href="style.css?v=Plan3">
+<link rel="stylesheet" href="style.css?v=Plan4">
 </head>
 <body>
-<script>
-  // Protect native notes even if a later script never arrives.
-  window.addEventListener('beforeunload', (event) => {
-    if (document.querySelector('#notes textarea') &&
-        Array.from(document.querySelectorAll('#notes textarea')).some(n => n.value)) {
-      event.preventDefault();
-      event.returnValue = true;
-    }
-  });
-</script>
 <dialog open id="welcome" aria-labelledby="welcome-title">
-  <img class="panorama" width="880" height="344" src="assets/lake.svg?v=Plan3" alt="Illustration of a boat flying the diver down flag between the bluffs at Lake Pueblo">
+  <img class="panorama" width="880" height="344" src="assets/lake.svg?v=Plan4" alt="Illustration of a boat flying the diver down flag between the bluffs at Lake Pueblo">
   <div class="pad">
-    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Plan 3</span></small>
+    <small>Lake Pueblo, CO &nbsp; / &nbsp; <span id="edition-label">Plan 4</span></small>
     <div class="welcome-heading">
       <h1 id="welcome-title" tabindex="-1">Juniper Breaks</h1>
       <button id="site-qr" type="button" aria-label="Enlarge dive site QR code" aria-haspopup="dialog" hidden></button>
@@ -44,14 +34,14 @@
     </div>
 </dialog>
 <script>
-  // Preserve the native form even when a core script never arrives.
+  // Keep the static guide available even when a core script never arrives.
   const gate = document.getElementById('enter');
   gate.disabled = true;
   document.getElementById('load-label').textContent = 'Opening the guide…';
   setTimeout(() => {
     if (!document.body.classList.contains('interactive')) {
       gate.disabled = false;
-      document.getElementById('load-label').textContent = 'Open notes';
+      document.getElementById('load-label').textContent = 'Open the guide';
     }
   }, 4000);
 </script>
@@ -92,15 +82,14 @@
   <aside aria-label="Dive guide">
     <div id="pro-actions" hidden>
       <div class="pro-tabs" role="group" aria-label="Pro workspace">
-        <button data-tab="plan">Edit plan</button>
+        <button data-tab="plan">Create Plan</button>
+        <button data-tab="tools" id="toolbox">Tools</button>
+        <button id="share">Review</button>
         <button data-tab="brief">Briefing</button>
-        <button id="toolbox" aria-expanded="false" aria-controls="dive-tools">Tools</button>
-        <button id="share" aria-controls="review-panel">Review</button>
       </div>
       <div id="dive-tools" hidden>
           <button id="quick-tools" class="text" hidden>SAC &amp; weights</button>
           <button id="dive-replay" class="text" hidden>Replay a dive</button>
-          <a class="text" id="compare-readings" style="display:flex;align-items:center;min-height:44px" href="compare.html?v=Plan3" target="_blank" rel="noopener noreferrer">Compare readings ↗</a>
           <button id="gas-examples" class="text" hidden>Compare cylinders</button>
       </div>
     </div>
@@ -133,7 +122,7 @@
           <div class="plate" aria-hidden="true"></div>
           <div id="memory" hidden>
           <div class="buddy-portrait">
-            <img id="buddies" width="1536" height="1024" src="assets/buddies.webp?v=Plan3" alt="Pip watches a crayfish from above.">
+            <img id="buddies" width="1536" height="1024" src="assets/buddies.webp?v=Plan4" alt="Pip watches a crayfish from above.">
             <canvas id="log-pair" hidden width="600" height="400" role="img" aria-label="Bubbles and Wink shine their lights on the crayfish."></canvas>
             <canvas id="log-wink" hidden width="600" height="400" aria-hidden="true"></canvas>
           </div>
@@ -195,31 +184,35 @@
       </article>
     </section>
     <section id="plan" hidden>
-      <div class="work-title"><div><small>Pro Mode</small><h1 tabindex="-1">Plan a dive</h1></div></div>
-      <p id="draft-origin" class="fine"></p>
+      <div class="work-title">
+        <div><small id="step-count"></small><h1 id="step-title" tabindex="-1"></h1></div>
+        <div class="step-switch" role="group" aria-label="Step view">
+          <button id="step-edit">Edit</button><button id="step-view">Guest view</button>
+        </div>
+      </div>
       <div id="compose-state" role="status" hidden></div>
       <div id="editor-error" role="alert" tabindex="-1" hidden></div>
       <div id="composer" class="work-card">
-        <small>Outing details</small>
-        <h2>Meet the group</h2>
         <label>Outing date · Mountain time<input id="date" type="date" required></label>
-        <label>Meeting time · Mountain time (optional)<input type="time" id="time"></label>
-        <label id="meeting">Meeting details<input id="meet" autocomplete="off" maxlength="70" placeholder="Picnic Road pullout or the shop address"></label>
+        <label>Meeting time · Mountain time<input type="time" id="time" required></label>
+        <label id="meeting">Meeting details<input id="meet" required autocomplete="off" maxlength="70" placeholder="Picnic Road pullout or the shop address"></label>
         <label class="check"><input type="checkbox" id="personalize"><span id="personal-label">Include a name and welcome</span></label>
         <div id="personal" hidden>
           <label>Display name<input id="host" maxlength="40" autocomplete="off"></label>
           <label>Message<input id="message" maxlength="180" autocomplete="off"></label>
         </div>
       </div>
-      <div class="work-card limits-card">
-        <small>At the water</small>
-        <h2>Route</h2>
-        <label>Dive objective<select id="goal"></select></label>
-        <small>At the briefing</small>
-        <div class="work-title"><h2>Proposed dive</h2>
+      <div class="work-card" id="route-step">
+        <label>Dive objective<select id="goal" required></select></label>
+        <p id="route-copy"></p>
+        <p class="fine" id="draft-origin"></p>
+        <button class="text" id="standard-plan">Use the example route and limits</button>
+        <button class="text" id="copyGroup" hidden>Use the received route and limits</button>
+      </div>
+      <div class="work-card limits-card" id="limits-step">
+        <div class="work-title"><h2>Depth &amp; time</h2>
         <select id="units" aria-label="Proposal units"><option value="US">ft / psi</option><option value="SI">m / bar</option></select>
         </div>
-        <p class="fine" id="shore-note" hidden>A shore walk leaves dive limits out of the guest plan.</p>
         <button id="bed-limit" hidden class="outline wide"></button>
         <button id="build-swim" class="outline wide" hidden>Edit a timed swim</button>
         <div id="draft-swim" hidden></div>
@@ -269,15 +262,8 @@
         <div id="comparison" aria-live="polite" aria-atomic="true"></div>
         <p class="fine" id="gap-note" hidden>These differences can’t tell you how much gas you’ll need.</p>
       </details>
-      <details id="draft-review">
-        <summary>Review my proposal</summary>
-        <div id="draft-values"></div>
-        <p class="fine">Your team still needs to review gas, oxygen exposure, altitude and decompression.</p>
-      </details>
       </div>
       <div class="work-card" id="logbook-card">
-        <small>Back on shore</small>
-        <h2>MySSI QR codes</h2>
         <label class="check" id="leader-consent"><input type="checkbox" id="add-leader" autocomplete="off">Share a MySSI buddy QR code</label>
         <div id="leader-fields" hidden>
           <p>Ask permission to share this buddy’s name, diver ID, email and any SSI Pro ID.</p>
@@ -292,11 +278,10 @@
         </div>
       </div>
       <div id="prep-panel" class="work-card prep-card">
-        <small>Only you</small><h2>My prep</h2>
-        <p class="fine">Closing or reloading this tab clears the plan and notes.</p>
-        <details id="tank-notes">
-          <summary>Cylinders &amp; surface rates</summary>
-          <p class="fine">Use the cylinder each rate came from. These notes stay out of the briefing and link.</p>
+        <div id="tank-notes">
+          <h2>Cylinders &amp; surface rates</h2>
+          <p class="fine">Add each diver. Use the cylinder each rate came from. We check every diver at the planned starting pressure. These details stay on this device.</p>
+          <div id="divers-caption" class="fine"></div>
           <div id="divers"></div>
           <button id="add-diver" class="text"><span data-i="Plus"></span>Add a diver</button>
           <div id="team-actions" hidden>
@@ -304,58 +289,25 @@
             <button id="team-replay" class="primary wide"></button>
             <p id="team-issue" class="notice" role="alert" hidden></p>
           </div>
-        </details>
-        <details><summary>Packing checklist</summary><div id="kit"></div></details>
-      </div>
-      <div id="review-panel" tabindex="-1" class="work-card review-card">
-        <small>Guest plan</small>
-        <h2>Review &amp; share</h2>
-        <p id="sharing-summary" aria-live="polite"></p>
-        <label class="check" id="proposal"><input type="checkbox" id="include"><span><span id="proposal-label">Include the route and proposed dive</span><span id="include-swim" hidden> and timed swim</span></span></label>
-        <details id="outgoing" hidden>
-              <summary>Check shared values</summary>
-              <div id="outgoing-proposal" class="paper"></div>
-            </details>
-        <p class="fine">The guide adds park access, lake directions and emergency information. Your prep and briefing notes stay here.</p>
-        <button id="preview" class="primary wide">Preview as guest <span data-i="ArrowRight"></span></button>
-        <button id="rehearse-draft" class="outline wide">Open briefing</button>
-      </div>
-      <div id="group-panel" class="work-card group-card">
-      <details id="standard-plan" hidden><summary>Example dive · Jason &amp; Rick</summary></details>
-      <div id="group-tools" hidden>
-        <small>Shared plan</small>
-        <h2 id="active-plan"></h2>
-        <p id="active-context"></p>
-        <button id="readGroup" class="outline wide">Read the shared plan</button>
-        <button id="copyGroup" class="text">Use these values in the editor</button>
         </div>
+        <div class="paper" id="gas-check" role="status"></div>
+        <button class="text" id="reset">Reset dive values</button>
       </div>
       <button class="text" id="clearInvite">Clear invitation details</button>
-      <button class="text" id="reset"><span data-i="RotateCcw"></span>Reset plan</button>
+      <div id="step-guest" hidden></div>
+      <div class="row" id="step-nav">
+        <button class="outline" id="step-back">Back</button>
+        <button class="primary" id="step-next">Next</button>
+      </div>
     </section>
     <section id="brief" hidden>
-      <small id="brief-source">Pro Mode</small><h1 tabindex="-1">Team briefing</h1>
-      <p id="brief-intro"></p>
-      <details id="standard-brief" hidden><summary>Example dive · Jason &amp; Rick</summary></details>
-      <label>Rehearsal scenario<select id="outcome"><option>Preparing</option><option>Changed</option><option>Returned</option><option>Ended early</option><option>Canceled</option></select></label>
-      <label id="sweep-label">Team setup for rehearsal<select id="sweep"><option>To discuss</option><option>With a sweep</option><option>No sweep</option></select></label>
-      <details id="open-items"><summary>What needs a decision?</summary><div id="questions"></div></details>
-      <button id="resume-cards" class="primary wide" hidden></button>
-      <button id="present" class="primary wide" hidden>Show guide cards</button>
-      <details id="script-key"><summary>Reading the cards</summary>
-        <p>Read the green lines aloud. Blue cues are just for you. Check the gold numbers together. Pink lines are yours to play with.</p>
-      </details>
-      <div id="spoken" aria-live="polite"></div>
-      <details id="notes"><summary>My notes</summary>
-
-        <p class="fine">These notes follow you across outings in this tab. Reloading or closing clears them. They stay out of the link.</p>
-        <label>Questions for the guide<textarea id="before" rows="3" autocomplete="off" placeholder="Questions for the guide"></textarea></label>
-        <label>Team discussion<textarea id="during" rows="3" autocomplete="off" placeholder="Signals and group checks to discuss"></textarea></label>
-        <label>Follow-up questions<textarea id="after" rows="3" autocomplete="off" placeholder="What else do we need to check?"></textarea></label>
-      </details>
+      <small id="brief-source"></small>
+      <h1 tabindex="-1">Briefing</h1>
+      <button id="pre-dive" class="primary wide">Pre-Dive</button>
+      <button id="post-dive" class="outline wide">Post-Dive</button>
     </section>
     <div id="static-guide">
-      <p>The interactive guide couldn’t open. Copy your notes before reloading. Invitations need JavaScript.</p>
+      <p>The interactive guide couldn’t open. Invitations need JavaScript.</p>
       <p>Look for the pullout, the V-shaped inlet and the East Wall. The drawing shows the pickup upside down with the trailer folded over it.</p>
       <noscript>Scripts are off.</noscript>
     </div>
@@ -363,7 +315,7 @@
   <section id="viewer" aria-label="Cove map">
     <div id="stage">
       <div id="map"></div><div id="pins"></div>
-      <div id="fallback"><img src="assets/lake.svg?v=Plan3" alt=""><p id="scene-status" role="status">Opening the cove…</p></div>
+      <div id="fallback"><img src="assets/lake.svg?v=Plan4" alt=""><p id="scene-status" role="status">Opening the cove…</p></div>
       <div class="row top-left controls"><button class="icon" id="overview" aria-label="Return to cove overview" title="Return to cove overview" data-i="House"></button></div>
       <div class="top-right controls">
         <button class="icon" id="expand" aria-label="Expand view" title="Expand view" data-i="Maximize2"></button>
@@ -439,12 +391,14 @@
   <article tabindex="0" aria-labelledby="cue-heading">
     <small id="cue-step"></small><h2 tabindex="-1" id="cue-heading"></h2>
     <div id="cue-lines"></div>
-    <div id="cue-map" class="atlas"></div>
   </article>
-  <button id="show-group" class="outline wide" hidden>Show group</button>
-  <div class="row"><button id="cue-back" class="outline">Back</button><button id="cue-more" hidden class="primary" aria-label="Read further down this card">More ↓</button><button id="cue-next" class="primary">Next card</button><button class="outline" hidden id="return-private">Return to private briefing</button></div>
+  <div class="row">
+    <button id="cue-back" class="outline">Back</button>
+    <button id="cue-more" class="primary" hidden>Read more ↓</button>
+    <button id="cue-next" class="primary">Next</button>
+  </div>
 </dialog>
-<img id="diver-cels" hidden alt="" width="1024" height="944" src="assets/divers.webp?v=Plan3">
+<img id="diver-cels" hidden alt="" width="1024" height="944" src="assets/divers.webp?v=Plan4">
 <dialog id="definition" aria-labelledby="term-title"><div class="pad">
   <div class="row spaced"><h2 id="term-title"></h2><form method="dialog"><button class="icon" aria-label="Close definition" data-i="X" autofocus></button></form></div>
   <p id="meaning"></p>
@@ -517,38 +471,39 @@
 <script id="scene-modules" type="application/json">["grid","basin","terrain","geography","shore","conditions","lake","wreck","habitat","scenery","crew","journey","compass","lens","scene"]</script>
 <script src="vendor/qrcode.js"></script>
 <script defer src="vendor/jsQR.js"></script>
-<script src="src/buddy.js?v=Plan3"></script>
+<script src="src/buddy.js?v=Plan4"></script>
 <script src="vendor/icons.js"></script>
-<script src="src/outing.js?v=Plan3"></script>
-<script src="src/juniper.js?v=Plan3"></script>
-<script src="src/preferences.js?v=Plan3"></script>
-<script src="src/guide.js?v=Plan3"></script>
-<script src="src/world.js?v=Plan3"></script>
-<script src="src/session.js?v=Plan3"></script>
-<script src="src/site.js?v=Plan3"></script>
+<script src="src/outing.js?v=Plan4"></script>
+<script src="src/juniper.js?v=Plan4"></script>
+<script src="src/preferences.js?v=Plan4"></script>
+<script src="src/guide.js?v=Plan4"></script>
+<script src="src/world.js?v=Plan4"></script>
+<script src="src/session.js?v=Plan4"></script>
+<script src="src/site.js?v=Plan4"></script>
 <script src="src/sound.js"></script>
-<script src="src/pixels.js?v=Plan3"></script>
-<script src="src/adventure.js?v=Plan3"></script>
-<script src="src/atlas.js?v=Plan3"></script>
-<script src="src/gas.js?v=Plan3"></script>
-<script src="src/conditions.js?v=Plan3"></script>
-<script src="src/profile.js?v=Plan3"></script>
-<script src="src/cove.js?v=Plan3"></script>
-<script src="src/budget.js?v=Plan3"></script>
-<script src="src/scenario.js?v=Plan3"></script>
-<script src="src/itinerary.js?v=Plan3"></script>
-<script src="src/legs.js?v=Plan3"></script>
-<script src="src/nitrogen.js?v=Plan3"></script>
-<script src="src/limits.js?v=Plan3"></script>
-<script src="src/review.js?v=Plan3"></script>
-<script src="src/replay.js?v=Plan3"></script>
-<script src="src/comparison.js?v=Plan3"></script>
-<script src="src/team.js?v=Plan3"></script>
-<script src="src/estimates.js?v=Plan3"></script>
-<script src="src/calculators.js?v=Plan3"></script>
-<script src="src/planner.js?v=Plan3"></script>
-<script src="src/presenter.js?v=Plan3"></script>
-<script src="src/instrument.js?v=Plan3"></script>
-<script src="src/app.js?v=Plan3"></script>
+<script src="src/pixels.js?v=Plan4"></script>
+<script src="src/adventure.js?v=Plan4"></script>
+<script src="src/atlas.js?v=Plan4"></script>
+<script src="src/gas.js?v=Plan4"></script>
+<script src="src/conditions.js?v=Plan4"></script>
+<script src="src/profile.js?v=Plan4"></script>
+<script src="src/cove.js?v=Plan4"></script>
+<script src="src/budget.js?v=Plan4"></script>
+<script src="src/scenario.js?v=Plan4"></script>
+<script src="src/itinerary.js?v=Plan4"></script>
+<script src="src/legs.js?v=Plan4"></script>
+<script src="src/nitrogen.js?v=Plan4"></script>
+<script src="src/limits.js?v=Plan4"></script>
+<script src="src/review.js?v=Plan4"></script>
+<script src="src/replay.js?v=Plan4"></script>
+<script src="src/comparison.js?v=Plan4"></script>
+<script src="src/team.js?v=Plan4"></script>
+<script src="src/estimates.js?v=Plan4"></script>
+<script src="src/calculators.js?v=Plan4"></script>
+<script src="src/planner.js?v=Plan4"></script>
+<script src="src/clearance.js?v=Plan4"></script>
+<script src="src/presenter.js?v=Plan4"></script>
+<script src="src/instrument.js?v=Plan4"></script>
+<script src="src/app.js?v=Plan4"></script>
 </body>
 </html>

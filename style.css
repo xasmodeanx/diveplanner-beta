@@ -856,7 +856,7 @@ label.check {
 .interactive #pending {
   display: none;
 }
-body:not(.interactive) :is(header, #walk, #explore, #viewer, #brief > :not(#notes), #plan) {
+body:not(.interactive) :is(header, #walk, #explore, #viewer, #brief, #plan) {
   display: none !important;
 }
 body:not(.interactive) #brief[hidden] {
@@ -1211,7 +1211,7 @@ body:not(.interactive) aside {
   height: 86px;
   flex: none;
   margin-left: -0.55rem;
-  background: url('assets/bubbles.webp?v=Plan3') no-repeat calc(200% / 3) 0 / 400% 100%;
+  background: url('assets/bubbles.webp?v=Plan4') no-repeat calc(200% / 3) 0 / 400% 100%;
   image-rendering: pixelated;
 }
 .guide-tools {
@@ -1657,9 +1657,6 @@ header {
   font-size: .88rem;
   overflow-wrap: anywhere;
 }
-#toolbox::after { content: ' ▾'; }
-#toolbox[aria-expanded=true]::after { content: ' ▴'; }
-#toolbox[aria-expanded=true] { box-shadow: inset 0 0 0 2px var(--sea); }
 .pro-tabs [aria-pressed=true] { background: var(--sea); color: var(--paper); }
 #dive-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #dive-tools .text { border-radius: .7rem; text-align: center; }
@@ -3199,9 +3196,9 @@ body.interactive[data-mode='dossier'] {
 }
 
 /* JB-061–064 · Guide's private work surface */
-body:is([data-mode='plan'],[data-mode='brief']) main { display: block; overflow: auto; }
-body:is([data-mode='plan'],[data-mode='brief']) #viewer { display: none; }
-body:is([data-mode='plan'],[data-mode='brief']) aside { max-width: 44rem; overflow: visible; margin: auto; }
+body:is([data-mode='plan'],[data-mode='brief'],[data-mode='tools']) main { display: block; overflow: auto; }
+body:is([data-mode='plan'],[data-mode='brief'],[data-mode='tools']) #viewer { display: none; }
+body:is([data-mode='plan'],[data-mode='brief'],[data-mode='tools']) aside { max-width: 44rem; overflow: visible; margin: auto; }
 body[data-mode='plan'] aside {
   padding: clamp(0.8rem, 2.4vw, 1.5rem);
   background: linear-gradient(165deg, var(--foam), var(--paper) 65%);
@@ -4257,3 +4254,32 @@ header .tools { gap: .15rem; }
   #plan .work-title { flex-wrap: wrap; }
   #plan #leader-fields .grid { grid-template-columns: 1fr; }
 }
+
+/* JB-196–203 · Pro workspace */
+.pro-tabs { grid-template-columns: 1.4fr .88fr 1fr 1.18fr; }
+#dive-tools { grid-template-columns: 1fr; }
+#dive-tools .text, #brief .wide { min-height: 3.6rem; margin-block: .3rem; }
+#plan > .work-title { margin-bottom: 1rem; flex-wrap: wrap; }
+#step-title { margin: .3rem 0; font-size: 1.45rem; }
+#step-count { color: var(--quiet); }
+.step-switch { display: flex; background: var(--paper); border: 1px solid var(--line); border-radius: .85rem; padding: .15rem; }
+.step-switch button { background: transparent; padding: .6rem .85rem; color: var(--ink); min-height: 44px; }
+.step-switch [aria-pressed=true] { background: var(--sea); color: var(--paper); }
+#plan label.missing::before { content: '*'; font-weight: 900; color: #c32739; margin-right: .27rem; }
+[data-theme=night] #plan label.missing::before { color: #ff929c; }
+#step-nav { margin-top: 1rem; gap: .75rem; }
+#step-nav button, #cards .row:last-child button { flex: 1; min-height: 46px; }
+#step-nav button:disabled { opacity: .55; }
+#editor-error { padding: .75rem; color: var(--ink); border-left: .28rem solid #c32739; margin-bottom: .6rem; }
+#gas-check { margin-block: 1rem; font-variant-numeric: tabular-nums; }
+#cards #cue-lines strong { display: block; }
+#cards #cue-lines p { line-height: 1.38; overflow-wrap: anywhere; }
+#cards #cue-source { overflow-wrap: anywhere; }
+@media(max-width: 380px) {
+  .pro-tabs button { font-size: .78rem; padding: .2rem; }
+}
+#content .about-warning { margin: 1rem 0; padding: .9rem; background: #342c0a; border-left: .25rem solid #fee440; border-radius: .5rem; color: #fff3b0; line-height: 1.5; }
+#content .about-warning strong { color: #fee440; }
+#itinerary .source-limit { display: inline-block; font-size: .85em; }
+#cards #cue-more { flex: 1; padding-inline: .25rem; }
+#cards:has(#cue-next:last-child) .row:last-child { gap: .35rem; }

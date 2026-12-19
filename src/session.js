@@ -1,9 +1,8 @@
-// JB-187. One editable plan in the controller. The session keeps its briefing,
+// JB-187. One editable plan in the controller. The session keeps
 // the guest snapshot and the owner of a pending clipboard operation distinct.
 function createOutingSession() {
   'use strict';
   let active = null, pending = null;
-  const briefing = { outcome: 'Preparing', team: 'To discuss' };
   function activate(edition, source) {
     // The caller has validated the URL or preview. Clone even nested input
     // so a subsequent form edit cannot change a pending clipboard operation.
@@ -39,7 +38,6 @@ function createOutingSession() {
     get pending() {
       return pending;
     },
-    briefing,
     activate,
     clear,
     copy,

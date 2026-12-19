@@ -261,8 +261,17 @@ function showDiveReplay(host, el, system, team, draftMinutes, draft) {
         details,
         'fine',
       );
+      const warning = el('p', '', details, 'notice');
+      warning.hidden = true;
+      warning.setAttribute('role', 'alert');
       use.onclick = () => {
-        if (!closed && dialog.open && box.isConnected) draft.apply(legs, +mix.value);
+        if (closed || !dialog.open || !box.isConnected) return;
+        const issue = draft.apply(legs, +mix.value);
+        if (issue) {
+          warning.textContent = issue;
+          warning.hidden = false;
+          warning.scrollIntoView({ block: 'center' });
+        }
       };
     }
     map.set(profile.track);

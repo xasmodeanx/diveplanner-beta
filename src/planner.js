@@ -117,6 +117,7 @@ const ProPlanner = (() => {
       const error = el('p', '', row, 'notice');
       error.hidden = true;
       error.id = 'gear-error-' + id;
+      cylinder.options[0].value = '';
       const tank = () =>
         cylinder.value === 'Other' ? custom.value.trim() : cylinder.value === 'Unknown' ? '' : cylinder.value;
       let source = null;
@@ -145,9 +146,9 @@ const ProPlanner = (() => {
           }
       }
       if (runTeam)
-        entries.set(id, () => {
+        entries.set(id, (focus = true) => {
           const result = TeamPrep.read(snapshot());
-          if (result.field) {
+          if (focus && result.field) {
             const input = fields[result.field];
             error.textContent = result.message;
             error.hidden = false;
@@ -163,6 +164,13 @@ const ProPlanner = (() => {
       function show() {
         clearError();
         const other = cylinder.value === 'Other';
+        cylinder.required = amount.required = true;
+        custom.required = other;
+        if (runTeam) {
+          water.required = other;
+          start.required = true;
+          ambient.required = reference.value.startsWith('SAC');
+        }
         custom.parentElement.hidden = !other;
         const value = amount.value.trim();
         const pressure = reference.value.startsWith('SAC');
@@ -224,12 +232,16 @@ const ProPlanner = (() => {
           return;
         entries.delete(id);
         row.remove();
+        list.dispatchEvent(new Event('input', { bubbles: true }));
         refresh();
         $('add-diver').focus();
       };
       show();
       refresh();
-      if (focus) who.focus();
+      if (focus) {
+        list.dispatchEvent(new Event('input', { bubbles: true }));
+        who.focus();
+      }
     }
     function reset() {
       entries.clear();
@@ -274,7 +286,10 @@ const ProPlanner = (() => {
         'M17 ' + (17 + chart.height) + 'h' + chart.width + 'v-' + chart.height,
       );
     }
-    return { draw, reset };
+    function team() {
+      return Array.from(entries.values(), read => read(false));
+    }
+    return { draw, reset, team };
   }
   return { mount, bounds };
 })();

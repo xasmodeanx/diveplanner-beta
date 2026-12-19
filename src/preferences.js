@@ -33,12 +33,7 @@ const CoveSettings = (() => {
       pro.setAttribute('aria-pressed', enabled);
       onPro(enabled);
     };
-    function tools(open) {
-      $('toolbox').setAttribute('aria-expanded', open);
-      $('dive-tools').hidden = !open;
-    }
-    $('toolbox').onclick = () => tools($('dive-tools').hidden);
-    return { display, tools, get pro() { return enabled; } };
+    return { display, get pro() { return enabled; } };
   }
 
   // Only authored links. No outing or composer information belongs in About.
@@ -53,7 +48,10 @@ const CoveSettings = (() => {
       }
     }
     el('strong', 'Created by Jason Barnett · SSI Pro ' + Juniper.authorProId, host);
-    paragraph('Juniper Breaks is a dive simulation for exploring Lake Pueblo and reviewing a dive plan. Use your training, dive computer and conditions at the lake to guide your actual dive.');
+    paragraph('Jason designed this Lake Pueblo guide around his dives at Juniper Breaks. The original site credits Gemini 4 Argon as co-author. Jason used OpenAI Codex to develop the current guide and planner.');
+    const warning = el('div', '', host, 'about-warning');
+    el('strong', '⚠️ Educational & Simulation Disclaimer:', warning);
+    warning.append(' This dive plan is for educational purposes and illustrates a typical profile that the Dive Leader will determine on site. Measurements are notional for simulation—divers must rely on their own dive computers, gauges, and compasses for actual dive planning and real-time data.');
     el('h3', 'How we mapped the cove', host);
     paragraph('We built the land and lakebed from 101,745 distinct elevation points in the Bureau of Reclamation’s ',
       ['2023 survey', 'https://data.usbr.gov/catalog/4596/item/133939'],
@@ -65,14 +63,18 @@ const CoveSettings = (() => {
       ['USGS lake level', 'https://waterdata.usgs.gov/monitoring-location/USGS-07099350/'],
       ' on November 11, 2026. The contours are ', metric() ? '3.05 m' : '10 feet', ' apart vertically.');
     el('h3', 'Lake Pueblo', host);
-    paragraph('Explore the ', ['history of Pueblo Reservoir', 'https://www.usbr.gov/gp/ecao/pueblo/pueblo.html'],
-      ', follow the ', ['project timeline (PDF)', 'https://www.usbr.gov/gp/aop/fa/fa24.pdf#page=7'],
-      ' or see the ', ['railroad tracks near Swallows', 'https://dp.la/item/e9ff44ce1b6ec03df0860fba7ed8b939'], ' before the lake filled.');
-    paragraph('Before you go, check ', ['park access and passes', 'https://cpw.state.co.us/state-parks/lake-pueblo-state-park'],
-      ' and ', ['Colorado diving rules', 'https://cpw.state.co.us/activities/water-activities'],
-      '. For gear and fills, visit ', ['Diventures in Colorado Springs', 'https://www.diventures.com/locations/colorado-springs/'], '.');
-    paragraph('Find ', ['DAN emergency resources', 'https://dan.org/health-medicine/medical-services/emergency-assistance/'],
-      ' and review the local emergency contacts in Plan.');
+    paragraph('Changing the lake level moves the shoreline across that terrain. The water depth at a point is the difference between the surface and the lakebed.');
+    el('h3', 'Dive physics', host);
+    paragraph('The calculator combines local air pressure with the weight of freshwater above the diver. It follows the depth and time of each leg, then uses breathing rate and cylinder capacity to estimate how much gas remains.');
+    paragraph('Bühlmann ZH-L16C tracks nitrogen in 16 tissue compartments. To estimate the no-decompression limit (NDL), the calculator tests how much longer a diver could stay at depth and still ascend directly.');
+    paragraph('Pro checks a single dive starting at air equilibrium, with 0.85 bar surface pressure, an 85% high gradient factor and a direct ascent at ', metric() ? '10 m/min.' : 'about 33 ft/min.');
+    el('h3', 'Checking the calculator', host);
+    paragraph('Jason’s Shearwater archive held 141,140 samples from 191 dives. We replayed selected depth histories using the recorded gas and surface pressure, aligning readings by elapsed time. That gave us 7,589 comparison points across 31 dives.');
+    paragraph('Juniper and ', ['DecoTengu', 'https://wrobell.dcmod.org/decotengu/'], ' agreed on the whole minutes of NDL at all 7,589 points under the same assumptions. Against the logged Shearwater readings, Juniper matched 362 points exactly and averaged 2.9 minutes higher.');
+    paragraph('We also checked nine separate test cases with known inputs, including a zero-minute limit.');
+    el('h3', 'Software and license', host);
+    paragraph('The ', ['Juniper Breaks source code', 'https://github.com/xasmodeanx/diveplanner'], ' is available under the ', ['GNU General Public License v3', 'https://github.com/xasmodeanx/diveplanner/blob/main/LICENSE'], '.');
+    paragraph('Three.js and OrbitControls draw and move through the cove. Lucide supplies icons. QR Code Generator creates the MySSI codes and jsQR reads photos on your device.');
   }
   return { mount, metric, length, about };
 })();

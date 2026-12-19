@@ -77,9 +77,10 @@ const DiveGuide = (() => {
       const night = dark(site, e);
       const cover = el('div', '', root, 'plan-cover');
       Object.assign(el('img', '', cover), {
-        src: 'assets/lake.svg?v=Plan3' + (night ? '#moon' : ''),
+        src: 'assets/lake.svg?v=Plan4' + (night ? '#moon' : ''),
         alt: '',
       });
+      cover.dataset.step = '0';
       const badge = el(
         'small',
         !received
@@ -142,6 +143,7 @@ const DiveGuide = (() => {
         'Meet the group',
         received ? e.meet || 'Check with your guide for the meeting point.' : site.meeting,
       );
+      meet.dataset.step = '0';
       if (received && !e.time) el('p', 'Check with your guide for the meeting time.', meet);
       if (!received) {
         el('p', site.crew, meet);
@@ -157,6 +159,7 @@ const DiveGuide = (() => {
         e.goal === 'To discuss' ? 'Choosing a route' : e.goal,
         site.route[e.goal],
       );
+      route.dataset.step = '1';
       const goal = e.goal;
       if (goal !== 'Shore orientation') el('p', night ? site.afterDark : site.conditions, route);
       if (!shore) {
@@ -165,6 +168,9 @@ const DiveGuide = (() => {
           'Proposed dive',
           'We’ll review conditions and agree on our limits together at the lake.',
         );
+      values.dataset.step = '2';
+        if (e.profile.duration && e.profile.turn && !Outing.issue(e.profile) && !e.swim)
+          el('p', 'Turn at ' + (+e.profile.duration[0] / 2) + ' min or turn pressure, whichever comes first.', values);
         const tags = el('div', '', values, 'dive-types');
         tags.setAttribute('role', 'group');
         tags.setAttribute('aria-label', 'Dive types');
@@ -213,7 +219,9 @@ const DiveGuide = (() => {
           }
           for (const [key, [label]] of Object.entries(Outing.fields)) {
             el('dt', label, grid);
-            el('dd', labels[key] ?? 'To discuss', grid);
+            const item = el('dd', labels[key] ?? 'To discuss', grid);
+            if (['depth','start','turn','reserve'].includes(key) && labels[key]?.startsWith('≈'))
+              el('span', ' (' + e.profile[key].join(' ') + ')', item, 'source-limit');
           }
           toggle.value = units;
           toggle.setAttribute('aria-checked', units === 'SI');
@@ -261,171 +269,11 @@ const DiveGuide = (() => {
         'Back at the cars, we’ll count everyone in and get warm. Open MySSI to log the site' +
           (received && e.leader ? ' and add ' + Outing.buddyName(e) + ' as a buddy.' : '.'),
       );
+      after.dataset.step = '3';
       logButton(after);
     }
     return { display, refreshMap, refreshUnits };
   }
 
-  // Prompts for the guide only. Never interpolate a guest message into spoken copy.
-  function script(site, plan, team) {
-    // JB-120. Never read a water entry or an observed condition into a shore walk.
-    if (plan.goal === 'Shore orientation')
-      return [
-        {
-          title: 'Welcome',
-          think: 'Smile. Introduce yourself. Count the group.',
-          say: 'Welcome to Juniper Breaks! We’re staying on shore today. What would you like to see before you bring your gear down here?',
-        },
-        {
-          title: 'Get our bearings',
-          think: 'Check the path first. Point out the cars and the inlet.',
-          say: site.landmarks + ' Can somebody trace the walk back to the pullout?',
-          visual: 'entry',
-        },
-        {
-          title: 'The walk',
-          think: 'Check footing, keep everyone back from the edge and confirm access for help.',
-          say: 'Let’s stay together. If you lose sight of us, where will we meet? Who can describe our location to a dispatcher?',
-        },
-        {
-          title: 'Back together',
-          think: 'Count everyone again. Leave room for questions.',
-          say: 'Which landmark would you show a buddy first? What would you like to know before diving here?',
-        },
-      ];
-    const conditions = dark(site, plan) ? site.afterDark : site.conditions;
-    const conflict = Outing.issue(plan.profile);
-    const values = Object.entries(Outing.fields)
-      .map(([key, [label]]) => {
-        const value = plan.profile[key];
-        const unit = plan.system ? Outing.unit(key, plan.system) : value?.[1];
-        return label + ' · ' + (value ? Outing.display(value, unit) + ' ' + unit : 'Confirm with team');
-      })
-      .concat(plan.swim ? Outing.timeline(plan.swim, plan.system) : [])
-      .join('\n');
-    return [
-      {
-        title: 'Welcome',
-        think: 'Smile. Breathe. Introduce yourself and your team.',
-        say:
-          'Hey everyone, welcome to ' +
-          site.name +
-          '! Let’s go around. What’s your name, and what would make this a great dive for you?',
-        hype:
-          plan.goal === 'Truck & trailer'
-            ? 'If you see four wheels pointing up, you’ve beaten me to it!'
-            : 'Look closely between the rocks. Sometimes the first thing you see is a pair of whiskers.',
-      },
-      {
-        title: 'Get our bearings',
-        think: 'Point out the entry and exit. Tap Show group before turning the phone.',
-        say:
-          site.landmarks +
-          ' ' +
-          site.route[plan.goal] +
-          (plan.swim
-            ? ' We’ve penciled in ' +
-              plan.profile.duration[0] +
-              ' minutes from descent to surface. That includes our stop.'
-            : '') +
-          ' Can somebody trace our way back on the map?',
-        visual: 'objective',
-      },
-      {
-        title: 'Conditions today',
-        think:
-          'Check actual water temperature, visibility, wind and boat traffic. Describe what changed. Agree on an alternate exit.',
-        say:
-          conditions +
-          ' Let’s look at our entry and exit together. Where do you see loose footing or fishing line?',
-        visual: 'entry',
-      },
-      conflict
-        ? {
-            title: 'Check the plan',
-            think: conflict + ' Get a corrected copy before discussing limits.',
-            say: 'We need to resolve a discrepancy in the proposal. Let’s check the numbers together.',
-          }
-        : {
-            title: 'Our limits',
-            think:
-              'Resolve every blank. Check altitude settings, gas analysis and computers. Confirm each buddy pair’s turn pressure and reserve. Ask who needs to turn first.',
-            say: 'Let’s compare the proposal with what each of us is carrying. I’ll read through the numbers. If one of yours is different, stop me there. What might make us turn sooner?',
-            plan: values,
-          },
-      {
-        title: 'What are we wearing?',
-        think:
-          'Look around. Ask about fit, cold and comfort. Check the actual kit before making promises. Smile.',
-        say: 'Who’s got a piece of gear they’re trying here for the first time? Show your buddy what’s different. If you get cold, let us know early. You don’t owe anybody a longer dive.',
-        hype: 'Quick show of hands. Who’s already looking forward to the warm drink afterward?',
-      },
-      {
-        title: 'Buddy teams',
-        think:
-          team === 'With a sweep'
-            ? 'Introduce the sweep. Check their position and handoff.'
-            : team === 'No sweep'
-              ? 'Identify the last pair and who will account for them.'
-              : 'Decide whether to assign a sweep. Confirm who will account for the last pair.',
-        say: 'Let’s name each buddy pair and walk through our order in the water. Who’s beside you? Who’s ahead of you? Anyone can call the dive at any time.',
-      },
-      {
-        title: 'Check in',
-        think: 'Pause. Look around the group. Give people a chance to speak to you privately.',
-        say: 'Before we gear up, is there anything you’d like to go over one on one? I’ll stick around after the briefing.',
-        hype: 'You know what I like about limited visibility? You slow down enough to notice the little stuff.',
-      },
-      {
-        title: 'Signals & separation',
-        think:
-          'Demonstrate signals and wait for each person to repeat them. Explain the agreed separation procedure and rally point.',
-        say: 'Show me OK, stop, turn and up. How will you tell your buddy how much gas you have? Now walk me through our separation plan. If you lose sight of your buddy, what will you do first? Where will we meet?',
-      },
-      {
-        title: 'Lights and gas',
-        think:
-          'Have each pair show the attention and response signals you agreed on. Check working lights, pressure displays and how each buddy releases weights.',
-        say: 'Point your lights at the ground for a second. Show me how you’ll get your buddy’s attention without shining a light in their eyes. Now show each other where you read your gas.',
-      },
-      {
-        title: 'The turn',
-        think:
-          'Check the rear pair, spacing, lights, gas, depth and time before stopping to point out a find. Confirm flag coverage and get a response from every pair at the turn.',
-        say: 'When we turn, how will we let everyone know? If one pair heads back early, who stays with each part of the group?',
-        visual: 'objective',
-      },
-      {
-        title: 'Coming back up',
-        think: 'Agree on the ascent, stop and exit for this dive. Check the plan with each buddy pair.',
-        say: 'Let’s talk through the trip back up. Where are we stopping, for how long, and how will we stay together? Who can point out our way out and the backup exit?',
-      },
-      {
-        title: 'Recall & emergency plan',
-        think:
-          'Confirm the actual recall, shore contact, location, communications, oxygen, first aid and access for responders. Assign roles.',
-        say: 'Let’s walk through our recall and emergency plan. Who will call for help? Who will meet responders? Point out the emergency equipment with me.',
-      },
-      {
-        title: 'If the plan changes',
-        think:
-          'Wait for a name for each job. Ask about phone reception and the backup if a call fails. Point to the actual oxygen and first aid kits and confirm trained providers.',
-        say: 'Let’s say somebody needs help right here. Who’s making the call? What location will you give them? Who stays with the group, and who can go meet the responders?',
-      },
-      {
-        title: 'Ready together',
-        think:
-          'Smile. At entry, count pairs and confirm the flag. Watch for hurried breathing or a buddy falling behind. Wait for a real answer.',
-        say:
-          plan.goal === 'To discuss' || conflict
-            ? 'What do we still need to settle before we decide whether to get in?'
-            : 'Before we head down, what would you like to go over again? We’ll do our buddy checks together and meet back here after the dive.',
-        hype: 'Keep an eye out for whiskers between the rocks.',
-      },
-    ];
-  }
-  function cueLabel(key) {
-    return { say: 'SAY', think: 'THINK / DO', plan: 'CHECK TOGETHER', hype: 'OPTIONAL · SAY' }[key];
-  }
-  return { when, dark, mount, script, cueLabel };
+  return { when, dark, mount };
 })();
