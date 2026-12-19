@@ -193,9 +193,14 @@ globalThis.buildWreck = function buildWreck(T, { uniforms, lamp }, floorAt, { x:
  col=mix(col,vec3(.69,.61,.41),silt*(.19+.55*metal));
  col=col*(.70+.49*a+.16*b)*s+vec3(.036,.047,.051);
  col+=vec3(.32,.35,.22)*caustic(P,water-P.y)*(1.-cutaway)*s;
- float haze=step(P.y,water)*natural;
- col=mix(col,vec3(.096,.35,.286),haze*smoothstep(3.,17.,length(cameraPosition-P)));
- gl_FragColor=vec4(illuminate(col,P),1.);}`,
+ float submerged=step(P.y,water)*natural;
+ col=mix(col,vec3(.096,.35,.286),submerged*smoothstep(3.,17.,length(cameraPosition-P)));
+ vec3 lit=illuminate(col,P);
+ if(swimHaze>0.){
+   float d=swimHaze*length(cameraPosition-P);
+   lit=mix(waterTint,lit,exp(-d*d));
+ }
+ gl_FragColor=vec4(lit,1.);}`,
   });
   model.add(new T.Mesh(geo, mat));
   const up = new T.Vector3(0.32, 1, 0.585).normalize();

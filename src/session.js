@@ -1,13 +1,9 @@
-// Per-document state. JB-054. Each opened link is a snapshot. A private
-// worksheet and the organizer's in-progress fields do not belong to it.
+// JB-187. One editable plan in the controller. The session keeps its briefing,
+// the guest snapshot and the owner of a pending clipboard operation distinct.
 function createOutingSession() {
   'use strict';
-  let active = null,
-    personal = false,
-    pending = null;
-  const initial = () => ({ outcome: 'Preparing', team: 'To discuss' });
-  const rehearsal = initial();
-  let group = initial();
+  let active = null, pending = null;
+  const briefing = { outcome: 'Preparing', team: 'To discuss' };
   function activate(edition, source) {
     // The caller has validated the URL or preview. Clone even nested input
     // so a subsequent form edit cannot change a pending clipboard operation.
@@ -16,16 +12,10 @@ function createOutingSession() {
     if (copy.leader) Object.freeze(copy.leader);
     for (const pair of Object.values(copy.profile)) Object.freeze(pair);
     Object.freeze(copy.profile);
-    const same = active?.source === source && JSON.stringify(active.edition) === JSON.stringify(copy);
     active = Object.freeze({ edition: Object.freeze(copy), source });
-    personal = false;
-    if (same) return;
-    group = initial();
-    if (copy.status === 'Canceled') group.outcome = copy.status;
   }
   function clear() {
     active = null;
-    personal = false;
   }
   // Do not queue a second write. It could lose its user gesture or become
   // obsolete before the first browser operation settles. No timeout can
@@ -49,19 +39,10 @@ function createOutingSession() {
     get pending() {
       return pending;
     },
-    get personal() {
-      return !active || personal;
-    },
-    get briefing() {
-      return !active || personal ? rehearsal : group;
-    },
-    rehearsal,
+    briefing,
     activate,
     clear,
     copy,
-    switchSource() {
-      if (active) personal = !personal;
-    },
   };
 }
 if (typeof module !== 'undefined') module.exports = createOutingSession;

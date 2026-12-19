@@ -10,7 +10,7 @@ uniform vec3 beam,emitter;
 uniform float aperture;
 uniform float elapsed;
 uniform vec3 buddyHit,waterTint;
-uniform float buddyOn,haze,sky;
+uniform float buddyOn,haze,swimHaze,sky;
 uniform sampler2D grain;
 // A refracted light pattern shared by the bottom and the wreck. Its
 // strength is artistic and independent of the profile and human visibility.
@@ -75,6 +75,7 @@ vec3 illuminate(vec3 color,vec3 point){
     buddyHit: { value: new T.Vector3() },
     sky: { value: 1 },
     haze: { value: 0 },
+    swimHaze: { value: 0 },
     waterTint: { value: new T.Color() },
     beam: { value: new T.Vector3() },
     emitter: { value: new T.Vector3() },
@@ -215,7 +216,7 @@ void main(){
     if(vista>.5)lit=mix(lit,vec3(.094,.267,.22),smoothstep(35.,70.,dist));
   }
   if(haze>0.){
-    float veil=smoothstep(1.3,2.55,dist*haze);
+    float veil=swimHaze>0. ? 1.-exp(-dist*dist*swimHaze*swimHaze) : smoothstep(1.3,2.55,dist*haze);
     lit=mix(lit*mix(vec3(1.),.7+waterTint,clamp(dist*.09,0.,.54)),waterTint,veil);
   }
   gl_FragColor=vec4(lit,1.);
@@ -618,6 +619,7 @@ void main() {
   function conditions(sample) {
     uniforms.sky.value = sample?.light ?? 1;
     uniforms.haze.value = sample?.haze ?? 0;
+    uniforms.swimHaze.value = sample?.swimHaze ?? 0;
     if (sample)
       uniforms.waterTint.value
         .setHex(sample.color)

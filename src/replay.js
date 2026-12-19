@@ -120,7 +120,7 @@ function showDiveReplay(host, el, system, team, draftMinutes, draft) {
     'Total time',
     'runtime',
     [
-      ...(fromDraft ? [['draft', 'Draft · ' + draftMinutes + ' min']] : []),
+      ...(fromDraft ? [['draft', 'Plan · ' + draftMinutes + ' min']] : []),
       ...Array.from({ length: 26 }, (_, i) => [20 + i, 20 + i + ' min']),
     ],
     selectors,
@@ -189,7 +189,7 @@ function showDiveReplay(host, el, system, team, draftMinutes, draft) {
       : null;
   const transfer = editable && draft ? el('section', '', box, 'trial') : null;
   const details = transfer && el('div', '', transfer);
-  const use = transfer && el('button', 'Apply to my draft', transfer, 'primary wide');
+  const use = transfer && el('button', 'Apply to the plan', transfer, 'primary wide');
   if (use) use.id = 'apply-swim';
   function reset(restart) {
     pause();
@@ -209,9 +209,9 @@ function showDiveReplay(host, el, system, team, draftMinutes, draft) {
     timing.hidden = !cove;
     let note = 'Descent to surface · 5 min around the truck and a 3 min stop included.';
     if (team) {
-      if (useDraft) note += ' Only time comes from your draft. Depth and mix follow the example.';
-      else if (fromDraft) note += ' Choose Draft under Total time for ' + draftMinutes + ' min.';
-      else note += ' Draft time needs 20–45 min with no fractions of a second.';
+      if (useDraft) note += ' Only time comes from your plan. Depth and mix follow the example.';
+      else if (fromDraft) note += ' Choose Plan under Total time for ' + draftMinutes + ' min.';
+      else note += ' Plan time needs 20–45 min with no fractions of a second.';
     }
     timing.textContent = cove ? note : '';
     const divers = members.map((m) => m.diver);
@@ -243,7 +243,7 @@ function showDiveReplay(host, el, system, team, draftMinutes, draft) {
       el('h3', 'Truck & trailer', details);
       el(
         'p',
-        'Use this swim, time, depth limit and mix in your draft. Your pressure entries stay the same.',
+        'Use this swim, time, depth limit and mix in your plan. Your pressure entries stay the same.',
         details,
       );
       el(

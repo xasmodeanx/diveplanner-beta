@@ -486,14 +486,18 @@ dialog::backdrop {
   background: #082f37a3;
   backdrop-filter: blur(4px);
 }
+/* Match the native dialog and modal bounds, including before scripts start. */
+#welcome { width: min(480px, 100vw - 2rem); max-width: calc(100vw - 2rem); }
+body:not(.interactive):has(#welcome[open]) main { visibility: hidden; }
 .moonlit .panorama {
   object-position: center 29%;
 }
 .panorama {
   display: block;
   width: 100%;
-  max-height: 24vh;
-  object-fit: cover;
+  height: auto;
+  aspect-ratio: 880 / 344;
+  object-fit: contain;
 }
 .pad {
   padding: 1.4rem 1.7rem;
@@ -807,12 +811,6 @@ label.check {
   visibility: hidden;
 }
 @media (max-width: 800px) {
-  #welcome:has(#link-error:not([hidden])) .panorama {
-    display: none;
-  }
-  #welcome:has(#arrival:not([hidden])) .panorama {
-    max-height: 12vh;
-  }
   #welcome:has(#arrival:not([hidden])) #arrival {
     font-size: 0.95rem;
     padding: 0.78rem;
@@ -840,7 +838,7 @@ label.check {
 .interactive #pending {
   display: none;
 }
-body:not(.interactive) :is(header, #walk, #places, #viewer, #brief > :not(#notes), #plan) {
+body:not(.interactive) :is(header, #walk, #explore, #viewer, #brief > :not(#notes), #plan) {
   display: none !important;
 }
 body:not(.interactive) #brief[hidden] {
@@ -1198,7 +1196,7 @@ body:not(.interactive) aside {
   height: 86px;
   flex: none;
   margin-left: -0.55rem;
-  background: url('assets/bubbles.webp?v=Explore4') no-repeat calc(200% / 3) 0 / 400% 100%;
+  background: url('assets/bubbles.webp?v=Explore5') no-repeat calc(200% / 3) 0 / 400% 100%;
   image-rendering: pixelated;
 }
 .guide-tools {
@@ -1583,9 +1581,63 @@ header {
   z-index: 5;
   position: relative;
 }
-#pro {
-  margin: 0;
+/* JB-184, JB-187. Settings expose two switches and a single mode action.
+   The workspace tools are in Plan, never nested inside Settings. */
+.menu #pro { justify-content: center; margin: .35rem 0 .75rem; }
+.menu .setting {
+  display: grid;
+  grid-template-columns: 1fr 2.65rem 1fr;
+  align-items: center;
+  gap: .4rem;
+  padding: .6rem .2rem;
+  background: none;
+  color: var(--quiet);
+  font-size: .92rem;
 }
+.setting i {
+  background: var(--foam);
+  border: 1px solid var(--sea);
+  border-radius: 2rem;
+  padding: 3px;
+}
+.setting i::after {
+  content: '';
+  display: block;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: var(--sea);
+}
+.setting[aria-checked=true] i::after { margin-left: auto; }
+.setting[aria-checked=true] span:last-child,
+.setting[aria-checked=false] span:first-child { color: var(--sea); font-weight: 800; }
+.pro-tabs, #dive-tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .25rem;
+  margin: 0 0 .9rem;
+}
+.pro-tabs button, #dive-tools .text {
+  color: var(--ink);
+  background: var(--foam);
+  min-height: 44px;
+  justify-content: center;
+  padding: .3rem;
+  font-size: .88rem;
+  overflow-wrap: anywhere;
+}
+#toolbox::after { content: ' ▾'; }
+#toolbox[aria-expanded=true]::after { content: ' ▴'; }
+#toolbox[aria-expanded=true] { box-shadow: inset 0 0 0 2px var(--sea); }
+.pro-tabs [aria-pressed=true] { background: var(--sea); color: var(--paper); }
+#dive-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#dive-tools .text { border-radius: .7rem; text-align: center; }
+#content .about-copy a { display: inline; margin: 0; color: var(--sea); text-decoration: underline; text-underline-offset: .17em; }
+#swim-visibility { margin-block: .85rem; }
+#swim-visibility label { display: flex; justify-content: space-between; }
+#swim-distance { color: var(--sea); }
+#swim-range { width: 100%; min-height: 44px; accent-color: var(--sea); }
+#swim-auto { width: 100%; }
 #extras,
 #places {
   margin: 0;
@@ -2565,9 +2617,6 @@ body.ready.unlocked #map {
   overflow-wrap: anywhere;
 }
 @media (max-height: 650px) {
-  #welcome:has(#arrival:not([hidden])) .panorama {
-    display: none;
-  }
   #welcome .pad {
     padding-top: 0.8rem;
   }
@@ -2577,10 +2626,6 @@ body.ready.unlocked #map {
   #arrival {
     font-size: 0.9rem;
     padding: 0.55rem 0.75rem;
-  }
-  #welcome #limits {
-    padding: 0.4rem;
-    font-size: 0.79rem;
   }
 }
 
@@ -3127,14 +3172,6 @@ body.interactive[data-mode='dossier'] {
   }
 }
 
-#sample-label {
-  display: none;
-}
-body[data-mode='dossier'] #received[hidden] + #sample-label {
-  display: block;
-  letter-spacing: 0.055em;
-  text-align: center;
-}
 @media (max-width: 370px) {
   body[data-mode='dossier'] .brand img {
     display: none;
@@ -4133,13 +4170,17 @@ button.term, #cinema button.term {
 #help:hover { background: var(--foam); }
 header .tools { gap: .15rem; }
 @media (max-width: 420px) {
-  body[data-mode='dossier'] .brand span, header:has(#received:not([hidden])) .brand span { display: none; }
-  body[data-mode='dossier'] header .brand img { display: block; width: 28px; }
-  header:has(#received:not([hidden])) .brand img { display: block; width: 28px; }
+  header:has(#received:not([hidden])) #received {
+    max-width: 23vw;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  header:has(#received:not([hidden])) .brand span { font-size: .92rem; }
+  header:has(#received:not([hidden])) { column-gap: .2rem; }
 }
 @media (max-width: 365px) {
-  #welcome:has(#visit:not([hidden])) .panorama { max-height: 2.6rem; object-fit: cover; }
-  #welcome #destinations { gap: .35rem; }
+  #welcome #destinations { gap: .3rem; margin-top: .4rem; }
+  #welcome .pad { padding-block: .65rem; }
   #welcome #destinations button { min-height: 44px; }
 }
 #cinema.roaming #instruments { top: calc(60px + env(safe-area-inset-top)); }
@@ -4169,7 +4210,6 @@ header .tools { gap: .15rem; }
 #computer div { flex-wrap: wrap; justify-content: space-evenly; }
 #computer span { white-space: nowrap; }
 @media (max-height: 615px) {
-  #welcome .panorama { max-height: 15vh; object-fit: cover; }
   #welcome #destinations { margin-top: .35rem; }
 }
 @media (max-height: 440px) {

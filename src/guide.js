@@ -1,7 +1,6 @@
 // JB-B6-1/2/3. Read-only views of one edition. Never consult form fields or local storage.
 const DiveGuide = (() => {
   function when(e) {
-    if (e.original) return 'Original plan · No date';
     const date = new Date(e.date + 'T12:00:00Z').toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
@@ -16,7 +15,6 @@ const DiveGuide = (() => {
   // Approximate solar elevation for scene lighting only. Resolve civil time at
   // the site, independent of the viewer's timezone. Missing times use daylight.
   function dark(site, e) {
-    if (e?.original) return e.night;
     if (!e?.time || e.status === 'Canceled') return false;
     const clock = new Intl.DateTimeFormat('en-GB', {
       timeZone: site.timezone,
@@ -41,11 +39,18 @@ const DiveGuide = (() => {
   }
 
   const directions = (to) => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(to);
-  function mount(site, $, el, level) {
+  function mount(site, $, el, level, setUnits) {
     const root = $('itinerary');
     const pin = directions(site.latitude + ',' + site.longitude);
     $('meet-pin').href = pin;
-    let repaint;
+    let repaint, updateValues;
+    function refreshUnits() {
+      updateValues?.();
+      const rule = $('flag-distance');
+      if (rule) rule.textContent = CoveSettings.metric()
+        ? site.safety.replace('100 feet', '30.48 metres') : site.safety;
+      refreshMap();
+    }
     function refreshMap() {
       repaint?.();
     }
@@ -72,7 +77,7 @@ const DiveGuide = (() => {
       const e = received || site.standard;
       const canceled = e.status === 'Canceled';
       root.replaceChildren();
-      repaint = null;
+      repaint = updateValues = null;
       for (const id of ['to-meet', 'to-gear', 'to-dive']) $(id).onclick = null;
       $('plan-jumps').hidden = canceled;
       $('codes').hidden = canceled;
@@ -86,16 +91,17 @@ const DiveGuide = (() => {
       const night = dark(site, e);
       const cover = el('div', '', root, 'plan-cover');
       Object.assign(el('img', '', cover), {
-        src: 'assets/lake.svg?v=Explore4' + (night ? '#moon' : ''),
+        src: 'assets/lake.svg?v=Explore5' + (night ? '#moon' : ''),
         alt: '',
       });
-      el(
+      const badge = el(
         'small',
         !received
           ? 'Example dive'
           : (source === 'Your preview' ? 'Preview · ' : '') + (e.time ? 'Meet · ' : '') + when(e),
         cover,
       );
+      if (!received) badge.id = 'sample-label';
       el(
         'h1',
         e.goal === 'Shore orientation'
@@ -121,7 +127,7 @@ const DiveGuide = (() => {
         'Meet the group',
         received ? e.meet || 'Check with your guide for the meeting point.' : site.meeting,
       );
-      if (received && !e.time && !e.original) el('p', 'Check with your guide for the meeting time.', meet);
+      if (received && !e.time) el('p', 'Check with your guide for the meeting time.', meet);
       if (!received) {
         el('p', site.crew, meet);
         link(meet, 'Directions to lake parking', pin);
@@ -163,8 +169,7 @@ const DiveGuide = (() => {
           'Proposed dive',
           'We’ll review conditions and agree on our limits together at the lake.',
         );
-        let units = e.system;
-        if (e.original) el('p', e.mapNote, values, 'fine');
+        let units = $('display-units').value;
         const conflict = Outing.issue(e.profile);
         if (conflict) el('p', conflict + ' Ask your guide for a corrected link.', values, 'notice');
         // JB-112. Let guests choose their units before reading any limits.
@@ -211,11 +216,15 @@ const DiveGuide = (() => {
           toggle.textContent = units === 'US' ? 'Show m / bar' : 'Show ft / psi';
         }
         toggle.hidden = grid.hidden;
-        if (!grid.hidden) redraw();
+        updateValues = () => {
+          units = $('display-units').value;
+          if (!grid.hidden) redraw();
+          feedback.textContent = '';
+        };
+        updateValues();
         toggle.onclick = () => {
           if (conflict) return;
-          units = units === 'US' ? 'SI' : 'US';
-          redraw();
+          setUnits(units === 'US' ? 'SI' : 'US');
           feedback.textContent =
             units === 'SI' ? 'Depths in metres. Pressures in bar.' : 'Depths in feet. Pressures in psi.';
         };
@@ -236,7 +245,8 @@ const DiveGuide = (() => {
         'Before we get wet',
         'We’ll pair up, check our gear and practice signals. Speak up if anything feels off. Anyone can call the dive.',
       );
-      el('p', site.safety, team);
+      el('p', CoveSettings.metric()
+        ? site.safety.replace('100 feet', '30.48 metres') : site.safety, team).id = 'flag-distance';
       link(team, site.rulesLabel, site.rules);
       const after = chapter(
         'After the dive',
@@ -248,7 +258,7 @@ const DiveGuide = (() => {
       const log = el('button', 'MySSI codes', after, 'primary wide');
       log.onclick = () => $('codes').click();
     }
-    return { display, refreshMap };
+    return { display, refreshMap, refreshUnits };
   }
 
   // Prompts for the guide only. Never interpolate a guest message into spoken copy.

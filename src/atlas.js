@@ -275,7 +275,7 @@ globalThis.CoveAtlas = (() => {
           : ['inlet', 'bluff', ...steps];
         draw(map, elevation, { focus, wide: places.includes('parking'), places });
         map.hidden = false;
-        note.textContent = 'Example · Lake elevation ' + elevation.toFixed(2) + ' ft NGVD 29';
+        note.textContent = 'Example · Lake elevation ' + CoveSettings.length(elevation) + ' NGVD 29';
       } catch {
         map.hidden = true;
         note.textContent = 'Example · Map unavailable';

@@ -707,15 +707,6 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
   else plate.addEventListener('load', attach, { once: true });
   return {
     visit,
-    restoreView(values) {
-      flight = null;
-      if (focusIndex >= 0) frameStop();
-      else camera.clearViewOffset();
-      camera.position.fromArray(values);
-      controls.target.fromArray(values, 3);
-      controls.update();
-      redraw = true;
-    },
     cinematic:
       typeof createCoveLens === 'function' && typeof createPixels === 'function'
         ? ($, free, motion, plain, level, anchor) => {

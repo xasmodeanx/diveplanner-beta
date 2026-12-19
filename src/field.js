@@ -44,7 +44,7 @@ const FieldBook = (() => {
       stop: 1,
       art: 6,
       title: 'A marker on the surface',
-      text: 'A buoy can mark a site for a single dive. The red flag with a white stripe marks divers in the water.',
+      text: 'The red flag with a white stripe marks divers in the water.',
     },
   ];
   const stories = [
@@ -83,7 +83,7 @@ const FieldBook = (() => {
     },
     {
       stop: 1, portrait: 'laugh', title: 'What I found out later',
-      text: 'He always wears a wetsuit. He just wanted me to come diving. He’s a big part of why I still do.',
+      text: 'He always wears a wetsuit. He just wanted me to come diving.',
     },
     {
       stop: 4, art: 6, title: 'Farther out than I thought',
@@ -108,6 +108,11 @@ function createFieldGuide(byId, visit, leave) {
   };
   const panel = byId('journal');
   let book, index;
+  function wording(entry) {
+    return entry.light && CoveSettings.metric()
+      ? entry.text.replace('45 feet', '13.7 metres').replace('60 feet', '18.3 metres')
+      : entry.text;
+  }
   function display(position) {
     index = position;
     const [title, pages] = books[book];
@@ -116,7 +121,7 @@ function createFieldGuide(byId, visit, leave) {
       (index + 1) + ' / ' + pages.length;
     byId('subject').textContent = entry.title;
     const caption = byId('caption');
-    caption.textContent = entry.text;
+    caption.textContent = wording(entry);
     if (entry.source) {
       const [phrase, url] = entry.source;
       const at = entry.text.indexOf(phrase);
@@ -152,5 +157,11 @@ function createFieldGuide(byId, visit, leave) {
   byId('earlier').onclick = () => { if (index > 0) display(index - 1); };
   byId('later').onclick = () => index + 1 === books[book][1].length ? close() : display(index + 1);
   byId('books').hidden = false;
-  return { readingBuddies: () => !panel.hidden && book === 'dive-log' };
+  return {
+    refreshUnits() {
+      if (!panel.hidden && books[book]?.[1][index].light) {
+        byId('caption').textContent = wording(books[book][1][index]);
+      }
+    },
+  };
 }

@@ -45,6 +45,7 @@ globalThis.createCoveLens = function ({
     previous = 0,
     dirty = true,
     wetMode = !free,
+    visibilityFeet = null,
     lit = true,
     angle = 0.76,
     pitch = -0.14;
@@ -64,6 +65,7 @@ globalThis.createCoveLens = function ({
     crab = [-92, c + 0.055, 35];
   const approach = JuniperGeography.approach(grid, surface, i);
   const stopAt = Site.stopAt(pool);
+  const contrast = Math.sqrt(-Math.log(0.25));
   const stopEye = Site.position(stopAt, pool);
   const direction = Site.facing(stopAt, pool);
   const stopView = [stopEye, [stopEye[0] + direction[0], stopEye[1] + 1, stopEye[2] + direction[2]]];
@@ -368,6 +370,31 @@ globalThis.createCoveLens = function ({
       }
     });
     on(window, 'keyup', (e) => keys.delete(keyName(e)));
+    // JB-185. Visibility affects this swim alone. FogExp2 leaves a quarter of the
+    // contrast at the selected distance in local feet. Auto keeps seasonal haze.
+    const range = $('swim-range');
+    function visibility() {
+      const season = CoveWater.sample(surface - lens.position.y, CoveWater.month(true), night);
+      const feet = visibilityFeet ?? clamp(Math.round(contrast / season.haze), 2, 20);
+      range.value = feet;
+      const distance = CoveSettings.length(feet, CoveSettings.metric() ? 1 : 0);
+      const text = visibilityFeet === null ? 'Seasonal' : distance;
+      $('swim-distance').textContent = text;
+      range.setAttribute('aria-valuetext', text);
+      $('swim-auto').disabled = visibilityFeet === null;
+      dirty = true;
+    }
+    on(range, 'input', () => {
+      visibilityFeet = range.valueAsNumber;
+      visibility();
+    });
+    on($('swim-auto'), 'click', () => {
+      visibilityFeet = null;
+      visibility();
+      range.focus();
+    });
+    on($('swim-season'), 'change', visibility);
+    on($('pocket'), 'click', visibility);
     on($('wet'), 'click', () => {
       wetMode = !wetMode;
       labels();
@@ -380,6 +407,9 @@ globalThis.createCoveLens = function ({
     function labels() {
       $('lamp').setAttribute('aria-pressed', lit);
       $('wet').setAttribute('aria-pressed', wetMode);
+      $('swim-visibility').hidden = !wetMode;
+      $('season-tip').hidden = wetMode;
+      if (wetMode) visibility();
       dirty = true;
     }
   }
@@ -560,6 +590,8 @@ globalThis.createCoveLens = function ({
     }
     const month = CoveWater.month(free);
     const sample = CoveWater.sample(depth, month, night);
+    if (free && lakeWater && visibilityFeet !== null)
+      sample.haze = sample.swimHaze = contrast / visibilityFeet;
     const fog = wet ? (lakeWater ? sample.color : 0x358697) : 0x88cddc;
     moonlight?.(lens, night && !wet);
     scene.background.setHex(night ? (wet ? 0x071e29 : 0x091632) : fog);

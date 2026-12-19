@@ -245,27 +245,10 @@ const CoveStory = [
     'The cove comes into view from above.',
   ],
 ];
-// Public links carry no outing state. Use only bounded named shots or a
-// validated orbit (eye, aim, pool elevation in local feet, water and lighting).
+// JB-188. Adventure is the only public shortcut. Saved cameras are retired.
 const CoveLink = {
   parse(hash) {
-    if (hash === '#adventure') return { adventure: true };
-    if (/^#place-[0-6]$/.test(hash)) return { place: Number(hash.at(-1)) };
-    if (!/^#view=(-?\d{1,4}(?:\.\d{1,2})?,){7}[012],[01](?:@[0-5])?$/.test(hash)) return null;
-    const [orbit, focus] = hash.slice(6).split('@'),
-      values = orbit.split(',').map(Number),
-      [x, y, z, a, b, c, p] = values;
-    if (
-      p < Site.level.min ||
-      p > Site.level.max ||
-      Math.max(Math.abs(a), Math.abs(c)) > 800 ||
-      Math.abs(b) > 360 ||
-      Math.hypot(x - a, y - b, z - c) > 1901 ||
-      Math.hypot(x - a, y - b, z - c) < 3.9 ||
-      y < b - 65
-    )
-      return null;
-    return { values, place: focus === undefined ? -1 : Number(focus) };
+    return hash === '#adventure' ? { adventure: true } : null;
   },
 };
 
