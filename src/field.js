@@ -16,8 +16,8 @@ const FieldBook = (() => {
     {
       stop: 3,
       art: 1,
-      title: 'Whiskers in the shadows',
-      text: 'A catfish against dark rock looks a lot like a shadow. Then the shadow grows whiskers.',
+      title: 'Catfish',
+      text: 'Look for the long whiskers on either side of the mouth. The catfish rests between boulders.',
       clue: 'Which shapes are boulders?',
       reveal:
         'The broken edges below the fish belong to the rocks. Follow the smooth curve of the belly to the tail.',
@@ -73,7 +73,7 @@ const FieldBook = (() => {
       stop: 1,
       art: 4,
       title: 'Water from two slopes',
-      text: 'A drop of snowmelt from the western slope can wind up in this cove. The Fryingpan–Arkansas Project brings water across the Continental Divide.',
+      text: 'Pueblo Reservoir stores Arkansas River water. The Fryingpan–Arkansas Project also brings water here from across the Continental Divide.',
       source: ['Reservoir history', reservoir],
     },
     {
@@ -86,21 +86,21 @@ const FieldBook = (() => {
     {
       stop: 4,
       art: 0,
-      title: 'A wheel at a time',
+      title: 'Identifying the pickup',
       text: 'Even divers who know this cove can miss the truck. In murky water, a whole pickup can shrink to a single wheel.',
     },
     {
       stop: 1,
       art: 6,
-      title: 'Above the bubbles',
+      title: 'Boat traffic',
       text: 'A boat passes overhead. A fishing line disappears into the water. Ask your guide about traffic, lines, the dive flag and keeping mussels off your gear.',
       source: ['Park activities', park + '/lake-pueblo-state-park-park-highlights'],
     },
     {
       stop: 0,
       art: 5,
-      title: 'The road home',
-      text: 'On the ride home, which story will you tell first? If you’re driving north toward Monument Hill or west over Monarch Pass, the road takes you higher after the dive. Talk through that climb with your guide before you get in the water.',
+      title: 'Elevation on the drive home',
+      text: 'If you’re driving north toward Monument Hill or west over Monarch Pass, the road takes you higher after the dive. Talk through that climb with your guide before you get in the water.',
     },
   ];
   return { spots, stories };
@@ -133,12 +133,12 @@ function createFieldGuide(byId, visit, leave) {
     const last = position === pages.length - 1;
     const tales = pages === stories;
     byId('folio').textContent =
-      (tales ? 'Cove stories' : 'Spotter’s guide') + ' · ' + (index + 1) + ' / ' + pages.length;
+      (tales ? 'Cove history' : 'Spotter’s guide') + ' · ' + (index + 1) + ' / ' + pages.length;
     byId('subject').textContent = entry.title;
     byId('caption').textContent = entry.text;
     byId('journal').querySelector('.plate').style.backgroundPositionY = (entry.art * 100) / 6 + '%';
     byId('earlier').disabled = index === 0;
-    byId('later').textContent = last ? 'Back to Discover' : tales ? 'Next story →' : 'Next sketch →';
+    byId('later').textContent = last ? 'Back to Cove guide' : tales ? 'Next story →' : 'Next sketch →';
     turn.hidden = !tales;
     if (timer === undefined) pause();
     bonus.hidden = !entry.clue;

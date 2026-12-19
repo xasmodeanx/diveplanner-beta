@@ -67,7 +67,7 @@ const Site = (() => {
     ],
     [
       'The V',
-      'Two banks meet',
+      'Shore entry',
       'The V moves as the lake rises and falls.',
       'inlet',
       'Waves',
@@ -75,7 +75,7 @@ const Site = (() => {
     ],
     [
       'The cliff',
-      'Above the water',
+      'Rocky point east of the V',
       'The rocky point east of the V rises above the water.',
       'bluff',
       'Mountain',
@@ -83,7 +83,7 @@ const Site = (() => {
     ],
     [
       'Rock garden',
-      'Look for the whiskers',
+      'Catfish and crayfish',
       'The shadow between the boulders is a catfish.',
       'rocks',
       'Fish',
@@ -91,7 +91,7 @@ const Site = (() => {
     ],
     [
       'The wreck',
-      'There she is!',
+      'Pickup and trailer',
       'The pickup is upside down with the trailer folded over it.',
       'wreck',
       'Truck',
@@ -99,7 +99,7 @@ const Site = (() => {
     ],
     [
       'East wall',
-      'Below the surface',
+      'Submerged ledges',
       'The submerged rock face drops into the cove below the point.',
       'wall',
       'Waves',
@@ -147,7 +147,7 @@ const Site = (() => {
   }
   const chapters = [
     [0, 'The V'],
-    [0.085, 'Below the surface'],
+    [0.085, 'Submerged ledges'],
     [0.166, 'Rock garden'],
     [0.235, 'East wall'],
     [0.335, 'The wreck'],

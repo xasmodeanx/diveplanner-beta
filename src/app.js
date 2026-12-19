@@ -124,46 +124,29 @@
   const version = $('edition-label').textContent;
   // JB-119. Each object has the same reading in the keyboard and map views.
   const finds = {
-    road: [
-      'The last walk in fins',
-      'Follow the yellow car around Picnic Road. From the pullout, trace the path to the V. Now imagine walking back up it in your fins. I carry mine. — Bubbles',
-    ],
-    trees: [
-      'A forest in miniature',
-      'Those dark green dots on the bluff are junipers. The trees give the cove its scale. Look at the little cars tucked between them.',
-    ],
-    boats: [
-      'Crossing wakes',
-      'Watch the boats pass each other. From just below the surface you might hear a motor long before you see the hull.',
-    ],
-    flag: [
-      'A second view of the dive',
-      'Find the red flag with the white stripe. Picture the swim from a boat. What could someone at the wheel see of our group?',
-    ],
-    cliff: [
-      'Room at the point',
-      'Look for the people above the water. That shelf is easier to spot from the inlet. Cliff jumping is prohibited here.',
-    ],
-    rocks: [
-      'The gaps between rocks',
-      'Look under the lip of a rock. A couple of thin feelers can give away a crayfish long before you see its claws.',
-    ],
-    animals: [
-      'A flash of silver',
-      'Watch a school turn. For a second all those little fish catch the light at once. Down on the bottom, look for black clam shells.',
-    ],
-    wreck: [
-      'Two sets of wheels',
-      'The pickup is upside down. The trailer folded over it. See if you can pick out where one frame ends and the other begins.',
-    ],
+    road: [0, 'Path to the water', 'From the parking bays, the path slopes down to the V. The return walk is uphill.'],
+    trees: [0, 'Junipers', 'The junipers grow along the bluff between the road and the shoreline.'],
+    boats: [1, 'Boat traffic', 'Boats cross the mouth of the cove. Their wakes can reach the entry.'],
+    flag: [1, 'Dive flag', 'Look for the red flag with a white diagonal stripe above the divers.'],
+    cliff: [2, 'The point', 'The shelf above the water is visible from the inlet. Cliff jumping is prohibited here.'],
+    rocks: [3, 'Crayfish', 'Look for long antennae extending from gaps beneath the rocks.'],
+    animals: [3, 'Fish and clams', 'Small fish school above the rocks. Look for dark clam shells on the bottom.'],
+    wreck: [4, 'Pickup and trailer', 'The wheels face up. The trailer frame rests across the underside of the pickup.'],
   };
-  for (const [title, text] of Object.values(finds)) {
-    const row = el('button', title, $('finds'), 'text');
-    row.onclick = () => el('p', text, modal(title));
+  // JB-119, JB-176. Keep each map observation with its landmark in the guide.
+  function observations(index) {
+    const host = $('finds');
+    host.replaceChildren();
+    for (const [stop, title, text] of Object.values(finds)) {
+      // The wreck page already describes both vehicles in its main caption.
+      if (stop !== index || Site.stops[index][3] === 'wreck') continue;
+      el('h3', title, host);
+      el('p', text, host);
+    }
   }
   $('stage').addEventListener('discovery', ({ detail }) => {
     if (!Object.hasOwn(finds, detail)) return;
-    const [title, text] = finds[detail];
+    const [, title, text] = finds[detail];
     el('p', text, modal(title));
   });
   let disposeReplay;
@@ -214,13 +197,18 @@
     });
   }
   function help() {
-    const dest = modal('Site info · ' + version);
+    const dest = modal('About Juniper Breaks · ' + version);
+    el('h3', 'How we mapped the cove', dest);
+    el('p', 'We built the land and lakebed from 101,745 distinct elevation points in the Bureau of Reclamation’s 2023 survey. The points are 5 feet apart around the cove and 20 feet apart farther out.', dest);
+    el('p', 'We traced Picnic Road and the parking bays from USGS aerial photos. Local divers helped place the pickup and trailer. The wreck’s location and orientation are estimates.', dest);
+    el('p', 'The starting shoreline uses a USGS lake level from November 11, 2026. In View options, change the lake elevation to see how the water moves up the banks. Contours are 10 feet apart vertically.', dest);
+    el('h3', 'What the readings mean', dest);
+    el('p', 'On the map, depth follows Bubbles and Wink. In Free swim the computer follows you. We used local dive readings to estimate temperatures at different depths. Winter uses November readings. Light, visibility and wildlife are illustrations.', dest);
+    el('p', 'Free swim is a simulation. Its depths, gas, alerts and no-decompression limits are for exploring here. Use your own instruments and your team’s plan at the lake.', dest);
     el('h3', 'At the lake', dest);
-    el(
-      'p',
-      'Juniper Breaks is on Picnic Road in Lake Pueblo State Park. Check the meeting spot, park access, fees, gear and conditions with your guide.',
-      dest,
-    );
+    el('p', 'Check the meeting spot, park access, fees, gear and conditions with your guide. Open the latest outing link while you have service.', dest);
+    el('h3', 'Sources and local resources', dest);
+    const references = el('div', '', dest, 'references');
     for (const [text, href] of [
       ['Park access & passes', 'https://cpw.state.co.us/state-parks/lake-pueblo-state-park'],
       ['Colorado water activities & diving rules', 'https://cpw.state.co.us/activities/water-activities'],
@@ -228,44 +216,24 @@
         'USGS aerial imagery',
         'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer',
       ],
+      ['Reservoir history', 'https://www.usbr.gov/gp/ecao/pueblo/pueblo.html'],
+      ['Reservoir timeline · PDF', 'https://www.usbr.gov/gp/aop/fa/fa24.pdf#page=7'],
+      ['Tracks near Swallows · archive photo', 'https://dp.la/item/e9ff44ce1b6ec03df0860fba7ed8b939'],
       ['2023 Pueblo Reservoir survey', 'https://data.usbr.gov/catalog/4596/item/133939'],
       ['USGS reservoir gauge', 'https://waterdata.usgs.gov/monitoring-location/USGS-07099350/'],
       ['Colorado Springs dive center', 'https://www.diventures.com/locations/colorado-springs/'],
       ['DAN emergency resources', 'https://dan.org/health-medicine/medical-services/emergency-assistance/'],
     ]) {
-      const a = el('a', text + ' ↗', dest);
+      const a = el('a', text + ' ↗', references);
       a.href = href;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
     }
-    el('h3', 'About the illustration', dest);
-    el(
-      'p',
-      'The lakebed comes from the Bureau of Reclamation’s five-foot grid. The water starts at a past USGS reading. Change Lake elevation to see the inlet move. Each contour marks ten feet of elevation.',
-      dest,
-    );
-    el(
-      'p',
-      'Drag to turn the view. Pinch or scroll to zoom. Tap a car, the flag or a tree for its story. Hold the lake bed to inspect a depth. Measure → Legs keeps your straight lines together.',
-      dest,
-    );
-    el(
-      'p',
-      'Local divers helped place the pickup. Its position, direction and trailer shape are estimates. Hide it to see the surveyed slope. The road and parking bays follow USGS aerial photos. Only some trails appear. North is true north. We drew the wildlife, light and water clarity for the tour.',
-      dest,
-    );
-    el(
-      'p',
-      'The compass follows your view. In Explore, the depth follows the buddies. In the water it follows you. The outing month sets the temperature. Without a date, we use this month. Try a different season in View options. Summer cools off below the warm layer. In late fall it can feel the same all the way down. We’re still guessing about winter. Visibility varies on every dive. The ruler measures a straight line across the model.',
-      dest,
-    );
-    el('h3', 'Before you leave', dest);
-    el('p', 'Open your guide’s latest link while you have service. Keep the tab open at the lake.', dest);
   }
   // JB-161. Native buttons give the same contextual help by touch and keyboard.
   const definitions = {
     thermocline: 'A layer of water where the temperature drops quickly as you go deeper.',
-    ndl: 'No-decompression limit. Here it estimates extra minutes at your current simulated depth before a direct ascent. The example starts fresh and assumes a 9 m/min ascent. Its ZH-L16C model uses a gradient factor of 85%. Use this example only in the simulation.',
+    ndl: 'No-decompression limit. Here it estimates extra minutes at your current depth before a direct ascent. The example starts fresh and assumes a 9 m/min ascent. Its ZH-L16C model uses a gradient factor of 85%.',
     inlet: 'The little V where the lake reaches into the shore.',
     pullout: 'The parking area beside Picnic Road.',
     ledge: 'A shelf in the rock wall.',
@@ -287,7 +255,6 @@
     });
   }
   click('help', help);
-  click('resources', help);
 
   // Plan edits update exactly one source quantity. A unit change redraws only.
   fill('goal', Outing.goals);
@@ -1417,6 +1384,7 @@
     for (const node of all('.plain-guide')) node.hidden = enabled;
     $('tour-label').textContent = enabled ? 'Adventure with Bubbles' : 'Adventure';
     show('walk', readyToEnter && canTour && !canceled && !direct);
+    show('visit', readyToEnter && !canceled && !direct);
     $('adventure-tab').setAttribute('aria-label', bookmark ? 'Resume adventure' : finished ? 'Replay adventure' : 'Adventure');
     show('adventure-tab', canTour && !canceled);
     show('next', canTour && !canceled);
@@ -1549,12 +1517,43 @@
       line = 'About ' + temp(5) + ' in the shallows. We haven’t pinned down a thermocline.';
     } else if (name === 'Spring') {
       line = 'Gradual cooling from ' + temp(5) + ' to ' + temp(55) + '. No clear break.';
-    } else line = 'Winter is an estimate. We don’t have a winter thermocline reading yet.';
+    } else line = 'No winter readings yet. Using November temperatures, about ' + temp(5) + ' at all depths.';
     for (const id of ['layer-band', 'swim-band']) {
       $(id).textContent = line;
       markTerms($(id));
     }
   }
+  // JB-175–176. Draw labels from the same month, units and curve as the computer.
+  // The guide is also available when the device cannot draw the 3D scene.
+  show('thermal', !!globalThis.CoveWater);
+  click('thermal', () => {
+    const host = modal('Thermocline');
+    const month = CoveWater.month(true);
+    const metric = $('display-units').value === 'SI';
+    const name = CoveWater.sample(0, month).name;
+    el('p', 'A thermocline is a layer where water temperature drops quickly with depth.', host);
+    const [{ top, bottom }] = CoveWater.thermoclines(6);
+    const depth = (ft) => metric ? Math.round(ft * 0.3048) + ' m' : ft + ' ft';
+    const temp = (ft, season) => CoveWater.temperature(ft, season, metric) + (metric ? '°C' : '°F');
+    el('p', 'Our summer readings show the sharpest change between ' + depth(top) + ' and ' +
+      depth(bottom) + '. In November, readings were nearly the same at every depth we checked.', host);
+    el('h3', 'Estimated temperatures', host);
+    const table = el('table', '', host, 'temperatures');
+    table.setAttribute('aria-label', 'Water temperature by depth');
+    const heading = table.createTHead().insertRow();
+    for (const label of ['Depth', name === 'Winter' ? 'November' : name, ...(name === 'Summer' ? [] : ['Summer'])])
+      el('th', label, heading).scope = 'col';
+    const body = table.createTBody();
+    for (let ft = 5; ft <= 65; ft += 10) {
+      const row = body.insertRow();
+      el('th', depth(ft), row).scope = 'row';
+      el('td', temp(ft, month), row);
+      if (name !== 'Summer') el('td', temp(ft, 6), row);
+      if (ft === top || ft === bottom) row.lastChild.className = 'transition-band';
+    }
+    if (name === 'Winter') el('p', 'We use November temperatures until we have winter readings.', host);
+    if (scene) el('p', 'Choose a season in View options to change the readings here and in Free swim.', host);
+  });
   function seasonOptions() {
     if (!globalThis.CoveWater) return;
     const title = (month) => CoveWater.sample(0, month).name;
@@ -1714,7 +1713,7 @@
     welcome.scrollTop = 0;
   }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let night = false, clarity = 0;
+  let night = false;
   const flags = {};
   const pins = [];
   Object.assign(pool, { min: Site.level.min, max: Site.level.max, step: 0.01, value: Site.level.reference });
@@ -1821,12 +1820,11 @@
     paintGuide();
   }
   // JB-059. Keep one branch of the guide open. Back changes the page,
-  // Close exposes the map, and Overview alone resets the camera.
+  // Closing a panel preserves the camera. The house button restores the overview.
   // JB-159. Places and discoveries share one list and one return path.
   function guidePage(page = 'home') {
     $('explore').dataset.page = page;
-    $('guide-heading').textContent = page === 'journal' ? 'Cove stories' : 'Cove guide';
-    show('field', page === 'home');
+    $('guide-heading').textContent = page === 'journal' ? 'Field guide' : 'Cove guide';
     show('back', page === 'stop');
     show('shelf', page === 'journal');
     top();
@@ -1876,10 +1874,7 @@
   function daylight() {
     if (!scene) return;
     if (night !== DiveGuide.dark(Juniper, session.active?.edition)) $('night').click();
-    if (clarity !== 0) {
-      clarity = 2;
-      $('water').click();
-    }
+    setWater(0);
   }
   const canTour = typeof createAdventure === 'function' && typeof CoveLink !== 'undefined';
   const adventure = !canTour
@@ -1912,7 +1907,7 @@
     const values = view.values;
     daylight();
     changePool(values[6]);
-    for (let i = 0; i < values[7]; i++) $('water').click();
+    setWater(values[7]);
     if (night !== !!values[8]) $('night').click();
     scene.restoreView(values);
   }
@@ -1950,6 +1945,7 @@
       show('directions', index === 0);
       show('across-loop', index === 0 || index === restroom);
       $('across-loop').textContent = index === 0 ? 'Show restroom' : 'Show parking';
+      observations(index);
       describeStop();
       show('previous', false);
       $('next').textContent = bookmark ? 'Resume adventure' : 'Start the adventure';
@@ -1988,21 +1984,32 @@
     drawer(true);
     guidePage();
   }
+  // JB-176. Reuse the landmark row for every kind of guide entry.
+  function guideEntry(button, symbol, name, description) {
+    button.classList.add('guide-entry');
+    button.replaceChildren();
+    icon(el('span', '', button, 'medal'), symbol);
+    const label = el('div', name, button);
+    el('em', description, label);
+    icon(el('span', '', button), 'ChevronRight');
+  }
+  for (const [id, symbol, description] of [
+    ['thermal', 'Waves', 'Water temperature by depth'],
+    ['levels', 'SlidersHorizontal', 'Compare shorelines'],
+    ['spot', 'Fish', 'Fish, landmarks and the wreck'],
+    ['tales', 'BookOpen', 'Geology, the dam and diving here'],
+    ['trip-open', 'Search', 'Find the pickup with Bubbles'],
+    ['dive-log', 'Users', 'Stories from Bubbles’ dive log'],
+  ]) guideEntry($(id), symbol, $(id).textContent, description);
   Site.stops.forEach(([name, title, , , symbol], i) => {
-    function place(parent) {
-      const b = el('button', '', $(parent));
-      b.onclick = () => explore(i);
-      icon(el('span', '', b, 'medal'), symbol);
-      return b;
-    }
-    const b = place('stops');
-    const label = el('div', name, b);
-    el('em', title, label);
-    icon(el('span', '', b), 'ChevronRight');
-
-    const pin = place('pins');
-    pin.firstChild.className = '';
-    pin.firstChild.dataset.i = symbol;
+    const b = el('button', '', $('stops'));
+    b.onclick = () => explore(i);
+    guideEntry(b, symbol, name, title);
+    const pin = el('button', '', $('pins'));
+    pin.onclick = () => explore(i);
+    const marker = el('span', '', pin);
+    marker.dataset.i = symbol;
+    icon(marker, symbol);
     pin.append(name);
     pins.push(pin);
   });
@@ -2014,19 +2021,27 @@
     adventure.exit();
     startAdventure();
   });
-  click('swim-plan', () => {
-    adventure.exit();
+  // JB-173. Both shortcuts use the guest Plan tab and preserve the active outing.
+  function visitPlan() {
     const plan = document.querySelector('header [data-tab="dossier"]');
     plan.click();
     plan.focus();
+  }
+  click('visit', () => {
+    welcome.close();
+    visitPlan();
+  });
+  click('swim-plan', () => {
+    adventure.exit();
+    visitPlan();
   });
   $('cinema').addEventListener('model-return', () => {
     adventure.exit();
-    report('The swim went outside the simulation limits. You’re back over the cove.');
+    report('Your dive computer reached its limit. You’re back over the cove.');
   });
   $('cinema').addEventListener('gas-return', () => {
     adventure.exit();
-    report('Simulated swim ended at low gas. You’re back over the cove.');
+    report('Your swim ended at low gas. You’re back over the cove.');
   });
   click('back', () => {
     returnToGuide();
@@ -2050,11 +2065,12 @@
     $('night').setAttribute('aria-pressed', night);
     icon($('night'), night ? 'Sun' : 'Moon');
   });
-  click('water', () => {
-    clarity = (clarity + 1) % 3;
-    $('water').lastElementChild.textContent = ['Clear water', 'Lake water', 'Cutaway'][clarity];
-    scene?.water(clarity);
-  });
+  // JB-174. A saved view and a direct choice use the same three display modes.
+  function setWater(index) {
+    $('water').selectedIndex = index;
+    scene?.water(index);
+  }
+  $('water').onchange = () => setWater($('water').selectedIndex);
   click('closer', () => scene.zoom(0.8));
   click('farther', () => scene.zoom(1.25));
   function expand(full) {
@@ -2145,6 +2161,7 @@
     $('enter').disabled = !readyToEnter;
     const choose = readyToEnter && canTour && !direct && session.active?.edition.status !== 'Canceled';
     show('walk', choose);
+    show('visit', readyToEnter && !direct && session.active?.edition.status !== 'Canceled');
     $('enter').className = choose ? 'outline wide' : 'primary wide';
     if (
       firstReady &&
@@ -2192,7 +2209,7 @@
   }
   // Do not make the tour, notes or invitation wait for optional reading.
   async function fieldGuide() {
-    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=Explore2');
+    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=Explore3');
     journal = createFieldGuide(
       $,
       (index) => {
@@ -2211,7 +2228,7 @@
   // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=Explore2');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=Explore3');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(

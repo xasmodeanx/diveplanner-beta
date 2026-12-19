@@ -2,11 +2,13 @@
 // Rows give illustrative °F at 5, 15, ... 65 freshwater feet. Hold the ends.
 // Haze and tint are art direction. A temperature never predicts visibility.
 globalThis.CoveWater = (() => {
-  const winter = ['Winter', [42, 42, 41, 41, 40, 40, 40], 0x23576c, 0.058];
   const spring = ['Spring', [59, 58, 57, 56, 55, 52, 52], 0x21544d, 0.11];
   const summer = ['Summer', [76, 76, 74, 69, 68, 66, 64], 0x25523c, 0.123];
   const early = ['Early fall', [66, 66, 66, 66, 66, 66, 66], 0x345340, 0.14];
   const mixed = ['Late fall', [61, 61, 61, 61, 61, 61, 61], 0x394e39, 0.22];
+  // JB-175. December through February use the November temperature profile.
+  // Keep winter art independent. No winter transition has been observed here.
+  const winter = ['Winter', mixed[1], 0x23576c, 0.058];
   const months = [
     winter,
     winter,
