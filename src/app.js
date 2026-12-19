@@ -45,9 +45,6 @@
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#settings') || e.target.closest('#settings button')) closeSettings();
   });
-  settings.ontoggle = () => {
-    if (settings.open) pause();
-  };
   settings.onkeydown = (e) => {
     if (e.key === 'Escape') {
       closeSettings();
@@ -110,25 +107,17 @@
     document.body.dataset.mode = tab;
     if (tab === 'dossier') guide.display(session.active?.edition, session.active?.source);
     for (const id of ['explore', 'plan', 'brief', 'dossier']) show(id, tab === id);
-    all('nav button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === tab));
+    all('header nav button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab === tab));
     if (tab === 'plan') measuredLimit();
     if (tab === 'brief') briefing();
-    if (tab !== 'explore') show('player', false);
-    if (tab !== 'explore') {
-      flags.wall = false;
-      flags.detail = null;
-      $('play').hidden = false;
-      pause();
-      if (diver) perspective(false);
-    }
     updateStoryteller();
     top();
   }
   all('button[data-tab]').forEach((b) => (b.onclick = () => mode(b.dataset.tab)));
   document.querySelector('nav').onkeydown = (e) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    const buttons = all('nav button');
-    const b = buttons[(buttons.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : 2)) % 3];
+    const buttons = all('header nav button').filter((button) => !button.hidden);
+    const b = buttons[(buttons.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : buttons.length - 1)) % buttons.length];
     b.click();
     b.focus();
   };
@@ -169,9 +158,8 @@
     ],
   };
   for (const [title, text] of Object.values(finds)) {
-    const row = el('details', '', $('finds'));
-    el('summary', title, row);
-    el('p', text, row);
+    const row = el('button', title, $('finds'), 'text');
+    row.onclick = () => el('p', text, modal(title));
   }
   $('stage').addEventListener('discovery', ({ detail }) => {
     if (!Object.hasOwn(finds, detail)) return;
@@ -188,7 +176,6 @@
   });
   function modal(title) {
     stopReplay();
-    pause();
     const box = $('modal');
     $('title').textContent = title;
     $('modal-status').textContent = '';
@@ -259,7 +246,7 @@
     );
     el(
       'p',
-      'Drag to turn the view. Pinch or scroll to zoom. The curve under the swim shows relative depth along the sample route. Your plan stays separate.',
+      'Drag to turn the view. Pinch or scroll to zoom. Tap a car, the flag or a tree for its story. Hold the lake bed to inspect a depth. Measure → Legs keeps your straight lines together.',
       dest,
     );
     el(
@@ -269,11 +256,35 @@
     );
     el(
       'p',
-      'The compass follows your view. In Explore, the depth follows the buddies. In the water it follows you. The outing month sets the temperature. Without a date, we use this month. Try a different season in View options or the swim map. Summer cools off below the warm layer. In late fall it can feel the same all the way down. We’re still guessing about winter. Visibility varies on every dive. The ruler measures a straight line across the model.',
+      'The compass follows your view. In Explore, the depth follows the buddies. In the water it follows you. The outing month sets the temperature. Without a date, we use this month. Try a different season in View options. Summer cools off below the warm layer. In late fall it can feel the same all the way down. We’re still guessing about winter. Visibility varies on every dive. The ruler measures a straight line across the model.',
       dest,
     );
     el('h3', 'Before you leave', dest);
     el('p', 'Open your guide’s latest link while you have service. Keep the tab open at the lake.', dest);
+  }
+  // JB-161. Native buttons give the same contextual help by touch and keyboard.
+  const definitions = {
+    thermocline: 'A layer of water where the temperature drops quickly as you go deeper.',
+    ndl: 'No-decompression limit. Here it estimates extra minutes at your current simulated depth before a direct ascent. The example starts fresh and assumes a 9 m/min ascent. Its ZH-L16C model uses a gradient factor of 85%. Use this example only in the simulation.',
+    inlet: 'The little V where the lake reaches into the shore.',
+    pullout: 'The parking area beside Picnic Road.',
+    ledge: 'A shelf in the rock wall.',
+  };
+  document.addEventListener('click', (event) => {
+    const term = event.target.closest('button[data-term]');
+    if (!term) return;
+    $('term-title').textContent = term.textContent;
+    $('meaning').textContent = definitions[term.dataset.term];
+    $('definition').showModal();
+  });
+  function markTerms(node) {
+    const parts = node.textContent.split(/\b(inlet|pullout|ledge|thermoclines?)\b/i);
+    if (parts.length === 1) return;
+    node.replaceChildren();
+    parts.forEach((word, i) => {
+      if (i % 2) el('button', word, node, 'term').dataset.term = word.toLowerCase().replace(/s$/, '');
+      else node.append(word);
+    });
   }
   click('help', help);
   click('resources', help);
@@ -1144,8 +1155,6 @@
   function copyNotice(message = earlierNotice) {
     const pending = session.pending;
     $('copyLink').disabled = !!pending;
-    $('send-view').disabled = !!pending;
-    $('send-view').textContent = 'Share a view';
     const visible = pending ? 'Copy in progress. Wait before copying another link.' : message;
     for (const [id, pro] of [
       ['copy-state', !!$('copyLink').onclick],
@@ -1231,10 +1240,18 @@
     buddy.onclick = () => select(true);
     select(false);
   });
+  // JB-042, JB-122. Label the active snapshot without inferring a dive from the private draft.
+  function editionTitle({ edition, source }) {
+    if (edition.status === 'Canceled') return 'Outing canceled';
+    if (source === 'Your preview') return 'Your preview';
+    if (edition.original) return 'Original plan';
+    if (edition.goal === 'Shore orientation') return 'Your shore walk';
+    return edition.goal === Outing.goals[0] ? 'Outing details' : 'Your dive';
+  }
   function viewEdition(pro = false) {
     const owner = session.active;
     const e = owner.edition;
-    modal(pro ? 'Preview link' : 'Your dive');
+    modal(pro ? 'Preview link' : editionTitle(owner));
     show('edition-view', true);
     $('edition-text').textContent = Outing.describe(e);
     if (e.leader) {
@@ -1398,41 +1415,21 @@
     document.body.classList.toggle('with-bubbles', enabled);
     for (const node of all('.teller')) node.hidden = !enabled;
     for (const node of all('.plain-guide')) node.hidden = enabled;
-    $('tour-label').textContent =
-      bookmark && !canceled
-        ? 'Resume adventure'
-        : finished
-          ? 'Replay adventure'
-          : enabled
-            ? 'Explore with Bubbles'
-            : 'Take the guided tour';
-    if (!canTour) {
-      $('intro').textContent = 'The adventure couldn’t load. You can still explore the map.';
-      $('send-view').hidden = true;
-    }
-
-    show('walk', canTour && !canceled);
+    $('tour-label').textContent = enabled ? 'Adventure with Bubbles' : 'Adventure';
+    show('walk', readyToEnter && canTour && !canceled && !direct);
+    $('adventure-tab').setAttribute('aria-label', bookmark ? 'Resume adventure' : finished ? 'Replay adventure' : 'Adventure');
+    show('adventure-tab', canTour && !canceled);
     show('next', canTour && !canceled);
-    show('swim', canTour && !!scene?.cinematic && !canceled);
+    const hasComputer = typeof BuddyInstrument !== 'undefined' && typeof BuddyInstrument?.freeSwim === 'function';
+    show('dive', canTour && !!scene?.cinematic && !canceled && hasComputer);
     if (canceled) {
       bookmark = null;
       finished = false;
-      $('intro').textContent = greeting;
       adventure.exit();
-      pause();
-      show('player', false);
     }
     if (!$('story').hidden) paintGuide();
     show('dive-log', enabled);
     flags.characters = enabled && document.body.dataset.mode === 'explore';
-    if (!flags.characters && following) {
-      pause();
-      perspective(false);
-    }
-    show('solo', !!scene);
-    show('crew-view', !!scene?.hasCrew && flags.characters);
-    show('follow', !!scene?.hasCrew && flags.characters && !canceled);
-    show('dive', !$('swim').hidden);
     show('trip-open', !!journey && !!scene?.hasCrew && flags.characters);
     if (!flags.characters) journey?.exit();
     scene?.layers();
@@ -1518,9 +1515,7 @@
   });
   click('adventure-tab', () => startAdventure());
   click('open-world', () => {
-    // The workspace tab has already restored Explore. Keep a paused story in place.
-    if (!$('journal').hidden) drawer(true);
-    else explore(-1);
+    openGuide();
   });
   click('create-link', compose);
   // Scene-only preview. Rebuild both controls on an outing change so a
@@ -1557,7 +1552,10 @@
     } else if (name === 'Spring') {
       line = 'Gradual cooling from ' + temp(5) + ' to ' + temp(55) + '. No clear break.';
     } else line = 'Winter is an estimate. We don’t have a winter thermocline reading yet.';
-    for (const id of ['layer-band', 'swim-band']) $(id).textContent = line;
+    for (const id of ['layer-band', 'swim-band']) {
+      $(id).textContent = line;
+      markTerms($(id));
+    }
   }
   function seasonOptions() {
     if (!globalThis.CoveWater) return;
@@ -1614,10 +1612,10 @@
     if (document.body.dataset.mode === 'brief') briefing();
   }
   function incoming(event) {
+    $('definition').close();
     adventure.exit();
     direct = null;
     if (readyToEnter) loaded(100);
-    pause();
     journey?.exit();
     journal?.pause();
     const raw = location.hash;
@@ -1717,20 +1715,8 @@
     if (readyToEnter) loaded(100);
     welcome.scrollTop = 0;
   }
-  // A single rehearsal cursor drives chart, phase label, camera and buddy positions.
-  const mobile = matchMedia('(max-width:800px)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let t = 0,
-    playing = false,
-    diver = false,
-    following = false,
-    previousDiver = false,
-    night = false,
-    clarity = 0,
-    frame,
-    prior;
-  let stopAt,
-    holdSeconds = 0;
+  let night = false, clarity = 0;
   const flags = {};
   const pins = [];
   Object.assign(pool, { min: Site.level.min, max: Site.level.max, step: 0.01, value: Site.level.reference });
@@ -1739,21 +1725,12 @@
     scene?.clearMeasure?.();
     pool.value = value;
     const elevation = pool.valueAsNumber;
-    stopAt = Site.stopAt(elevation);
-    holdSeconds = 0;
     const label = elevation.toFixed(2) + ' ft';
     $('pool-value').textContent = label;
     pool.setAttribute('aria-valuetext', label + ' NGVD 29');
     $('pool-badge').textContent = 'Preview · ' + label;
     show('pool-badge', elevation !== Site.level.reference);
-    // This strip depicts the camera only. It never reads worksheet quantities.
-    const trace = Array.from({ length: 201 }, (_, i) => {
-      const depth = elevation - Site.level.origin - Site.position(i / 200, elevation)[1];
-      return [i * 2.5, 3 + depth * 0.65].join(',');
-    }).join(' L');
-    $('profile').setAttribute('d', 'M0,0 L' + trace + ' L500,0');
     scene?.level(elevation);
-    if (diver) draw();
     previewPlaces();
   }
   // This selection affects the local scene only. No proposal or invitation
@@ -1830,165 +1807,8 @@
   pool.oninput = () => changePool(pool.valueAsNumber);
   click('pool-reset', () => changePool(Site.level.reference));
   changePool(Site.level.reference);
-  // JB-118. Follow and its stop share one cursor. Display at whole seconds.
-  let instrument, lastSecond, lastLevel;
-  function updateWatch() {
-    const visible = following && diver && typeof BuddyInstrument !== 'undefined' && BuddyInstrument;
-    show('buddy-watch', !!visible);
-    if (!visible) return;
-    const level = pool.valueAsNumber;
-    const metric = $('display-units').value === 'SI';
-    const second = [BuddyInstrument.clock(t, stopAt, holdSeconds), t === stopAt, t > stopAt, metric].join(
-      '/',
-    );
-    if (lastLevel === level && lastSecond === second) return;
-    try {
-      if (lastLevel !== level) instrument = BuddyInstrument.build(level);
-      const values = BuddyInstrument.screen(instrument.sample(t, holdSeconds), metric);
-      $('buddy-data').textContent = values.slice(0, 3).join(' · ') + '\n' + values.slice(3).join(' · ');
-      lastLevel = level;
-      lastSecond = second;
-    } catch {
-      lastLevel = lastSecond = instrument = undefined;
-      $('buddy-data').textContent = 'Readings unavailable';
-    }
-  }
-  click('buddy-watch', () => {
-    const box = modal('Buddy computer');
-    el('strong', $('buddy-data').textContent, box, 'paper');
-    el(
-      'p',
-      'Follow tracks one buddy on this 30:30 example, separate from your plan. The clock starts just below the surface. Travel plays at 30×. Jump past the stop and the clock includes all three minutes.',
-      box,
-    );
-    el(
-      'p',
-      'Air · AL80 at 3,000 psi · 18 L/min at depth · freshwater · 0.85 bar at the surface. The arrow shows vertical speed.',
-      box,
-    );
-    el(
-      'p',
-      'NDL estimates additional whole minutes at this depth before a direct ascent at 9 m/min. ZH-L16C, fixed GF 85%, starting in equilibrium at the lake. No earlier dives or personal settings are included.',
-      box,
-    );
-  });
-  function draw() {
-    updateWatch();
-    $('progress').value = Math.round(t * 1000);
-    const holding = following && stopAt !== null && t === stopAt && holdSeconds < Site.safety.seconds;
-    show('hold-strip', holding);
-    show('swim-view', !holding);
-    show('chapter', !holding);
-    show('seek-stop', following && stopAt !== null);
-    if (holding) {
-      const left = Math.ceil(Site.safety.seconds - holdSeconds);
-      $('hold-time').textContent =
-        Math.floor(left / 60) +
-        ':' +
-        String(left % 60).padStart(2, '0') +
-        ' left · ' +
-        Site.safety.speed +
-        '×';
-    }
-    const chapter = holding ? 'Safety stop' : Site.chapter(t);
-    $('chapter').textContent = flags.detail === 'fish' ? 'Catfish' : chapter;
-    $('progress').setAttribute('aria-valuetext', chapter + ' · ' + Math.round(t * 100) + '%');
-    $('cursor').setAttribute('x1', 1 + 498 * t);
-    $('cursor').setAttribute('x2', 1 + 498 * t);
-
-    scene?.seek(t);
-  }
-  function pause() {
-    playing = false;
-    cancelAnimationFrame(frame);
-    icon($('play'), 'Play');
-    $('play').setAttribute('aria-label', t === 1 ? 'Replay swim' : 'Play swim');
-  }
-  function tick(now) {
-    if (!playing) return;
-    const end = 1;
-    const step = Site.advanceSwim(t, holdSeconds, Math.max(0, now - prior) / 1000, following ? stopAt : null);
-    t = step.t;
-    holdSeconds = step.elapsed;
-    prior = now;
-    draw();
-    if (t >= end && following && flags.motion) {
-      t = 0;
-      holdSeconds = 0;
-    }
-    if (t >= end) pause();
-    else frame = requestAnimationFrame(tick);
-  }
-  click('play', play);
-  function play() {
-    if (playing) return pause();
-    if (t >= 1) {
-      t = 0;
-      holdSeconds = 0;
-    }
-    if (!diver) perspective(true, !!scene.hasCrew && flags.characters);
-    playing = true;
-    prior = performance.now();
-    icon($('play'), 'Pause');
-    $('play').setAttribute('aria-label', 'Pause swim');
-    frame = requestAnimationFrame(tick);
-  }
-  function manualSwim(at) {
-    pause();
-    t = at;
-    holdSeconds = 0;
-    if (!diver) perspective(true, !!scene.hasCrew && flags.characters);
-    draw();
-  }
-  all('#seekmarks button').forEach(
-    (b) =>
-      (b.onclick = () => {
-        manualSwim(b.id === 'seek-stop' ? stopAt : Number(b.dataset.position) / 1000);
-      }),
-  );
-  $('progress').oninput = () => manualSwim(Number($('progress').value) / 1000);
-  function perspective(first, withCrew = false) {
-    holdSeconds = 0;
-    flags.follow = following = withCrew;
-    $('follow').textContent = first ? 'Map' : 'Follow';
-    $('swim-view').textContent = withCrew ? 'Buddy swim' : 'Diver’s view';
-    if (!first) $('profile-toggle').open = false;
-    $('measure').hidden = first;
-    if (!first) show('player', false);
-    $('layer-buddies').checked = following || flags.buddies;
-    $('crew-view').setAttribute('aria-pressed', following);
-    if (first) show('player', true);
-    diver = first;
-    $('perspective').lastElementChild.textContent = first ? 'Map' : 'Diver view';
-    icon($('perspective').firstElementChild, first ? 'Map' : 'Eye');
-    scene?.perspective(first, withCrew);
-    draw();
-  }
-  click('perspective', () => {
-    pause();
-    perspective(!diver);
-    if (!diver) $('book').focus({ preventScroll: true });
-  });
-  click('solo', () => {
-    drawer(false);
-    pause();
-    perspective(true);
-    top();
-    $('play').focus({ preventScroll: true });
-  });
-  click('crew-view', () => {
-    pause();
-    if (following) perspective(previousDiver);
-    else {
-      previousDiver = diver;
-      perspective(true, true);
-    }
-    top();
-    $('play').focus({ preventScroll: true });
-  });
   let journal, journey;
   let finished = false;
-  const greeting = $('intro').textContent;
   let bookmark = null,
     direct = null,
     readyToEnter = false;
@@ -2004,16 +1824,11 @@
   }
   // JB-059. Keep one branch of the guide open. Back changes the page,
   // Close exposes the map, and Overview alone resets the camera.
-  const guideSections = { places: 'Map locations', extras: 'Discover', field: 'Field notes' };
+  // JB-159. Places and discoveries share one list and one return path.
   function guidePage(page = 'home') {
-    const root = $('explore');
-    root.dataset.page = page;
-    for (const key of Object.keys(guideSections)) $(key).open = key === page;
-    const heading = $('guide-heading');
-    heading.textContent =
-      guideSections[page] ||
-      (page === 'stop' ? 'Map locations' : page === 'journal' ? 'Discover' : 'Cove guide');
-    show('guide-up', page in guideSections);
+    $('explore').dataset.page = page;
+    $('guide-heading').textContent = page === 'journal' ? 'Cove stories' : 'Cove guide';
+    show('field', page === 'home');
     show('back', page === 'stop');
     show('shelf', page === 'journal');
     top();
@@ -2021,21 +1836,11 @@
   function guideFocus(node) {
     if (document.body.classList.contains('reading')) node.focus({ preventScroll: true });
   }
-  for (const key of Object.keys(guideSections)) {
-    $(key)
-      .querySelector('summary')
-      .addEventListener('click', (event) => {
-        if (!scene) return;
-        event.preventDefault();
-        guidePage(key);
-        guideFocus($('guide-heading'));
-      });
+  function openGuide() {
+    explore(-1);
+    drawer(true);
+    guideFocus($('guide-heading'));
   }
-  click('guide-up', () => {
-    const section = $($('explore').dataset.page);
-    guidePage();
-    section.querySelector('summary').focus();
-  });
   function drawer(open) {
     document.body.classList.toggle('reading', open);
     $('book').setAttribute('aria-expanded', open);
@@ -2046,7 +1851,6 @@
   click('book', () => {
     if (document.body.classList.contains('reading')) return $('fold').click();
     scene?.resetMeasure?.();
-    pause();
     drawer(true);
     guideFocus($('guide-heading'));
   });
@@ -2055,34 +1859,18 @@
     drawer(false);
     $('book').focus();
   });
-  click('follow', () => {
-    scene?.resetMeasure?.();
-    if (scene && !diver) t = scene.progress();
-    drawer(false);
-    if (diver) {
-      pause();
-      perspective(false);
-      return;
-    }
-    previousDiver = false;
-    perspective(true, true);
-    play();
-    $('play').focus({ preventScroll: true });
-  });
   click('dive', () => {
+    show('status', false);
     drawer(false);
     scene?.resetMeasure?.();
     startAdventure(true);
   });
   $('display-units').onchange = () => {
-    updateWatch();
     showWaterLayer();
     scene?.layers();
   };
   function freeMap() {
     document.body.classList.add('unlocked');
-    show('own', false);
-    if (!scene) show('swim', false);
   }
   function daylight() {
     if (!scene) return;
@@ -2097,32 +1885,31 @@
     ? { exit() {}, loss() {} }
     : createAdventure($, reduced, (index, saved, done, shot, free) => {
         bookmark = saved;
-        finished = done || (free && finished);
+        if (!free) finished = done;
+        if (free) {
+          explore(-1);
+          scene?.overview(true);
+          $('book').focus({ preventScroll: true });
+          return;
+        }
         daylight();
         explore(index);
         if (shot?.eye && !done) scene?.returnHere(shot);
         updateStoryteller();
-        if (done) $('intro').textContent = 'See anything you want to take another look at?';
-        const button = scene ? (index >= 0 ? $('fold') : $('book')) : $('places').querySelector('summary');
+        const button = scene ? (index >= 0 ? $('fold') : $('book')) : $('guide-heading');
         if (!button.hidden) button.focus({ preventScroll: true });
       });
   function startAdventure(free = false) {
     if (!canTour) return;
     if (session.active?.edition.status === 'Canceled') return;
-    pause();
     journey?.exit();
     journal?.pause();
     if (document.body.dataset.mode !== 'explore') mode('explore');
     scene?.resetMeasure?.();
-    if (diver) perspective(false);
+    options(false);
     if (document.body.classList.contains('full')) expand(false);
     adventure.start(scene, bookmark, free === true, !storyteller, pool.valueAsNumber, selected);
   }
-  click('own', () => {
-    explore(-1);
-    (scene ? $('book') : $('places').querySelector('summary')).focus({ preventScroll: true });
-  });
-  click('swim', () => startAdventure(true));
   function openView() {
     const view = direct;
     direct = null;
@@ -2138,39 +1925,8 @@
     if (night !== !!values[8]) $('night').click();
     scene.restoreView(values);
   }
-  click('send-view', () => {
-    if (session.pending) return;
-    const dest = modal('Share a view');
-    el('p', 'Choose a link to copy. Your invitation and notes stay here.', dest);
-    const choices = el('select', '', dest);
-    choices.setAttribute('aria-label', 'View to share');
-    choices.add(new Option('Adventure', '#adventure'));
-    if (canTour && scene && !diver && document.body.dataset.mode === 'explore') {
-      const view = scene.view();
-      if (CoveLink.parse(view)) choices.add(new Option('Current map view', view));
-    }
-    Site.stops.forEach(([name], i) => choices.add(new Option(name, '#place-' + i)));
-    const link = el('input', '', dest);
-    link.readOnly = true;
-    link.setAttribute('aria-label', 'Public view link');
-    const base =
-      location.protocol === 'https:'
-        ? location.origin + location.pathname.replace(/index\.html$/, '')
-        : 'https://xasmodeanx.github.io/diveplanner-beta/';
-    choices.onchange = () => {
-      link.value = base + choices.value;
-      link.select();
-    };
-    link.onclick = () => link.select();
-    choices.onchange();
-  });
   function focusStop(index) {
     scene?.resetMeasure?.();
-    flags.wall = false;
-    flags.detail = null;
-    pause();
-    if (diver) perspective(false);
-    show('player', false);
     selected = index;
     flags.reading = !$('journal').hidden;
     if (document.body.dataset.mode !== 'explore') mode('explore');
@@ -2179,14 +1935,12 @@
     else scene?.overview();
   }
   const restroom = Site.stops.findIndex((stop) => stop[3] === 'restroom');
-  const swimStarts = [null, 0, 0.085, 0.2, 0.535, 0.14];
   click('across-loop', () => {
     explore(selected === 0 ? restroom : 0);
     $('across-loop').focus({ preventScroll: true });
   });
   function explore(index) {
     freeMap();
-    $('play').hidden = false;
     show('back', true);
     journal?.pause();
     show('journal', false);
@@ -2207,9 +1961,7 @@
       $('across-loop').textContent = index === 0 ? 'Show restroom' : 'Show parking';
       describeStop();
       show('previous', false);
-      show('inspect', false);
       $('next').textContent = bookmark ? 'Resume adventure' : 'Start the adventure';
-      show('jump', swimStarts[index] != null && !!scene);
     }
     top();
     if (index >= 0) guideFocus($('guide-heading'));
@@ -2228,12 +1980,14 @@
     if (hidden) $('reveal-layer').textContent = subject[2];
     $('storytext').textContent = hidden ? subject[1] : stop[2];
     tell(selected === 3 ? 'Wink' : 'Bubbles', hidden ? subject[1] : stop[5]);
+    markTerms($('storytext'));
+    markTerms($('bubble-line'));
   }
   click('reveal-layer', () => {
     $('layer-' + subjects[selected][0]).click();
     guideFocus($('guide-heading'));
   });
-  function returnToGuide(section) {
+  function returnToGuide() {
     show('journal', false);
     show('story', false);
     show('places', true);
@@ -2241,7 +1995,7 @@
     flags.reading = false;
     scene?.layers();
     drawer(true);
-    guidePage(section);
+    guidePage();
   }
   Site.stops.forEach(([name, title, , , symbol], i) => {
     function place(parent) {
@@ -2261,29 +2015,38 @@
     pin.append(name);
     pins.push(pin);
   });
-  click('walk', startAdventure);
-  click('back', () => {
-    returnToGuide('places');
-    $('stops').children[selected].focus();
+  click('walk', () => {
+    welcome.close();
+    startAdventure();
   });
-  click('jump', () => {
-    const location = selected;
-    explore(-1);
-    t = swimStarts[location];
-    perspective(true);
-    $('play').focus({ preventScroll: true });
-    top();
+  click('swim-adventure', () => {
+    adventure.exit();
+    startAdventure();
+  });
+  click('swim-plan', () => {
+    adventure.exit();
+    const plan = document.querySelector('header [data-tab="dossier"]');
+    plan.click();
+    plan.focus();
+  });
+  $('cinema').addEventListener('model-return', () => {
+    adventure.exit();
+    report('The swim went outside the simulation limits. You’re back over the cove.');
+  });
+  $('cinema').addEventListener('gas-return', () => {
+    adventure.exit();
+    report('Simulated swim ended at low gas. You’re back over the cove.');
+  });
+  click('back', () => {
+    returnToGuide();
+    $('stops').children[selected].focus();
   });
   click('next', startAdventure);
   click('overview', () => {
-    pause();
     if (document.body.dataset.mode === 'explore') explore(-1);
-    else perspective(false);
   });
   click('north', () => {
-    pause();
     if (document.body.dataset.mode === 'explore') explore(-1);
-    else perspective(false);
     scene.northUp();
   });
   click('night', () => {
@@ -2339,7 +2102,7 @@
   }
   click('layers', () => options($('options').hidden));
   document.addEventListener('click', (e) => {
-    if (!$('options').hidden && !e.target.closest('.top-right')) options(false);
+    if (!$('options').hidden && !e.target.closest('.top-right, #definition')) options(false);
   });
   document.addEventListener('keydown', (e) => {
     if (
@@ -2380,26 +2143,18 @@
         scene?.clearMeasure?.();
       }
       if (!$('story').hidden && subjects[selected]?.[0] === k) describeStop();
-      if (k === 'buddies' && !flags.buddies && following) {
-        pause();
-        perspective(previousDiver);
-      }
       scene?.layers();
     };
   }
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pause();
-  });
-  mobile.addEventListener('change', () => {
-    if (document.body.dataset.mode !== 'explore') pause();
-  });
-  draw();
   function loaded(percent) {
     if (!$('loading')) return;
     const firstReady = !readyToEnter;
     if (readyToEnter && percent < 100) return;
     readyToEnter = percent === 100;
     $('enter').disabled = !readyToEnter;
+    const choose = readyToEnter && canTour && !direct && session.active?.edition.status !== 'Canceled';
+    show('walk', choose);
+    $('enter').className = choose ? 'outline wide' : 'primary wide';
     if (
       firstReady &&
       readyToEnter &&
@@ -2415,8 +2170,8 @@
           : direct
             ? 'Open view →'
             : scene
-              ? 'Explore the site →'
-              : 'Open text guide →'
+              ? 'Explore the cove'
+              : 'Explore in text'
       : percent < 45
         ? 'Loading the lake…'
         : percent < 75
@@ -2429,19 +2184,11 @@
     adventure.loss();
     journey?.exit();
     show('trip-open', false);
-    pause();
     expand(false);
     document.body.classList.remove('ready');
     scene = null;
     loaded(100);
-    show('swim', false);
-    following = false;
-    show('solo', false);
-    show('crew-view', false);
-    show('jump', false);
-    show('inspect', false);
-    show('player', false);
-    diver = false;
+    show('dive', false);
     $('scene-status').textContent = '3D is unavailable. Explore the stops below or continue with your plan.';
     $('map').replaceChildren();
   }
@@ -2456,7 +2203,7 @@
   }
   // Do not make the tour, notes or invitation wait for optional reading.
   async function fieldGuide() {
-    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=RC1');
+    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=Explore1');
     journal = createFieldGuide(
       $,
       (index) => {
@@ -2468,14 +2215,14 @@
         focusStop(index);
         top();
       },
-      () => returnToGuide('extras'),
+      () => returnToGuide(),
     );
   }
   // Start the survey independently so the pocket atlas also works when
   // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=RC1');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=Explore1');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(
@@ -2525,12 +2272,12 @@
       }
       if (!(await geography)) throw Error('Missing terrain');
       loaded(75);
-      scene = createScene($('map'), pins, flags, pause, unavailable, reduced.matches, () => {
+      scene = createScene($('map'), pins, flags, unavailable, reduced.matches, () => {
         if (scene) updateStoryteller();
       });
       seasonOptions();
       if (typeof createJourney === 'function' && typeof visitShots === 'function')
-        journey = createJourney($, scene, pause, reduced);
+        journey = createJourney($, scene, reduced);
       if (pool.valueAsNumber !== Site.level.reference) scene.level(pool.valueAsNumber);
       if (night) scene.lighting(true);
       pins.forEach((pin, i) => {
@@ -2547,7 +2294,6 @@
       updateStoryteller();
       {
         if (selected >= 0) scene.focus(selected);
-        show('jump', swimStarts[selected] != null);
       }
     } catch (e) {
       unavailable();
@@ -2573,8 +2319,8 @@
   };
   welcome.addEventListener('close', () => {
     if (!welcome.open && direct) openView();
-    else if (!welcome.open && !document.querySelector('dialog[open]'))
-      document.querySelector('nav button').focus({ preventScroll: true });
+    else if (!welcome.open && !document.querySelector('dialog[open]') &&
+      document.body.dataset.mode === 'explore') openGuide();
   });
   window.addEventListener('hashchange', incoming);
   mode(earlyNote ? 'brief' : 'explore');

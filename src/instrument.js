@@ -96,7 +96,36 @@ const BuddyInstrument = ((site, gas, model, profile, team) => {
         (metric ? ' m/min' : ' ft/min'),
     ];
   }
-  return { build, screen, clock };
+  // JB-166–169. One simulated air dive per lens. Depth in metres, active
+  // elapsed seconds per step. A zero-time relocation preserves gas and tissues.
+  // No draft, team or prior swim is a source. Reject unsupported samples.
+  function freeSwim() {
+    let metres = 0;
+    let seconds = 0;
+    let used = 0;
+    let tissues = model.halves.map(() => (station - model.vapour) * (1 - oxygen / 100));
+    function step(depth, elapsed) {
+      if (!Number.isFinite(depth) || depth < 0 || depth > 40 ||
+          !Number.isFinite(elapsed) || elapsed < 0 || elapsed > 14400)
+        throw RangeError('Outside swim model');
+      if (elapsed > 0) {
+        const minutes = elapsed / 60;
+        tissues = model.segment(tissues, metres, depth, minutes, station, oxygen);
+        used += gas.volume(metres, depth, minutes, station, rate);
+        seconds += elapsed;
+      }
+      metres = depth;
+      // Ignore floating point noise at the two simulation boundaries only.
+      let psi = Math.max(0, tank.ratedPsi - used / (capacity * profile.psiBar));
+      for (const limit of [500, 200]) if (Math.abs(psi - limit) < 1e-8) psi = limit;
+      return { seconds, metres, psi, low: psi <= 500, end: psi <= 200 && depth > 0 };
+    }
+    function projection() {
+      return model.projection(tissues, station, metres, oxygen, high);
+    }
+    return { step, projection };
+  }
+  return { build, screen, clock, freeSwim };
 })(
   ...(typeof module !== 'undefined'
     ? ['site', 'gas', 'nitrogen', 'profile', 'team'].map((name) => require('./' + name + '.js'))

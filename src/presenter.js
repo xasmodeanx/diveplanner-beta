@@ -6,7 +6,15 @@ function createPresenter(options) {
   const dialog = $('cards'),
     article = dialog.querySelector('article'),
     map = $('cue-map');
+  // Keep the cover usable when an older page loads this script.
+  const openLink = $('return-private');
+  const keep = $('keep-place') || el('button', 'Keep my place', openLink.parentElement, 'outline');
+  keep.id = 'keep-place';
+  keep.hidden = true;
+  openLink.before(keep);
   let saved = null;
+  // JB-065. Capture only the current private passage, never the public map's scroll.
+  let rememberPassage = null;
   // Keep navigation within a long card distinct from changing topics.
   function more() {
     const available =
@@ -40,13 +48,25 @@ function createPresenter(options) {
         : saved
           ? 'Rehearsal paused'
           : 'End of rehearsal';
-    $('cue-lines').textContent =
-      (review ? 'Your link will open when you return. ' : '') +
-      'Stop sharing your screen before returning to your private notes.';
+    $('cue-lines').textContent = review
+      ? 'Stop sharing your screen before opening the link.' +
+        (saved
+          ? ' Opening it ends this rehearsal. If you keep your place, reopen the link later from the original message.'
+          : '')
+      : 'Stop sharing your screen before returning to your private notes.';
+    show('keep-place', !!review && !!saved);
+    $('return-private').textContent = review ? 'Open link' : 'Return to private briefing';
     show('return-private', true);
     $('return-private').onclick = () => {
       $('return-private').onclick = null;
       if (back) return back();
+      rememberPassage = null;
+      if (review) {
+        saved = null;
+        show('keep-place', false);
+        show('resume-cards', false);
+        $('resume-cards').textContent = '';
+      }
       dialog.close();
       if (review) review();
       else (saved ? $('resume-cards') : $('present')).focus();
@@ -54,10 +74,12 @@ function createPresenter(options) {
     dialog.scrollTop = article.scrollTop = 0;
     $('cue-heading').focus();
   }
+  // JB-038, JB-066. Replace only the pending callback on a second link.
+  // Keeping the outing returns to the pause cover before anything private appears.
+  keep.onclick = () => cover();
   function interrupt(review) {
-    saved = null;
-    show('resume-cards', false);
-    $('resume-cards').textContent = '';
+    rememberPassage?.();
+    rememberPassage = null;
     cover(review);
   }
   $('size-cards').onclick = () => {
@@ -110,9 +132,14 @@ function createPresenter(options) {
       let { page, place, scroll = 0, mark } = start;
       let sharing = false;
       const remember = () => {
-        saved = { signature, owner, page, place, scroll: article.scrollTop, mark: anchor() };
+        if (!sharing) {
+          scroll = article.scrollTop;
+          mark = anchor();
+        }
+        saved = { signature, owner, page, place, scroll, mark };
         choices();
       };
+      rememberPassage = remember;
       function focusPassage() {
         (article.scrollTop ? article : $('cue-heading')).focus({ preventScroll: true });
       }
@@ -171,11 +198,13 @@ function createPresenter(options) {
             render();
           });
         remember();
+        rememberPassage = null;
         cover();
       };
       function turn(next) {
         if (next < 0) return;
         if (next === sequence.length) {
+          rememberPassage = null;
           saved = null;
           choices();
           return cover();

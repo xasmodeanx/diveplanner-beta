@@ -78,7 +78,7 @@ const DiveGuide = (() => {
       $('codes').hidden = canceled;
       if (canceled) {
         el('small', 'Canceled · ' + when(e), root);
-        el('h1', 'This dive was canceled', root);
+        el('h1', 'Outing canceled', root);
         if (e.host) el('strong', e.host, root);
         el('p', Outing.cancellation, root);
         return;
@@ -86,7 +86,7 @@ const DiveGuide = (() => {
       const night = dark(site, e);
       const cover = el('div', '', root, 'plan-cover');
       Object.assign(el('img', '', cover), {
-        src: 'assets/lake.svg?v=RC1' + (night ? '#moon' : ''),
+        src: 'assets/lake.svg?v=Explore1' + (night ? '#moon' : ''),
         alt: '',
       });
       el(
@@ -100,11 +100,13 @@ const DiveGuide = (() => {
         'h1',
         e.goal === 'Shore orientation'
           ? 'Our walk along the shore'
-          : night
-            ? 'Our night at the lake'
-            : received && !e.time
-              ? 'Our dive at the lake'
-              : 'Our day at the lake',
+          : e.goal === 'To discuss'
+            ? 'Our visit to the lake'
+            : night
+              ? 'Our night at the lake'
+              : received && !e.time
+                ? 'Our dive at the lake'
+                : 'Our day at the lake',
         cover,
       );
       shortcut('to-meet', cover);

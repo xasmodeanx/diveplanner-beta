@@ -418,8 +418,8 @@ function createAdventure($, reduced, onLeave) {
     scene = world;
     plain = hide;
     saved = bookmark;
-    $('fins').hidden = !free;
-    $('pocket').hidden = !free;
+    $('swim-hud').hidden = !free;
+    $('swim-nav').hidden = !free;
     $('rails').hidden = $('lines').hidden = free;
     $('audio-toggle').hidden = free || !sound;
     dialog.classList.toggle('roaming', free);

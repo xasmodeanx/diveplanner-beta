@@ -1,6 +1,6 @@
 // Optional scene. Inputs are visual preferences, a normalized cursor and model coordinates.
 // Never read a form value here. Losing WebGL leaves the rest of the page intact.
-globalThis.createScene = function createScene(container, pins, flags, pause, lost, reduced, refresh) {
+globalThis.createScene = function createScene(container, pins, flags, lost, reduced, refresh) {
   'use strict';
   const grid = readJuniperTerrain(JuniperGrid, Site.wreck);
   const basin = readJuniperBasin(JuniperBasin, grid);
@@ -29,15 +29,12 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   controls.maxPolarAngle = Math.PI * 0.51;
   let visitor = null,
     flight = null,
-    first = false,
-    following = false,
     t = 0,
     focusIndex = -1,
     night = false,
     waterMode = 0,
     alive = true;
   controls.addEventListener('start', () => {
-    pause();
     flight = null;
   });
   scene.background = color(0x509eac);
@@ -127,7 +124,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   }
   const lead = swimmer(0xfbb631),
     buddy = swimmer(0xe34f24);
-  let crew, savedMap;
+  let crew;
   const plate = document.getElementById('diver-cels');
   function attach() {
     if (!alive || crew || !globalThis.CoveCels?.ready) return;
@@ -160,35 +157,31 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     scenery.rocks.visible = flags.rocks;
     scenery.cliff.visible = flags.cliff;
     animals.visible = flags.animals;
-    // Keep the paused route cursor and divers from masking the illustration.
-    const inspecting =
-      (flags.reading && !first && focusIndex >= 0) ||
-      (first && (!!flags.detail || (!following && t >= 0.36 && t <= 0.64)));
     const characters = !!crew && flags.characters;
-    pair.visible = flags.buddies && !inspecting && !characters;
+    pair.visible = flags.buddies && !characters;
     if (crew) {
-      crew.root.visible = characters && (following || flags.buddies) && !inspecting;
-      crew.bubbles.visible = !first || following;
+      crew.root.visible = characters && flags.buddies;
+      crew.bubbles.visible = true;
     }
-    path.visible = flags.route && !first && focusIndex < 0;
-    ring.visible = !first && flags.route && !inspecting;
-    lead.visible = !first;
+    path.visible = flags.route && focusIndex < 0;
+    ring.visible = flags.route;
+    lead.visible = true;
     lake.uniforms.contours.value = flags.contours ? (night ? 0.35 : 1) : 0;
     wreck.visible = flags.wreck;
     lake.reconstruction(flags.wreck);
-    lake.light(waterMode, night, first, focusIndex === 4 || focusIndex === 3);
-    pins[0].parentNode.hidden = !flags.labels || first;
+    lake.light(waterMode, night, false, focusIndex === 4 || focusIndex === 3);
+    pins[0].parentNode.hidden = !flags.labels;
   }
   function tint() {
     const murky = waterMode === 1;
     const bg = night ? 0x041426 : murky ? 0x336254 : 0x358697;
     scene.fog.color.setHex(bg);
     scene.background.setHex(bg);
-    scene.fog.density = first ? (murky ? 0.061 : 0.009) : 0.00022;
+    scene.fog.density = 0.00022;
     ambient.intensity = night ? 0.19 : 0.59;
     sun.intensity = night ? 0.095 : 0.66;
     torch.intensity = night ? 3 : 0;
-    torch.distance = first ? 80 : 650;
+    torch.distance = 650;
     layers();
   }
   function fly(target, offset, instant = false) {
@@ -212,7 +205,6 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     overhead = vertical;
     focusIndex = -1;
     layers();
-    const player = document.getElementById('player');
     const h = container.clientHeight,
       w = container.clientWidth;
     if (!w || !h) return;
@@ -221,11 +213,9 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     const tilt = vertical ? 0.0001 : 0.55;
     const offset = v(-Math.sin(angle) * Math.sin(tilt), Math.cos(tilt), Math.cos(angle) * Math.sin(tilt));
     // Project both ends of the outing and the far end of the swim.
-    // Keep the camera centered between the top controls and the player.
+    // Keep the camera centered between the top controls and the map tools.
     const top = w < 540 ? 110 : 126;
-    const bottom = document.body.classList.contains('unlocked')
-      ? 165
-      : (getComputedStyle(player).position === 'absolute' ? player.offsetHeight + 31 : 0) + 10;
+    const bottom = document.body.classList.contains('unlocked') ? 165 : 10;
     const usable = Math.max(90, h - top - bottom);
     const halfWidth = Math.max(78, w / 2 - (w < 540 ? 65 : 82));
     const points = [stopPoint(0), stopPoint(4), v(...sample(0.75)), v(...sample(0.66))];
@@ -309,13 +299,9 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       [-14, 3, 29],
       [-45, 226, 103],
     ][i];
-    const floating =
-      !document.getElementById('player').hidden &&
-      getComputedStyle(document.getElementById('player')).position === 'absolute';
     frameStop();
     const delta = v(...offset).multiplyScalar(Math.max(1, 0.94 / camera.aspect));
-    if (floating && i === 4) delta.multiplyScalar(1.14);
-    fly(v(x, y - (floating ? 0.12 * delta.length() : 0), z), delta, instant);
+    fly(v(x, y, z), delta, instant);
   }
   function seek(next) {
     redraw = true;
@@ -326,57 +312,23 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     pair.lookAt(point.clone().add(forward));
     ring.position.copy(point);
     buddy.position.set(-3.1, -0.45, 3.6);
-    crew?.place(t, point, forward, first && !following, following);
-    if (first && !following) layers();
-    if (following) {
-      camera.position.copy(crew.lens(pool - Site.level.origin));
-      controls.target.copy(point);
-      controls.target.y += 0.65;
-      controls.target.addScaledVector(forward, 1.3);
-      // A brief pan toward the same submerged landmark in both directions.
-      // Keep the lens on its checked track. Only the direction changes.
-      if (flags.wall) {
-        const weight =
-          t < 0.5 ? THREE.MathUtils.smoothstep(t, 0.238, 0.282) : THREE.MathUtils.smoothstep(t, 0.65, 0.718);
-        const target = stopPoint(5);
-        target.sub(camera.position).normalize().multiplyScalar(7).add(camera.position);
-        controls.target.lerp(target, weight);
-      }
-      camera.lookAt(controls.target);
-    } else if (first) {
-      if (flags.detail) {
-        const fish = flags.detail === 'fish';
-        camera.position.set(...(fish ? [-89, 30, 41] : [23, 16, 48]));
-        controls.target.set(...(fish ? [-90, 29, 37] : [-2, 10, 38]));
-        camera.lookAt(controls.target);
-        return;
-      }
-      camera.position.copy(point);
-      const look = point.clone().addScaledVector(forward, 18);
-      const weight =
-        THREE.MathUtils.smoothstep(t, 0.31, 0.36) * (1 - THREE.MathUtils.smoothstep(t, 0.64, 0.69));
-      look.lerp(v(Site.wreck.x, 10, Site.wreck.z), weight);
-      camera.lookAt(look);
-      controls.target.copy(look);
-    }
+    crew?.place(t, point, forward, false);
   }
-  // Keep the optical center above a floating player while the diver looks at the wreck.
-  document.getElementById('profile-toggle').addEventListener('toggle', () => {
-    if (first && !visitor) {
-      frameView();
-      redraw = true;
+  // JB-165. The map and swimming lens share one route cursor. No playback camera.
+  function advancePair(seconds) {
+    if (flags.motion && flags.buddies) seek((t + Math.min(0.12, seconds) / 90) % 1);
+  }
+  function swimPair(lens, seconds) {
+    if (crew) {
+      crew.root.visible = flags.characters && flags.buddies;
+      crew.bubbles.visible = true;
+      if (crew.overlay && crew.overlay.parentElement !== renderer.domElement.parentElement)
+        renderer.domElement.after(crew.overlay);
     }
-  });
-  function frameView() {
-    const w = container.clientWidth,
-      h = container.clientHeight;
-    const player = document.getElementById('player');
-    camera.clearViewOffset();
-    if (first && w && h && getComputedStyle(player).position === 'absolute') {
-      const dock = document.body.classList.contains('unlocked') ? 85 : 0;
-      if (h < 400 && w > 560) camera.setViewOffset(w, h, -w * 0.12, h * 0.08, w, h);
-      else camera.setViewOffset(w, h, 0, Math.min(h * 0.28, (player.offsetHeight + dock) / 2), w, h);
-    }
+    pair.visible = flags.buddies && !(crew && flags.characters);
+    advancePair(seconds);
+    crew?.lights(lens, lake, pool - Site.level.origin);
+    crew?.project(lens, renderer.domElement, grid.surface, wreck, night);
   }
   function resize() {
     redraw = true;
@@ -384,22 +336,19 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       h = container.clientHeight;
     if (!w || !h) return;
     camera.aspect = w / h;
-    if (following) camera.fov = crewFov();
-    frameView();
+    camera.clearViewOffset();
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
     trace();
-    if (!first) {
-      if (focusIndex < 0) overview(true, overhead);
-      else focus(focusIndex, true);
-    }
+    if (focusIndex < 0) overview(true, overhead);
+    else focus(focusIndex, true);
   }
   const observer = new ResizeObserver(() => {
     if (!visitor) resize();
   });
   observer.observe(container);
   function labelPoints() {
-    if (first || !flags.labels) return;
+    if (!flags.labels) return;
     const w = container.clientWidth,
       h = container.clientHeight;
     // Measure labels and tools after layout. A fixed width breaks with larger
@@ -408,7 +357,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     const occupied = Array.from(
       container.parentElement.querySelectorAll('.controls > button, #pool-badge, #options'),
     )
-      .concat(document.getElementById('player'), document.getElementById('ocean'))
+      .concat(document.getElementById('ocean'))
       .map((node) => node.getBoundingClientRect())
       .filter((b) => b.width && b.height);
     // JB-119. Label the bed at submerged landmarks. The pickup itself
@@ -534,7 +483,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
   });
   // JB-119. Only test an actual tap. The bed masks objects on the far shore.
   renderer.domElement.addEventListener('inspect-site', ({ detail: { ray, distance } }) => {
-    if (visitor || first || flags.reading) return;
+    if (visitor || flags.reading) return;
     const targets = [
       ...boats.children.map((b) => [b, b.name === 'Dive flag' ? 'flag' : 'boats']),
       [scenery.rocks, 'rocks'],
@@ -560,7 +509,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     if (topic) container.dispatchEvent(new CustomEvent('discovery', { detail: topic, bubbles: true }));
   });
   renderer.domElement.addEventListener('inspect-bed', ({ detail }) => {
-    if (first || visitor) return;
+    if (visitor) return;
     focusIndex = -1;
     overhead = false;
     camera.clearViewOffset();
@@ -580,16 +529,8 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
     )
       return;
     const project = redraw || !!flight;
-    if (
-      !first &&
-      flags.motion &&
-      flags.buddies &&
-      !flags.reading &&
-      document.body.matches('.unlocked[data-mode="explore"]') &&
-      !document.querySelector('dialog[open]')
-    ) {
-      seek((t + Math.min(120, now - previous) / 55000) % 1);
-    }
+    if (document.body.matches('.unlocked[data-mode="explore"]') && !document.querySelector('dialog[open]'))
+      advancePair((now - previous) / 1000);
     previous = now;
     redraw = false;
     const time = flags.motion ? now / 1000 : 0;
@@ -602,10 +543,10 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       eye.y = Math.max(eye.y, grid.surface(eye.x, eye.z) + 1);
       if (f === 1) flight = null;
     }
-    if (!first) controls.update();
+    controls.update();
     // A longer near distance in wide views prevents depth flicker
     // between the terrain and the thin road surface on the far bank.
-    const near = first ? 0.16 : Math.max(0.16, camera.position.distanceTo(controls.target) * 0.004);
+    const near = Math.max(0.16, camera.position.distanceTo(controls.target) * 0.004);
     if (camera.near !== near) {
       camera.near = near;
       camera.updateProjectionMatrix();
@@ -615,33 +556,9 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       torch.target.position.copy(controls.target);
     }
     camera.getWorldDirection(lake.uniforms.beam.value);
-    // Follow looks past two swimmers. Keep the guest beam between them.
-    if (first && camera.position.y < pool - Site.level.origin) {
-      camera.updateMatrixWorld();
-      const origin = v(0.28, -0.85, 0)
-        .unproject(camera)
-        .sub(camera.position)
-        .normalize()
-        .add(camera.position);
-      const hit = camera.getWorldDirection(v()).multiplyScalar(8).add(camera.position);
-      lake.projectLamp(origin, hit, 0.035);
-      torch.position.copy(origin);
-      torch.target.position.copy(hit);
-      torch.intensity = 1.2;
-    } else {
-      lake.clearLamp();
-      torch.intensity = night ? 3 : 0;
-    }
-    const sample =
-      first && waterMode === 1
-        ? CoveWater.sample(pool - Site.level.origin - camera.position.y, CoveWater.month(true), night)
-        : null;
-    lake.conditions(sample);
-    if (sample) {
-      scene.fog.density = sample.haze;
-      scene.background.copy(lake.uniforms.waterTint.value);
-      scene.fog.color.copy(scene.background);
-    }
+    lake.clearLamp();
+    torch.intensity = night ? 3 : 0;
+    lake.conditions(null);
     lake.update(time, camera.position.y);
     drive(time);
     scenery.update(time, pool - Site.level.origin);
@@ -650,11 +567,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       const angle = geo.north - Math.atan2(facing.x, -facing.z);
       needle.style.transform = 'rotate(' + angle + 'rad)';
     }
-    // The daylight study can fade all the way to black. In Follow keep
-    // the nearby pair and their torch beams visible in the dark water.
-    const depth = pool - Site.level.origin - camera.position.y;
-    const brightness = sample && !night ? Math.max(following ? 0.68 : 0, Site.daylight(depth)) : 1;
-    renderer.domElement.style.filter = brightness < 1 ? 'brightness(' + brightness + ')' : '';
+    renderer.domElement.style.filter = '';
     moonlight(camera, night && camera.position.y > pool - Site.level.origin);
     crew?.lights(camera, lake, pool - Site.level.origin);
     renderer.render(scene, camera);
@@ -782,7 +695,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
         container.append(canvas);
         if (crew.overlay) container.after(crew.overlay);
         if (!alive) return;
-        controls.enabled = !first;
+        controls.enabled = true;
         renderer.setSize(container.clientWidth, container.clientHeight);
         if (before[0] !== container.clientWidth || before[1] !== container.clientHeight) resize();
         seek(t);
@@ -790,22 +703,10 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       },
     };
   }
-  function crewFov() {
-    return Math.max(53, THREE.MathUtils.radToDeg(2 * Math.atan(0.58 / camera.aspect)));
-  }
   if (plate.complete) attach();
   else plate.addEventListener('load', attach, { once: true });
   return {
     visit,
-    view() {
-      return (
-        '#view=' +
-        [...camera.position.toArray(), ...controls.target.toArray(), pool, waterMode, +night]
-          .map((n) => Number(n.toFixed(2)))
-          .join(',') +
-        (focusIndex < 0 ? '' : '@' + focusIndex)
-      );
-    },
     restoreView(values) {
       flight = null;
       if (focusIndex >= 0) frameStop();
@@ -844,9 +745,10 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
             function release() {
               visitor = null;
               container.append(renderer.domElement);
+              if (crew?.overlay) container.after(crew.overlay);
               renderer.domElement.style.filter = '';
               if (!alive) return;
-              controls.enabled = !first;
+              controls.enabled = true;
               resize();
               seek(t);
               tint();
@@ -872,6 +774,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
                 moonlight,
                 pool: level,
                 anchor,
+                swimPair,
                 release,
               });
               visitor = view.render;
@@ -904,7 +807,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       pool = value;
       lake.pool(pool);
       marks = geo.landmarks(grid, Site, pool);
-      if (!first && focusIndex === 1) focus(1, true);
+      if (focusIndex === 1) focus(1, true);
       trace();
       seek(t);
     },
@@ -916,44 +819,7 @@ globalThis.createScene = function createScene(container, pins, flags, pause, los
       waterMode = mode;
       tint();
     },
-    perspective(on, withCrew = false) {
-      // A quick look at the pair should preserve a hand-orbited site view.
-      const restore = !on && following && savedMap;
-      savedMap =
-        withCrew && !first
-          ? {
-              position: camera.position.clone(),
-              target: controls.target.clone(),
-              view: { ...camera.view },
-              width: container.clientWidth,
-              height: container.clientHeight,
-            }
-          : null;
-      following = !!crew && on && withCrew;
-      first = on;
-      flight = null;
-      controls.enabled = !first;
-      camera.fov = following ? crewFov() : first ? (flags.detail ? 52 : 78) : 44;
-      frameView();
-      camera.updateProjectionMatrix();
-      if (first) seek(t);
-      else if (
-        restore &&
-        restore.width === container.clientWidth &&
-        restore.height === container.clientHeight
-      ) {
-        camera.position.copy(restore.position);
-        controls.target.copy(restore.target);
-        if (restore.view.enabled) {
-          camera.view = restore.view;
-          camera.updateProjectionMatrix();
-        }
-        controls.update();
-      } else overview();
-      tint();
-    },
     zoom(factor) {
-      if (first) return;
       flight = null;
       redraw = true;
       camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target);

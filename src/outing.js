@@ -395,14 +395,13 @@ const Outing = (() => {
     ].join('\n');
   }
   function describe(e) {
-    const lines = [
-      e.original ? 'Original plan · No date' : e.date + (e.time ? ' · ' + e.time : '') + ' · Mountain time',
-    ];
+    const time = e.time ? e.time + ' Mountain time' : 'No time listed';
+    const lines = [e.original ? 'Original plan · No date' : e.date + ' · ' + time];
     if (e.host) lines.push('From ' + e.host);
     if (e.status === 'Canceled') lines.push(cancellation);
     else {
       if (e.message) lines.push(e.message);
-      lines.push(e.meet ? 'Meet · ' + e.meet : 'Meeting details to come');
+      if (!e.original) lines.push(e.meet ? 'Meet · ' + e.meet : 'Meeting details to come');
       if (e.goal !== goals[0]) lines.push('Objective · ' + e.goal);
       const proposal = details(e);
       if (proposal) lines.push(proposal);

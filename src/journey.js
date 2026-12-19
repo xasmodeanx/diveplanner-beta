@@ -1,6 +1,6 @@
 // A guest-paced set of views, separate from the route and the worksheet.
 // The scene owns the render loop. Only this dialog owns the sound.
-globalThis.createJourney = function createJourney($, scene, pause, reduced) {
+globalThis.createJourney = function createJourney($, scene, reduced) {
   const dialog = $('outing-trip'),
     picture = $('trip-frame'),
     sound = $('trip-sound');
@@ -175,7 +175,6 @@ globalThis.createJourney = function createJourney($, scene, pause, reduced) {
   reduced.addEventListener('change', exit);
   $('trip-open').onclick = () => {
     if (trip || $('trip-open').hidden) return;
-    pause();
     view = 0;
     dialog.showModal();
     trip = scene.visit(picture);

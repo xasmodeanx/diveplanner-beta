@@ -93,11 +93,9 @@ globalThis.DiveWorld = (() => {
     const ready = () =>
       canvas.isConnected &&
       !document.querySelector('dialog[open]') &&
-      !flags.follow &&
       !button.hidden &&
       document.body.dataset.mode === 'explore' &&
-      document.body.classList.contains('unlocked') &&
-      $('player').hidden;
+      document.body.classList.contains('unlocked');
     function locate(x, y) {
       if (!ready()) return;
       if (!measuring) button.click();
@@ -327,7 +325,7 @@ globalThis.DiveWorld = (() => {
         ($('season').value ? CoveWater.sample(depth, month).name + ' · ' : '') +
           'View ' +
           label +
-          (flags.buddies || flags.follow ? '   /   Divers ≈ ' + distance + '   /   ' + temp : ''),
+          (flags.buddies ? '   /   Divers ≈ ' + distance + '   /   ' + temp : ''),
       );
     }
     return { paint, reset, clear };

@@ -20,6 +20,7 @@ globalThis.createCoveLens = function ({
   moonlight,
   pool,
   anchor,
+  swimPair,
   release,
 }) {
   const V = THREE.Vector3,
@@ -43,7 +44,6 @@ globalThis.createCoveLens = function ({
     ambientTime = 0,
     previous = 0,
     dirty = true,
-    companions = false,
     wetMode = !free,
     lit = true,
     angle = 0.76,
@@ -157,7 +157,7 @@ globalThis.createCoveLens = function ({
     lens.aspect = w / h;
     lens.fov = clamp(THREE.MathUtils.radToDeg(2 * Math.atan(0.415 / lens.aspect)), 48, 87);
     if (key === 'circle' && w < h) lens.fov += 6;
-    const deck = inLot(key)
+    const deck = free ? 0 : inLot(key)
       ? h <= 480
         ? Math.min(168, h * 0.49)
         : Math.min(244, h * 0.44)
@@ -203,16 +203,50 @@ globalThis.createCoveLens = function ({
   const resize = new ResizeObserver(() => {
     fit();
     // Resizing clears the overlay. Repaint in this frame, including in still mode.
-    if (key || free) render(performance.now());
+    if (key || free) render(Math.max(previous, performance.now()));
   });
   resize.observe(host);
   resize.observe($('deck'));
   fit();
   const abort = new AbortController(),
     on = (o, k, fn) => o.addEventListener(k, fn, { signal: abort.signal });
-  let drag = null,
-    keys = new Set(),
-    held = null;
+  let drag = null;
+  const keys = new Set();
+  const computer = free && BuddyInstrument.freeSwim();
+  let lastReading = '';
+  let relocated = true;
+  // JB-166–169. Derive the guest instrument from the camera, including time at rest.
+  // Projection is costlier than gas integration. Refresh it once per second or on a state change.
+  function readComputer(depth, seconds) {
+    let sample;
+    try {
+      sample = computer.step(depth < 1e-9 ? 0 : depth * 0.3048, relocated ? 0 : seconds);
+      relocated = false;
+    } catch {
+      $('cinema').dispatchEvent(new Event('model-return'));
+      return true;
+    }
+    if (sample.end) {
+      $('cinema').dispatchEvent(new Event('gas-return'));
+      return true;
+    }
+    const t = Math.floor(sample.seconds);
+    const warning = sample.low && sample.metres > 0;
+    const metric = $('display-units').value === 'SI';
+    const stamp = [t, warning, depth > 0, metric].join('/');
+    if (stamp === lastReading) return;
+    lastReading = stamp;
+    const text = warning ? 'Low gas · Ascend to the surface' : '';
+    if ($('swim-warning').textContent !== text) $('swim-warning').textContent = text;
+    $('elapsed').textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+    $('gas-left').textContent = metric
+      ? (sample.psi * DiveProfile.psiBar).toFixed(1) + ' bar'
+      : Math.ceil(sample.psi) + ' psi';
+    const ndl = computer.projection();
+    $('no-stop').textContent = ndl.status === 'surface' ? 'Surface'
+      : ndl.status === 'capped' ? '≥99 min'
+      : ndl.status === 'boundary' ? ndl.minutes + ' min' : 'Outside model';
+  }
   on($('diver-cels'), 'load', () => {
     dirty = true;
   });
@@ -227,11 +261,15 @@ globalThis.createCoveLens = function ({
   function input() {
     const starts = [shots.sink, shots.sink, shots.wall, shots.shadow, shots.joke, shots.wall];
     const chart = $('swim-map');
-    const buddies = $('swim-pair');
-    buddies.checked = false;
+    $('swim-tip').hidden = false;
+    for (const id of ['swim-warning', 'elapsed', 'no-stop', 'gas-left']) $(id).textContent = '';
+    $('computer').prepend($('depth-pair'));
+    if (!compass) $('depth-pair').removeAttribute('aria-hidden');
     // Jump the camera only. The surface, story, and plan retain their own state.
     function place([pos, at]) {
       reset();
+      relocated = true;
+      lastReading = '';
       lens.position.set(...pos);
       aim.set(...at);
       const d = aim.clone().sub(lens.position).normalize();
@@ -278,13 +316,8 @@ globalThis.createCoveLens = function ({
         ' · Lake elevation ' +
         (pool * scale).toFixed(2) +
         unit;
-      $('with-buddies').hidden = plain || !globalThis.CoveCels?.ready;
       chart.showModal();
       chart.scrollTop = 0;
-    });
-    on(buddies, 'change', () => {
-      companions = buddies.checked;
-      dirty = true;
     });
     on(chart, 'close', () => {
       dirty = true;
@@ -296,47 +329,45 @@ globalThis.createCoveLens = function ({
     let discovery = Math.floor(new Date().getMonth() / 3);
     on($('find'), 'click', () => place(finds[discovery++ % finds.length]));
     host.style.touchAction = 'none';
+    // JB-163/164. The original pointer owns forward travel until release.
+    on(host, 'contextmenu', (event) => event.preventDefault());
     on(host, 'pointerdown', (e) => {
+      if (drag || !e.isPrimary || e.button !== 0) return;
       host.setPointerCapture(e.pointerId);
       drag = e;
+      $('swim-tip').hidden = true;
     });
-    on(host, 'lostpointercapture', () => (drag = null));
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+      on(host, type, (e) => {
+        if (drag?.pointerId === e.pointerId) drag = null;
+      });
     on(host, 'pointermove', (e) => {
-      if (!drag || e.pointerId !== drag.pointerId) return;
-      angle -= (e.clientX - drag.clientX) * 0.006;
-      pitch = clamp(pitch + (e.clientY - drag.clientY) * 0.006, -1.42, 1.42);
+      if (drag?.pointerId !== e.pointerId) return;
+      angle += (e.clientX - drag.clientX) * 0.006;
+      pitch = clamp(pitch - (e.clientY - drag.clientY) * 0.006, -1.42, 1.42);
       drag = e;
       dirty = true;
     });
     function reset() {
-      held = null;
       keys.clear();
       drag = null;
+      previous = 0;
     }
     on(window, 'blur', reset);
     on(document, 'visibilitychange', reset);
+    on($('definition'), 'close', reset);
+    on($('definition'), 'beforetoggle', reset);
+    on($('swim-hud'), 'click', reset);
+    const keyName = (e) => e.key.length === 1 ? e.key.toLowerCase() : e.key;
     on($('cinema'), 'keydown', (e) => {
-      if (['w', 'a', 's', 'd', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'q', 'e'].includes(e.key)) {
-        keys.add(e.key);
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (['w', 'a', 's', 'd', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'q', 'e'].includes(keyName(e))) {
+        $('swim-tip').hidden = true;
+        if (!e.repeat) keys.add(keyName(e));
         e.preventDefault();
       }
     });
-    on(window, 'keyup', (e) => keys.delete(e.key));
-    for (const btn of $('fins').querySelectorAll('[data-fin]')) {
-      on(btn, 'pointerdown', (e) => {
-        btn.setPointerCapture(e.pointerId);
-        held = btn.dataset.fin;
-      });
-      on(btn, 'lostpointercapture', () => (held = null));
-      on(btn, 'click', (e) => {
-        if (!e.detail) {
-          held = btn.dataset.fin;
-          for (let i = 0; i < 5; i++) move(0.055);
-          held = null;
-          dirty = true;
-        }
-      });
-    }
+    on(window, 'keyup', (e) => keys.delete(keyName(e)));
     on($('wet'), 'click', () => {
       wetMode = !wetMode;
       labels();
@@ -348,17 +379,12 @@ globalThis.createCoveLens = function ({
     labels();
     function labels() {
       $('lamp').setAttribute('aria-pressed', lit);
-      $('wet').setAttribute(
-        'aria-label',
-        wetMode ? 'Lake water · Switch to clear water' : 'Clear water · Switch to lake water',
-      );
-      $('wet').textContent = wetMode ? 'Lake water' : 'Clear water';
-      $('lamp').textContent = lit ? 'Light on' : 'Light off';
+      $('wet').setAttribute('aria-pressed', wetMode);
       dirty = true;
     }
   }
   function move(dt) {
-    const k = (...names) => Number(names.some((n) => keys.has(n) || held === n));
+    const k = (...names) => Number(names.some((n) => keys.has(n) || (n === 'ahead' && drag)));
     angle += dt * 1.49 * (k('ArrowRight', 'd') - k('ArrowLeft', 'a'));
     pitch = clamp(pitch + dt * (k('ArrowUp') - k('ArrowDown')), -1.42, 1.42);
     const direction = v(
@@ -367,7 +393,7 @@ globalThis.createCoveLens = function ({
       -Math.cos(angle) * Math.cos(pitch),
     );
     const next = lens.position.clone().addScaledVector(direction, dt * 9 * (k('ahead', 'w') - k('s')));
-    next.y += dt * 5 * (k('up', 'e') - k('down', 'q'));
+    next.y += dt * 5 * (k('e') - k('q'));
     const bottom = grid.surface(next.x, next.z) + 1.4;
     if (next.x > -235 && next.x < 85 && next.z > -105 && next.z < 155 && bottom < surface - 0.35) {
       next.y = clamp(next.y, bottom, surface + 1.4);
@@ -483,16 +509,18 @@ globalThis.createCoveLens = function ({
     }
   }
   function render(now) {
-    if (document.hidden || (free && $('swim-map').open)) {
+    if (document.hidden || (free && ($('swim-map').open || $('definition').open))) {
       previous = 0;
       return;
     }
     if (!dirty && now - previous < 33) return;
-    if (!dirty && reduced.matches && !held && !keys.size) {
+    if (!dirty && reduced.matches && !drag && !keys.size) {
+      if (free && previous) readComputer(surface - lens.position.y, Math.max(0, now - previous) / 1000);
       previous = now;
       return;
     }
-    const dt = previous ? clamp((now - previous) / 1000, 0, 0.12) : 0;
+    const active = previous ? Math.max(0, (now - previous) / 1000) : 0;
+    const dt = Math.min(active, 0.12);
     previous = now;
     dirty = false;
     elapsed += dt;
@@ -526,7 +554,10 @@ globalThis.createCoveLens = function ({
     const depth = surface - eye.y,
       wet = depth > 0,
       lakeWater = wet && wetMode;
-    if (free) $('lamp').disabled = !wet;
+    if (free) {
+      if (readComputer(depth, active)) return;
+      $('lamp').disabled = !wet;
+    }
     const month = CoveWater.month(free);
     const sample = CoveWater.sample(depth, month, night);
     const fog = wet ? (lakeWater ? sample.color : 0x358697) : 0x88cddc;
@@ -583,10 +614,21 @@ globalThis.createCoveLens = function ({
     const hold = key === 'end' && duration && !reduced.matches && time < farewellHold;
     // The eye is just above the water during the surface conversations.
     if (free || hold || (!inLot(key) && !['inlet', 'point', 'end'].includes(key))) {
-      compass?.paint(lens, depth, wreck.visible && key !== 'beam' && key !== 'tire', month);
+      if (compass) compass.paint(lens, depth, wreck.visible && key !== 'beam' && key !== 'tire', month);
+      else if (free) {
+        // The optional heading strip can fail separately from the guest computer.
+        const metric = $('display-units').value === 'SI';
+        const feet = Math.max(0, depth);
+        const length = Math.round(feet * (metric ? 0.3048 : 1));
+        const temperature = CoveWater.temperature(feet, month, metric);
+        const reading = '≈' + length + (metric ? ' m' : ' ft');
+        const water = temperature + (metric ? '°C' : '°F');
+        if ($('view-depth').textContent !== reading) $('view-depth').textContent = reading;
+        if ($('water-temp').textContent !== water) $('water-temp').textContent = water;
+      }
     } else compass?.hide();
     art.paint(
-      free && companions && wet ? 'buddies' : hold ? 'thanks' : key,
+      hold ? 'thanks' : key,
       time,
       elapsed,
       wet,
@@ -596,12 +638,18 @@ globalThis.createCoveLens = function ({
       guideLight,
       night,
     );
+    if (free) swimPair(lens, active);
     renderer.render(scene, lens);
   }
   function end() {
     compass?.hide();
     abort.abort();
-    if (free) $('swim-map').close();
+    if (free) {
+      $('depth-pair').setAttribute('aria-hidden', 'true');
+      $('instruments').append($('depth-pair'));
+      $('swim-map').close();
+      $('definition').close();
+    }
     resize.disconnect();
     const state = {
       eye: lens.position.toArray(),
