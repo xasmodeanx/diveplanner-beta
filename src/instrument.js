@@ -81,7 +81,7 @@ const BuddyInstrument = ((site, gas, model, profile, team) => {
         ? '≥99 min'
         : s.ndl.status === 'boundary'
           ? s.ndl.minutes + ' min'
-          : 'Outside model';
+          : 'Limit exceeded';
     const gauge =
       s.remainingBar <= 0
         ? 'Empty'

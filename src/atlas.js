@@ -76,7 +76,12 @@ globalThis.CoveAtlas = (() => {
       const line = Math.floor(a / 5) !== Math.floor(left / 5) || Math.floor(a / 5) !== Math.floor(up / 5);
       const v = Math.min(1, Math.abs(d) / 58),
         i = j * 4;
-      const light = slope + (line ? (d > 0 ? 14 : -10) : 0);
+      // Give the comparison shoreline a dark edge against pale sand and shallow water.
+      const edge = compare && !rim && !old && (
+        (j % w < w - 1 && (z[j + 1] > elevation) !== (a > elevation)) ||
+        (j < z.length - w && (z[j + w] > elevation) !== (a > elevation))
+      );
+      const light = edge ? -113 : slope + (line ? (d > 0 ? 14 : -10) : 0);
       img.data[i] = rim ? 227 : old ? 255 : d > 0 ? 25 - 20 * v + light : 231 - 125 * v + light;
       img.data[i + 1] = rim ? 255 : old ? 168 : d > 0 ? 176 - 118 * v + light : 207 - 80 * v + light;
       img.data[i + 2] = rim ? 236 : old ? 54 : d > 0 ? 176 - 95 * v + light : 145 - 53 * v + light;

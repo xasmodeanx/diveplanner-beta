@@ -4,11 +4,7 @@ globalThis.createJourney = function createJourney($, scene, reduced) {
   const dialog = $('outing-trip'),
     picture = $('trip-frame'),
     sound = $('trip-sound');
-  let page = 0,
-    view = 0,
-    skipped = false,
-    trip,
-    audio;
+  let page = 0, trip, audio;
   const steps = [
     [
       'Picnic Road',
@@ -38,24 +34,12 @@ globalThis.createJourney = function createJourney($, scene, reduced) {
       'Among the rocks',
       'Bubbles',
       'Think that’s a shadow? Take a look at the whiskers.',
-      'Take a closer look',
-    ],
-    [
-      'A catfish up close',
-      'Wink',
-      'There’s our local! Want to hunt for the truck here, even if your group skips the wreck?',
-      'Hunt for the truck',
-    ],
-    [
-      'Find the wheels',
-      'Bubbles',
-      'Which view gives away the pickup? Look for a circle among the rocks.',
-      'Next view',
+      'Look for the pickup',
     ],
     [
       'The upside-down pickup',
       'Wink',
-      'There she is! See how the trailer folds over the upside-down pickup?',
+      'There’s the pickup! The wheels point up and the trailer folds over the frame.',
       'Back to the surface',
     ],
     [
@@ -99,7 +83,7 @@ globalThis.createJourney = function createJourney($, scene, reduced) {
       const src = ctx.createBufferSource(),
         filter = ctx.createBiquadFilter();
       audio.filter = filter;
-      filter.frequency.value = page >= 3 && page <= 7 ? 360 : 1250;
+      filter.frequency.value = page >= 3 && page <= 5 ? 360 : 1250;
       gain.gain.value = 0.085;
       src.buffer = noise;
       src.loop = true;
@@ -120,7 +104,7 @@ globalThis.createJourney = function createJourney($, scene, reduced) {
     trip = null;
     dialog.close();
   }
-  function turn(index, answer = '') {
+  function turn(index) {
     page = index;
     if (page === steps.length) return exit();
     const [title, speaker, line, action] = steps[page];
@@ -130,37 +114,18 @@ globalThis.createJourney = function createJourney($, scene, reduced) {
     $('trip-line').textContent = line;
     $('trip-next').textContent = action;
     $('trip-back').disabled = page === 0;
-    $('trip-home').hidden = page !== 6;
-    if (page <= 7) skipped = false;
-    $('trip-spot').hidden = page !== 6;
-    $('trip-reveal').hidden = page !== 5 && page !== 6;
-    $('trip-result').textContent = answer || (page === 6 ? 'View ' + (view + 1) + ' of 3' : '');
     if (audio?.filter)
       audio.filter.frequency.setTargetAtTime(
-        page >= 3 && page <= 7 ? 360 : 1250,
+        page >= 3 && page <= 5 ? 360 : 1250,
         audio.ctx.currentTime,
         0.25,
       );
-    trip.show(page, view, reduced.matches, speaker === 'Wink', $('trip-face'));
-    if (page !== 6 || !answer) $('trip-title').focus({ preventScroll: true });
+    trip.show(page, reduced.matches, speaker === 'Wink', $('trip-face'));
+    $('trip-title').focus({ preventScroll: true });
     dialog.scrollTop = 0;
   }
-  $('trip-next').onclick = () => {
-    if (page === 6) {
-      view = (view + 1) % 3;
-      turn(6);
-    } else turn(page + 1);
-  };
-  $('trip-back').onclick = () => turn(skipped && page === 8 ? 6 : page - 1);
-  $('trip-home').onclick = () => {
-    skipped = true;
-    turn(8);
-  };
-  $('trip-spot').onclick = () => {
-    if (view === 1) turn(7, 'You found it!');
-    else turn(6, 'No wheels in view ' + (view + 1) + '. Try another angle.');
-  };
-  $('trip-reveal').onclick = () => turn(7);
+  $('trip-next').onclick = () => turn(page + 1);
+  $('trip-back').onclick = () => turn(page - 1);
   sound.hidden = typeof AudioContext === 'undefined';
   sound.onclick = listen;
   dialog.oncancel = (e) => {
@@ -175,7 +140,6 @@ globalThis.createJourney = function createJourney($, scene, reduced) {
   reduced.addEventListener('change', exit);
   $('trip-open').onclick = () => {
     if (trip || $('trip-open').hidden) return;
-    view = 0;
     dialog.showModal();
     trip = scene.visit(picture);
     turn(0);
@@ -213,24 +177,6 @@ globalThis.visitShots = function visitShots(marks, grid, y) {
     [
       [-87, grid.surface(-90, 34) + 4, 41],
       [-90, grid.surface(-90, 34) + 0.25, 34],
-    ],
-    [
-      [-89, grid.surface(-90, 34) + 1.5, 37],
-      [-90, grid.surface(-90, 34) + 0.25, 34],
-    ],
-    [
-      [
-        [-36, 25, 60],
-        [-42, 21, 40],
-      ],
-      [
-        [11, 16, 65],
-        [-3, 11, 39],
-      ],
-      [
-        [18, 17, 49],
-        [31, 10, 36],
-      ],
     ],
     truck,
     [

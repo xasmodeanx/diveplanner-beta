@@ -5,7 +5,7 @@ function limitsPanel(box, el, si, time, length) {
   el('summary', 'What limits this swim?', panel);
   el(
     'p',
-    'Research only. These estimates can give you more time than your computer. Compare the original swim here, without the gas-sharing changes.',
+    'Compare the original swim with a repeat dive and see which limit comes first.',
     panel,
     'fine',
   );
@@ -38,13 +38,13 @@ function limitsPanel(box, el, si, time, length) {
   const rows = el('div', '', panel);
   el(
     'p',
-    'ZH-L16C · nitrogen, 4 min first tissue. GF high stays fixed. No GF low or staged decompression. Extra whole minutes at each checkpoint assume a direct ascent at 10 m/min (32.8 ft/min). The route check follows your actual leg times, including arrival at the surface.',
+    'The route follows your leg times through surfacing. Each checkpoint also shows the extra time at that depth before a direct ascent at 10 m/min (32.8 ft/min).',
     panel,
     'fine',
   );
   el(
     'p',
-    'PO₂ time above your line covers this swim only. It does not estimate oxygen toxicity. A repeat starts with the same profile and an air interval at the same pressure.',
+    'Set the surface interval to see how much nitrogen carries into the repeat.',
     panel,
     'fine',
   );
@@ -82,14 +82,14 @@ function limitsPanel(box, el, si, time, length) {
     const flags = (s) =>
       [
         s.breach && 'Route exceeds the tissue limit',
-        s.outside && 'Direct ascent exceeds the model limit at ' + time(s.firstOutside),
+        s.outside && 'No-stop limit exceeded at ' + time(s.firstOutside),
         s.low && !s.outside && 'Below your NDL margin',
         s.overDepth && 'Over your depth limit',
         s.overOxygen && 'Over your PO₂ limit',
       ].filter(Boolean);
     el(
       'p',
-      'Direct ascent sampled every 15 seconds within each leg. NDL margins apply at leg ends only. A change between samples can go unseen.',
+      'Compare the direct ascent and the NDL margin at the end of each leg.',
       summary,
       'fine',
     );
@@ -120,7 +120,7 @@ function limitsPanel(box, el, si, time, length) {
         ' above your PO₂ line',
       summary,
     );
-    el('h3', 'Modeled extra minutes before a direct ascent', rows);
+    el('h3', 'Extra minutes before a direct ascent', rows);
     current.legs.forEach((leg, i) => {
       const row = el('div', '', rows, 'trial-row');
       el('strong', time(leg.min) + ' · ' + swim.stages[i + 1].name, row);

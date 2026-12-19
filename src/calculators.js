@@ -209,12 +209,7 @@ function showCalculators(parent, el, system) {
     'fine',
   );
   const notes = el('details', '', weight);
-  el('summary', 'How we estimate', notes);
-  el(
-    'p',
-    'We start with the Alberta Underwater Council’s chart. We adapt DAN’s 6 mm estimate and Scuba Diving’s light shell estimate to the same setup.',
-    notes,
-  );
+  el('summary', 'Buoyancy references', notes);
   for (const [title, href] of [
     ['DAN · Weight Up!', 'https://dan.org/alert-diver/article/weight-up/'],
     ['Freshwater chart', 'https://www.albertaunderwatercouncil.com/diver-safety'],

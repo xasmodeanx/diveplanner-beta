@@ -662,21 +662,20 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
     }
     visitor = render;
     return {
-      show(index, view, still, wink, face) {
+      show(index, still, wink, face) {
         crew.portrait(face, wink);
-        const shot = index === 6 ? shots[index][view] : shots[index];
+        const shot = shots[index];
         const to = v(...shot[0]),
           at = v(...shot[1]);
-        // Glide only across neighboring scenic shots. Cut directly between
-        // search frames so a moving camera cannot give the answer away.
-        if (!glide && !still && index === page + 1 && [1, 2, 3, 5].includes(index)) {
+        // JB-181. Cut to the wreck, keeping the camera clear of the lakebed.
+        if (!glide && !still && index === page + 1 && [1, 2, 3].includes(index)) {
           glide = {
             eye: lens.position.clone(),
             aim: target.clone().sub(lens.position).normalize(),
             to,
             at: at.sub(to).normalize(),
             time: performance.now(),
-            duration: index === 5 ? 900 : 1850,
+            duration: 1850,
           };
         } else {
           glide = null;

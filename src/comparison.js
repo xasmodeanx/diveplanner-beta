@@ -102,7 +102,7 @@ function showGasExamples(host, el, initialUnits) {
     el('p', 'Total · ' + volume(usedL) + ' in ' + minutes.toFixed(2) + ' min', breakdown, 'gas-caption');
     el(
       'p',
-      'Totals use unrounded values. Each diver breathes ' +
+      'Each diver breathes ' +
         volume(ventilation) +
         '/min at the surrounding pressure. Deeper down, each breath takes more gas from the cylinder.',
       breakdown,
@@ -114,7 +114,7 @@ function showGasExamples(host, el, initialUnits) {
     for (const text of [
       'Surface air pressure is set to ' +
         stationBar +
-        ' bar absolute. Both examples use fresh water. Actual pressure at the lake varies.',
+        ' bar absolute. Both examples use fresh water.',
       'Descent at ' +
         (si ? '' : 'about ') +
         length(15) +
@@ -125,7 +125,7 @@ function showGasExamples(host, el, initialUnits) {
         length(stop) +
         '.',
       'Cylinder sizes are internal water volumes. The gauges show pressure back at the surface. The line illustrates a reserve. Your team sets its own gas plan.',
-      'Gas use is shown at one atmosphere (1.01325 bar). We assume ideal gas at constant temperature and ignore inflation and gas sharing.',
+      'Gas use is shown at one atmosphere (1.01325 bar).',
       'Air is 21% oxygen. EAN32 is 32%. The mix changes dry oxygen pressure at depth. The breathing rate stays the same.',
     ])
       el('p', text, basis);

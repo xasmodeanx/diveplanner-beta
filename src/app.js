@@ -200,11 +200,9 @@
     const dest = modal('About Juniper Breaks · ' + version);
     el('h3', 'How we mapped the cove', dest);
     el('p', 'We built the land and lakebed from 101,745 distinct elevation points in the Bureau of Reclamation’s 2023 survey. The points are 5 feet apart around the cove and 20 feet apart farther out.', dest);
-    el('p', 'We traced Picnic Road and the parking bays from USGS aerial photos. Local divers helped place the pickup and trailer. The wreck’s location and orientation are estimates.', dest);
+    el('p', 'We traced Picnic Road and the parking bays from USGS aerial photos. Local divers helped place the pickup and trailer.', dest);
     el('p', 'The starting shoreline uses a USGS lake level from November 11, 2026. In View options, change the lake elevation to see how the water moves up the banks. Contours are 10 feet apart vertically.', dest);
-    el('h3', 'What the readings mean', dest);
-    el('p', 'On the map, depth follows Bubbles and Wink. In Free swim the computer follows you. We used local dive readings to estimate temperatures at different depths. Winter uses November readings. Light, visibility and wildlife are illustrations.', dest);
-    el('p', 'Free swim is a simulation. Its depths, gas, alerts and no-decompression limits are for exploring here. Use your own instruments and your team’s plan at the lake.', dest);
+    el('p', 'In Free swim, your computer follows your depth and time underwater. Try the same swim in two seasons and watch the temperature change.', dest);
     el('h3', 'At the lake', dest);
     el('p', 'Check the meeting spot, park access, fees, gear and conditions with your guide. Open the latest outing link while you have service.', dest);
     el('h3', 'Sources and local resources', dest);
@@ -233,7 +231,7 @@
   // JB-161. Native buttons give the same contextual help by touch and keyboard.
   const definitions = {
     thermocline: 'A layer of water where the temperature drops quickly as you go deeper.',
-    ndl: 'No-decompression limit. Here it estimates extra minutes at your current depth before a direct ascent. The example starts fresh and assumes a 9 m/min ascent. Its ZH-L16C model uses a gradient factor of 85%.',
+    ndl: 'No-decompression limit. Time left at this depth on the dive computer before a direct ascent would require decompression stops.',
     inlet: 'The little V where the lake reaches into the shore.',
     pullout: 'The parking area beside Picnic Road.',
     ledge: 'A shelf in the rock wall.',
@@ -553,7 +551,7 @@
         if (rebuilt)
           el(
             'p',
-            'This is the reconstructed slope under the truck. Choose a point outside the wreck to transfer a bed depth.',
+            'Choose a point outside the wreck to transfer a bed depth.',
             notes,
           );
         if (!rebuilt && feet >= 1) {
@@ -1363,12 +1361,6 @@
   // The guest's display choice lasts only for this page. An active
   // cancellation takes precedence without overwriting that choice.
   let storyteller = true;
-  function logOpen(open) {
-    show('memory', open);
-    $('memory').classList.toggle('offer', open);
-    if (!open) for (const entry of all('#memory details')) entry.open = false;
-    $('dive-log').setAttribute('aria-expanded', open);
-  }
   function updateStoryteller() {
     const canceled = session.active?.edition.status === 'Canceled';
     const enabled = storyteller && !canceled;
@@ -1396,12 +1388,15 @@
       adventure.exit();
     }
     if (!$('story').hidden) paintGuide();
-    show('dive-log', enabled);
+    show('dive-log', enabled && !!journal);
     flags.characters = enabled && document.body.dataset.mode === 'explore';
     show('trip-open', !!journey && !!scene?.hasCrew && flags.characters);
     if (!flags.characters) journey?.exit();
     scene?.layers();
-    if (!enabled) logOpen(false);
+    if (!enabled && journal?.readingBuddies()) {
+      returnToGuide();
+      guideFocus($('guide-heading'));
+    }
     for (const button of all('.storyteller-switch')) {
       button.hidden = canceled;
       button.textContent = enabled ? 'Hide Bubbles' : 'Show Bubbles';
@@ -1412,10 +1407,6 @@
       storyteller = !storyteller;
       updateStoryteller();
     };
-  click('dive-log', () => {
-    logOpen($('memory').hidden);
-    if (!$('memory').hidden) $('memory').scrollIntoView({ block: 'start' });
-  });
   const memoryDepth = $('memory-depth');
   function rememberedLight() {
     const feet = memoryDepth.valueAsNumber;
@@ -1443,13 +1434,6 @@
     portrait.onload = preparePortrait;
     portrait.onerror = missingPortrait;
   }
-  for (const entry of all('#memory details, #bonus'))
-    entry.ontoggle = () => {
-      if (!entry.open) return;
-      // Returning to the setup should not replay the offer.
-      if (entry === $('punchline')) $('memory').classList.remove('offer');
-      entry.scrollIntoView({ block: 'nearest' });
-    };
   // JB-057. Original public divePlan and buddy code from 9f97cca. No date,
   // current conditions or implied assignment to a visiting guide's group.
   for (const id of ['standard-plan', 'standard-brief']) {
@@ -1496,7 +1480,7 @@
     const name = CoveWater.sample(0, month).name;
     let line;
     if (bands.length) {
-      const label = bands.length === 1 ? 'Estimated thermocline' : 'Estimated thermoclines';
+      const label = bands.length === 1 ? 'Thermocline' : 'Thermoclines';
       line = [
         label,
         ...bands.map(
@@ -1511,49 +1495,42 @@
             temp(bottom),
         ),
       ].join('\n');
-    } else if (name === 'Late fall') {
-      line = 'About ' + temp(5) + ' all the way down. No distinct thermocline on those dives.';
-    } else if (name === 'Early fall') {
-      line = 'About ' + temp(5) + ' in the shallows. We haven’t pinned down a thermocline.';
     } else if (name === 'Spring') {
-      line = 'Gradual cooling from ' + temp(5) + ' to ' + temp(55) + '. No clear break.';
-    } else line = 'No winter readings yet. Using November temperatures, about ' + temp(5) + ' at all depths.';
+      line = 'Gradual cooling from ' + temp(5) + ' to ' + temp(55) + '.';
+    } else line = 'About ' + temp(5) + ' from the shallows to the bottom.';
     for (const id of ['layer-band', 'swim-band']) {
       $(id).textContent = line;
       markTerms($(id));
     }
   }
-  // JB-175–176. Draw labels from the same month, units and curve as the computer.
-  // The guide is also available when the device cannot draw the 3D scene.
+  // JB-175, JB-179. Use the same depth inputs and display units as the dive computer.
   show('thermal', !!globalThis.CoveWater);
   click('thermal', () => {
     const host = modal('Thermocline');
-    const month = CoveWater.month(true);
     const metric = $('display-units').value === 'SI';
-    const name = CoveWater.sample(0, month).name;
-    el('p', 'A thermocline is a layer where water temperature drops quickly with depth.', host);
     const [{ top, bottom }] = CoveWater.thermoclines(6);
-    const depth = (ft) => metric ? Math.round(ft * 0.3048) + ' m' : ft + ' ft';
-    const temp = (ft, season) => CoveWater.temperature(ft, season, metric) + (metric ? '°C' : '°F');
-    el('p', 'Our summer readings show the sharpest change between ' + depth(top) + ' and ' +
-      depth(bottom) + '. In November, readings were nearly the same at every depth we checked.', host);
-    el('h3', 'Estimated temperatures', host);
+    const depth = (ft) => Math.round(ft * (metric ? 0.3048 : 1));
+    el('p', 'A thermocline is a layer where the water cools quickly with depth. In summer, look for the biggest drop between ' +
+      depth(top) + ' and ' + depth(bottom) + (metric ? ' metres.' : ' feet.'), host);
     const table = el('table', '', host, 'temperatures');
-    table.setAttribute('aria-label', 'Water temperature by depth');
+    el('caption', 'Water temperature · ' + (metric ? '°C' : '°F'), table);
     const heading = table.createTHead().insertRow();
-    for (const label of ['Depth', name === 'Winter' ? 'November' : name, ...(name === 'Summer' ? [] : ['Summer'])])
-      el('th', label, heading).scope = 'col';
+    const seasons = [3, 6, 9, 10, 0];
+    el('th', metric ? 'm' : 'ft', heading).scope = 'col';
+    for (const month of seasons)
+      el('th', CoveWater.sample(0, month).name, heading).scope = 'col';
     const body = table.createTBody();
     for (let ft = 5; ft <= 65; ft += 10) {
       const row = body.insertRow();
       el('th', depth(ft), row).scope = 'row';
-      el('td', temp(ft, month), row);
-      if (name !== 'Summer') el('td', temp(ft, 6), row);
-      if (ft === top || ft === bottom) row.lastChild.className = 'transition-band';
+      for (const month of seasons) {
+        const cell = el('td', CoveWater.temperature(ft, month, metric), row);
+        if (month === 6 && (ft === top || ft === bottom)) cell.className = 'transition-band';
+      }
     }
-    if (name === 'Winter') el('p', 'We use November temperatures until we have winter readings.', host);
-    if (scene) el('p', 'Choose a season in View options to change the readings here and in Free swim.', host);
   });
+  show('visibility', typeof globalThis.CoveWater?.visibility === 'function');
+  click('visibility', () => CoveWater.visibility(modal('Visibility'), $('display-units').value === 'SI'));
   function seasonOptions() {
     if (!globalThis.CoveWater) return;
     const title = (month) => CoveWater.sample(0, month).name;
@@ -1614,7 +1591,6 @@
     direct = null;
     if (readyToEnter) loaded(100);
     journey?.exit();
-    journal?.pause();
     const raw = location.hash;
     const legacy = Array.from(new URLSearchParams(location.search).keys()).some((k) =>
       /^(invite|first|last|email|id|sweep|alt|gas|depth|time|start|turn|res|pool|hdg|units|night|pro)$/i.test(
@@ -1645,7 +1621,6 @@
     panel.replaceChildren();
     show('arrival', false);
     show('hello', true);
-    show('limits', true);
     show('link-error', false);
     stopReplay();
     if ($('modal').open) $('modal').close();
@@ -1705,7 +1680,6 @@
       }
     }
     if (!canceled) el('div', 'For changes, check your guide’s latest message.', panel, 'fine');
-    show('limits', !canceled);
     panel.className = canceled ? 'notice' : 'paper';
     show('arrival', true);
     show('hello', false);
@@ -1733,15 +1707,17 @@
   // This selection affects the local scene only. No proposal or invitation
   // is edited. The film strip uses the same range and reset as the 3D view.
   click('levels', () => {
-    const host = modal('Watch the shoreline move');
-    const panel = el('div', '', host, 'atlas');
+    const host = modal('Lake level');
+    const panel = el('div', '', host, 'atlas shore-study');
     const label = el('label', 'Lake elevation', panel);
     label.htmlFor = 'shore-level';
     const value = el('output', '', label);
     const map = el('canvas', '', panel);
     const controls = el('div', '', panel, 'atlas-bar');
-    const slider = el('input', '', panel);
+    const detail = el('div', '', panel, 'shore-detail');
+    const slider = el('input', '', detail);
     slider.id = 'shore-level';
+    slider.setAttribute('aria-orientation', 'vertical');
     Object.assign(slider, {
       type: 'range',
       min: pool.min,
@@ -1749,8 +1725,9 @@
       step: pool.step,
       value: pool.value,
     });
-    const caption = el('p', '', panel, 'fine');
-    const buddy = el('p', '', panel, 'tideline');
+    const note = el('div', '', detail);
+    const caption = el('p', '', note, 'tideline');
+    el('p', 'The white line follows the water. Watch the V move along the shore.', note, 'fine');
     for (const [text, level] of [
       ['Low', Site.level.min],
       ['Reset', Site.level.reference],
@@ -1772,21 +1749,12 @@
           Math.abs(diff).toFixed(2) +
           ' ft ' +
           (diff > 0 ? 'higher.' : 'lower.')
-        : 'The white edge follows the water. Try High or Low.';
-      buddy.textContent =
-        storyteller && session.active?.edition.status !== 'Canceled'
-          ? diff > 6
-            ? 'Wink · The walk back to the car just got shorter.'
-            : diff < -6
-              ? 'Bubbles · That’s a long walk in fins.'
-              : 'Bubbles · I always look for the V first.'
-          : '';
+        : 'Try High or Low, or slide to change the level.';
       try {
         CoveAtlas.draw(map, level, { compare: true, places: ['inlet', 'bluff', 'rocks', 'wreck'] });
       } catch {
         map.hidden = true;
         caption.textContent = 'The shoreline view is unavailable.';
-        buddy.textContent = '';
       }
     }
     slider.oninput = () => {
@@ -1794,12 +1762,6 @@
       paint();
     };
     paint();
-    el(
-      'p',
-      'Model elevation in feet NGVD 29. Your selection carries into Explore and the local rehearsal.',
-      panel,
-      'fine',
-    );
   });
   pool.oninput = () => changePool(pool.valueAsNumber);
   click('pool-reset', () => changePool(Site.level.reference));
@@ -1822,9 +1784,9 @@
   // JB-059. Keep one branch of the guide open. Back changes the page,
   // Closing a panel preserves the camera. The house button restores the overview.
   // JB-159. Places and discoveries share one list and one return path.
-  function guidePage(page = 'home') {
+  function guidePage(page = 'home', title = 'Cove guide') {
     $('explore').dataset.page = page;
-    $('guide-heading').textContent = page === 'journal' ? 'Field guide' : 'Cove guide';
+    $('guide-heading').textContent = title;
     show('back', page === 'stop');
     show('shelf', page === 'journal');
     top();
@@ -1889,7 +1851,6 @@
     if (!canTour) return;
     if (session.active?.edition.status === 'Canceled') return;
     journey?.exit();
-    journal?.pause();
     if (document.body.dataset.mode !== 'explore') mode('explore');
     scene?.resetMeasure?.();
     options(false);
@@ -1928,7 +1889,6 @@
   function explore(index, instant = false) {
     freeMap();
     show('back', true);
-    journal?.pause();
     show('journal', false);
     focusStop(index, instant);
     drawer(index >= 0);
@@ -1995,14 +1955,19 @@
   }
   for (const [id, symbol, description] of [
     ['thermal', 'Waves', 'Water temperature by depth'],
+    ['visibility', 'Eye', 'Find your buddy in changing water'],
     ['levels', 'SlidersHorizontal', 'Compare shorelines'],
     ['spot', 'Fish', 'Fish, landmarks and the wreck'],
-    ['tales', 'BookOpen', 'Geology, the dam and diving here'],
+    ['tales', 'BookOpen', 'The reservoir and the mystery wreck'],
     ['trip-open', 'Search', 'Find the pickup with Bubbles'],
-    ['dive-log', 'Users', 'Stories from Bubbles’ dive log'],
+    ['dive-log', 'Users', 'How we became dive buddies'],
   ]) guideEntry($(id), symbol, $(id).textContent, description);
+  // JB-178. List order follows arrival needs. Pins and saved links use the original IDs.
+  const placeRows = [];
   Site.stops.forEach(([name, title, , , symbol], i) => {
     const b = el('button', '', $('stops'));
+    placeRows[i] = b;
+    b.dataset.place = Site.stops[i][3];
     b.onclick = () => explore(i);
     guideEntry(b, symbol, name, title);
     const pin = el('button', '', $('pins'));
@@ -2013,6 +1978,7 @@
     pin.append(name);
     pins.push(pin);
   });
+  placeRows[0].after(placeRows[restroom]);
   click('walk', () => {
     welcome.close();
     startAdventure();
@@ -2037,7 +2003,7 @@
   });
   $('cinema').addEventListener('model-return', () => {
     adventure.exit();
-    report('Your dive computer reached its limit. You’re back over the cove.');
+    report('The computer lost its reading. You’re back over the cove.');
   });
   $('cinema').addEventListener('gas-return', () => {
     adventure.exit();
@@ -2045,7 +2011,7 @@
   });
   click('back', () => {
     returnToGuide();
-    $('stops').children[selected].focus();
+    placeRows[selected].focus();
   });
   click('next', startAdventure);
   click('overview', () => {
@@ -2209,26 +2175,28 @@
   }
   // Do not make the tour, notes or invitation wait for optional reading.
   async function fieldGuide() {
-    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=Explore3');
+    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=Explore4');
     journal = createFieldGuide(
       $,
-      (index) => {
+      (index, title) => {
         document.querySelector('.hero').hidden = true;
         show('places', false);
         show('story', false);
         show('journal', true);
-        guidePage('journal');
+        guidePage('journal', title);
         focusStop(index);
-        top();
+        if (document.body.classList.contains('ready')) top();
+        else $('drawer').scrollIntoView({ block: 'start' });
       },
       () => returnToGuide(),
     );
+    show('dive-log', storyteller && session.active?.edition.status !== 'Canceled');
   }
   // Start the survey independently so the pocket atlas also works when
   // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=Explore3');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=Explore4');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(
@@ -2292,7 +2260,7 @@
           const svg =
             '<svg class="glyph" viewBox="-11 -11 22 22" aria-hidden="true"><path d="' + path + '"/></svg>';
           pin.firstChild.innerHTML = svg;
-          $('stops').children[i].firstChild.innerHTML = svg;
+          placeRows[i].firstChild.innerHTML = svg;
         }
       });
       document.body.classList.add('ready');

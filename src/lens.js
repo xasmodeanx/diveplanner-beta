@@ -245,7 +245,7 @@ globalThis.createCoveLens = function ({
     const ndl = computer.projection();
     $('no-stop').textContent = ndl.status === 'surface' ? 'Surface'
       : ndl.status === 'capped' ? '≥99 min'
-      : ndl.status === 'boundary' ? ndl.minutes + ' min' : 'Outside model';
+      : ndl.status === 'boundary' ? ndl.minutes + ' min' : 'Limit exceeded';
   }
   on($('diver-cels'), 'load', () => {
     dirty = true;

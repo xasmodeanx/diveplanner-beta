@@ -700,11 +700,11 @@
     }
   </style>
   <main>
-    <header><span>JUNIPER BREAKS &nbsp; / &nbsp; PRO</span><span class="gold">Explore 3</span></header>
+    <header><span>JUNIPER BREAKS &nbsp; / &nbsp; PRO</span><span class="gold">Explore 4</span></header>
     <h1>Where do the readings split?</h1>
     <p id="intro"></p>
     <div class="controls">
-      <label>Model assumption<select id="variant"></select></label>
+      <label>Compare settings<select id="variant"></select></label>
       <label
         >Depth<select id="units">
           <option>ft</option>
@@ -714,7 +714,7 @@
     </div>
     <div class="grid">
       <section aria-label="Compare readings">
-        <div class="flex"><small id="badge"></small><small>Research only</small></div>
+        <div class="flex"><small id="badge"></small></div>
         <div class="pair">
           <button id="ndl" aria-pressed="true">NDL</button
           ><button id="gf" aria-pressed="false">Current GF</button>
@@ -743,7 +743,7 @@
           <p id="gap-total" role="status" aria-atomic="true"></p>
           <div id="gap-list"></div>
           <small
-            >Lower and higher compare the model with the synthetic reference. Counts skip the surface and
+            >Lower and higher compare the model with the reference dive. Counts skip the surface and
             readings of 99+ min. Ties go to the earliest gap.</small
           >
         </details>
@@ -786,7 +786,7 @@
         </details>
         <details id="smooth" hidden>
           <summary>What if we average the depth?</summary>
-          <small>Jump to a point on the synthetic dive</small>
+          <small>Jump to a point on the example dive</small>
           <div class="jumps">
             <button data-second="90">Descent<small>1:30</small></button>
             <button data-second="130">Level<small>2:10</small></button>
@@ -821,7 +821,7 @@
             <p id="timing-gap"></p>
           </div>
           <p>
-            Same synthetic dive, same model. The display holds the last result between updates. Step one
+            Compare the same dive at different update intervals. The display holds the last result between updates. Step one
             second at a time above to see when it catches up.
           </p>
           <p>
@@ -848,8 +848,7 @@
           <p id="surface"></p>
           <p id="ceilings"></p>
           <p>
-            GF low is a separate ceiling comparison. Only GF high sets the direct ascent limit here. No staged
-            decompression.
+            Compare the ceiling at GF low with the direct ascent at GF high.
           </p>
         </div>
       </section>
@@ -857,12 +856,11 @@
 
     <section id="engines" hidden aria-labelledby="engines-title">
       <header>
-        <span>Fixed examples · Separate from the replay</span><span class="gold">Research only</span>
+        <span>Fixed examples · Separate from the replay</span>
       </header>
       <h2 id="engines-title" tabindex="-1">Do the engines agree?</h2>
       <p>
-        Juniper and DecoTengu each calculated the same nine synthetic dives. Both use Bühlmann ZH-L16C. They
-        can agree with each other and still differ from your dive computer.
+        Juniper and DecoTengu each calculated the same nine example dives. Both use Bühlmann ZH-L16C. Compare the no-stop time and tissue pressures side by side.
       </p>
       <label
         >Example<select id="engine-case">
@@ -916,7 +914,7 @@
       <button id="engine-back">Back to the replay ↑</button>
     </section>
     <section id="matrix" aria-labelledby="matrix-title" hidden>
-      <header><span>Synthetic dive</span><span class="gold">Research only</span></header>
+      <header><span>Example dive</span></header>
       <h2 id="matrix-title" tabindex="-1">What changes the no-stop time?</h2>
       <div class="flex">
         <label
@@ -949,12 +947,11 @@
           Direct ascent tracks nitrogen all the way up. The surface check compares the tissues with surface
           pressure immediately, without modeling the trip up. Both use a constant GF high.
         </p>
-        <p>These are model comparisons. They can’t identify a computer’s algorithm or set a dive limit.</p>
       </details>
       <button class="rule" id="matrix-back">Back to trace ↑</button>
     </section>
     <section id="audit" aria-labelledby="shot-title" hidden>
-      <header><span id="origin"></span><span class="gold">Research only</span></header>
+      <header><span id="origin"></span></header>
       <h2 id="shot-title" tabindex="-1">Inside the tissues</h2>
       <p id="experiment"></p>
       <div class="flex">
@@ -998,8 +995,7 @@
           <p id="local-reference"></p>
           <p>
             Each NDL estimate counts additional whole minutes at this depth before a direct ascent. We use the
-            same ascent test with three sets of nitrogen pressures. A 99+ result means the search stopped at
-            99 minutes.
+            same ascent test with three sets of nitrogen pressures. A 99+ result means at least 99 minutes.
           </p>
         </div>
       </div>
@@ -1009,9 +1005,8 @@
       <p id="source"></p>
       <p id="limits"></p>
       <p>
-        On the main trace, NDL is additional whole minutes at this depth before the model’s direct ascent
-        limit. A zero still permits an immediate ascent in the model. “Outside” means even that test failed. A
-        99-minute limit is a cut-off. The true crossing is unknown.
+        NDL shows extra whole minutes at the current depth before a direct ascent. Zero means no extra
+        whole minutes remain. “Outside” means the direct ascent already exceeds the no-stop limit.
       </p>
       <p>
         Current GF compares nitrogen tension above ambient pressure with the compartment’s full Bühlmann
@@ -1019,13 +1014,7 @@
         all modeled tissues are below ambient pressure.
       </p>
       <p>
-        Only paired numerical readings count. Gold marks unequal pairs. Blank stretches can indicate missing
-        or capped values. A first difference shows when one was observed. The change may have started earlier.
-      </p>
-      <p>
-        ZH-L16C nitrogen, air equilibrium at the stated pressure before the first sample, fresh water and a
-        constant GF high for direct ascent. No stop schedule, oxygen exposure or gas budget. Keep these
-        experiments out of dive plans.
+        Gold marks unequal pairs. Jump to the first difference to compare the readings at that depth.
       </p>
     </details>
     <noscript>Enable JavaScript to compare the two traces.</noscript>
@@ -1066,16 +1055,16 @@
               '/' +
               high +
               '. Compare the recorded readings with an air-equilibrium replay.'
-          : 'Reference · 0.85 bar, 10 m/min ascent, GF 50/85. Change one assumption at a time.',
+          : 'Reference · 0.85 bar, 10 m/min ascent, GF 50/85. Change one setting at a time.',
       );
       put('ref', name);
       if (recorded) put('gf', 'GF99 · provisional');
-      put('badge', recorded ? 'Private log · Shearwater' : 'Synthetic · Same equations');
+      put('badge', recorded ? 'Private log · Shearwater' : 'Example dive · Same equations');
       put(
         'source',
         (recorded
           ? 'Log readings at two-second intervals. Time starts at the first sample. The main trace assumes air equilibrium.'
-          : 'The reference uses a 10 m/min ascent. The same equations generate both traces. Matching them tests the comparison controls only.') +
+          : 'The reference uses a 10 m/min ascent. Both traces use the same equations.') +
           ' Reference pressure ' +
           stationBar +
           ' bar, ' +
@@ -1087,8 +1076,8 @@
       put(
         'limits',
         recorded
-          ? 'First 10 seconds of startup NDL omitted. GF99 is a raw field. Codes 0, 1 and 255 are withheld because their meaning here is uncertain. The remaining numbers are provisional. The snapshot panel also replays from the first stored state.'
-          : 'Reference values appear every two seconds. Between them the model uses a straight line between depth samples. Both profiles start at the surface.',
+          ? 'NDL starts at 10 seconds. The snapshot panel also replays from the first stored state.'
+          : 'Both dives start at the surface. Compare readings every two seconds.',
       );
       put('end', clock(end));
       runs.forEach((r, i) => {
@@ -1140,7 +1129,7 @@
           'interpret',
           nearest
             ? 'Rounding can show the first minute over the limit. Only the display changes.'
-            : 'Whole minutes count the last full minute within the model limit.',
+            : 'Whole minutes show the time remaining before the no-stop limit.',
         );
         get('cases').replaceChildren(
           ...rowsHere.map((q) => {
@@ -1202,7 +1191,7 @@
         );
         put(
           'engine-method',
-          'Both start in equilibrium with air at the surface and use fresh water, a four-minute first tissue and a direct ascent at ' +
+          'Both dives start in fresh water and ascend at ' +
             m(10) +
             '/min.',
         );
@@ -1293,12 +1282,12 @@
       const snapshots = runs[0].snapshots;
       if (snapshots?.length) {
         get('open-shots').hidden = false;
-        put('origin', recorded ? 'Private · Decoded log' : 'Synthetic · Loading experiment');
+        put('origin', recorded ? 'Private · Decoded log' : 'Example dive · Loading experiment');
         put(
           'experiment',
           recorded
             ? 'These are stored model estimates. Times use an estimated offset from the first depth sample. The replay models nitrogen only.'
-            : 'We gave the first compartment (T1) a five-minute half-time in these synthetic snapshots. The replay uses four minutes. The original NDL reference stays fixed.',
+            : 'We gave the first compartment (T1) a five-minute half-time in these snapshots. The replay uses four minutes. The original NDL reference stays fixed.',
         );
         choices.add(new Option('Choose a snapshot', ''));
         snapshots.forEach(({ sec }, i) => choices.add(new Option(clock(sec) + (i ? '' : ' · Start'), sec)));
@@ -1467,7 +1456,7 @@
         put('rise-time', 'Dive time ' + clock(t) + ' · ' + m(depth) + (t % 2 ? ' · Interpolated' : ''));
         put(
           'rise-context',
-          'Synthetic · ' + run.station + ' bar · ' + oxygen + '% O₂ · GF high ' + run.limit,
+          'Example · ' + run.station + ' bar · ' + oxygen + '% O₂ · GF high ' + run.limit,
         );
         if (!depth) {
           put('rise-effect', 'At the surface. Choose a point underwater.');
@@ -1508,7 +1497,7 @@
               )
             : [];
         if (differences.length) differences.unshift('Baseline · ' + rateLabel(10) + ' ·');
-        if (Object.values(values).includes('capped')) differences.push('The model stops counting at 99 min.');
+        if (Object.values(values).includes('capped')) differences.push('At least one reading is 99+ min.');
         put('rise-effect', differences.join(' '));
       }
       // JB-095–097. Compare projection depths at one sampled instant.

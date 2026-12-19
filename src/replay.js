@@ -324,10 +324,8 @@ function showDiveReplay(host, el, system, team, draftMinutes, draft) {
             hold +
             '.',
       team
-        ? 'Pressure remaining is relative to the surface. Gas volumes are at one atmosphere. A shortfall shows demand after the cylinder runs out. The example sets no reserve.'
+        ? 'Pressure remaining is relative to the surface. Gas volumes are at one atmosphere. A shortfall shows demand after the cylinder runs out.'
         : 'The numbers show pressure left relative to the surface. Cylinder sizes are internal volumes. Gas used is measured at one atmosphere.',
-      'The example assumes fresh water, ideal gas and a steady breathing rate. It leaves out suit and wing inflation and gas sharing.',
-      'Temperature follows the seasonal lake illustration. Changing the season leaves gas use alone.',
       'PO₂ is the oxygen partial pressure at your current depth. These examples are separate from your dive plan.',
     ])
       el('p', note, assumptions);
