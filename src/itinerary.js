@@ -92,12 +92,19 @@ const Itinerary = (() => {
   // Public elapsed landmarks are derived from the same numeric input as the replay.
   function schedule(values, system, route = cove, guest) {
     const { stages, maxM } = describe(values, route);
+    const value = m => system === 'SI' ? m : +(m / 0.3048).toFixed(6);
+    const label = m => guest && m !== maxM ? guest.format(value(m)) : String(value(m));
+    // Compare all distinct levels together. If a pair collapses or reverses,
+    // keep stage precision for this schedule, including both visits to the wall.
+    const levels = [...new Set(stages.map(s => s.m))].sort((a, b) => a - b);
+    const compact = guest && levels.every((m, i) => !i || +label(m) > +label(levels[i - 1]));
     return stages.map(({ min, m, name }, i) => {
       const seconds = Math.round(min * 60);
       const at = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-      const raw = system === 'SI' ? m : +(m / 0.3048).toFixed(6);
-      const label = guest ? guest.format(raw) : String(raw);
-      const depth = guest && m === maxM ? guest.maximum : (+label === raw ? '' : '≈ ') + label + (system === 'SI' ? ' m' : ' ft');
+      const raw = value(m);
+      const text = compact ? label(m) : String(raw);
+      const depth = guest && m === maxM ? guest.maximum :
+        (+text === raw ? '' : '≈ ') + text + (system === 'SI' ? ' m' : ' ft');
       return {
         elapsed: at,
         stage: name,

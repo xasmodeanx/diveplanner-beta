@@ -19,8 +19,9 @@ globalThis.DiveWorld = (() => {
     return { feet, cycles: Math.round(feet / stride), out, back: out === null ? null : wrap(out + 180) };
   }
 
-  function mount({ camera, grid, canvas, north, $, flags, surface, projection }) {
+  function mount({ camera, grid, canvas, north, $, flags, surface, projection, showBed, obscured }) {
     let missed = false,
+      uncovered = false,
       offset = 0,
       stride = 4.5,
       serial = 0;
@@ -76,7 +77,9 @@ globalThis.DiveWorld = (() => {
       cancel();
       $('spans').hidden = !active;
       measuring = active;
+      showBed?.(active);
       missed = false;
+      uncovered = false;
       start = end = pressed = null;
       for (const node of [path, ...marks]) node.style.display = 'none';
       output.setAttribute('aria-live', active ? 'polite' : 'off');
@@ -98,7 +101,18 @@ globalThis.DiveWorld = (() => {
       document.body.classList.contains('unlocked');
     function locate(x, y) {
       if (!ready()) return;
-      if (!measuring) button.click();
+      // JB-116/117. A hold can open the ruler on its very first pick.
+      // Reveal the survey and wait for a fresh choice if a shelf hid it.
+      if (!measuring) {
+        const bed = pick(x, y);
+        const covered = obscured?.(ray, bed ? camera.position.distanceTo(bed) : Infinity);
+        button.click();
+        if (covered) {
+          stage.dispatchEvent(new Event('invalidate-pick'));
+          uncovered = true;
+          return paint();
+        }
+      }
       mark(x, y);
       $('spans').click();
     }
@@ -244,6 +258,7 @@ globalThis.DiveWorld = (() => {
     });
     function mark(x, y) {
       stage.dispatchEvent(new Event('invalidate-pick'));
+      uncovered = false;
       const p = pick(x, y);
       missed = !p;
       if (missed) return paint();
@@ -282,6 +297,7 @@ globalThis.DiveWorld = (() => {
                 .join(' L'),
           );
         }
+        if (uncovered) return set('Rock detail hidden. Pick a point on the surveyed slope.');
         if (!start)
           return set(missed ? 'Start closer to the cove' : 'Pick two points on the lake bed or shore');
         const points = [start, end || start].map((p) => p.clone().project(camera));
@@ -325,7 +341,7 @@ globalThis.DiveWorld = (() => {
         ($('season').value ? CoveWater.sample(depth, month).name + ' · ' : '') +
           'View ' +
           label +
-          (flags.buddies ? '   /   Divers ≈ ' + distance + '   /   ' + temp : ''),
+          (flags.buddies ? ' · Water ' + temp + '\nBubbles & Wink are ≈ ' + distance + ' deep' : ''),
       );
     }
     return { paint, reset, clear };

@@ -40,7 +40,27 @@ const Outing = (() => {
     const places = Math.max(0, digits - 1 - Math.floor(Math.log10(value)));
     return places ? value.toFixed(places).replace(/\.?0+$/, '') : value.toFixed(0);
   }
-  function guestValues(profile, system) {
+  // Only expand converted pressures when fixed display precision collapses
+  // an ordered pair. One tick is at least 10^-20 of either display unit.
+  function pressureLabels(profile, system) {
+    const target = units[system].pressure;
+    const keys = ['start', 'turn', 'reserve'].filter(k => profile[k]);
+    const labels = Object.fromEntries(keys.map(k => [k, display(profile[k], target)]));
+    if (keys.every((k, i) => !i || +labels[keys[i - 1]] > +labels[k])) return null;
+    if (issue(Object.fromEntries(keys.map(k => [k, profile[k]])))) return null;
+    const close = new Set();
+    for (let i = 1; i < keys.length; i++) {
+      if (+labels[keys[i - 1]] <= +labels[keys[i]]) close.add(keys[i - 1]).add(keys[i]);
+    }
+    for (const key of close) {
+      if (profile[key][1] === target) continue;
+      const n = ticks(profile[key]) * (10n ** 14n) / pressureRatio[target];
+      const digits = String(n).padStart(21, '0');
+      labels[key] = (digits.slice(0, -20) + '.' + digits.slice(-20)).replace(/\.?0+$/, '');
+    }
+    return labels;
+  }
+  function guestValues(profile, system, swim) {
     const result = {};
     const pressures = ['start', 'turn', 'reserve'].filter(key => profile[key]);
     for (let digits = 2; digits <= 16; digits++) {
@@ -51,6 +71,8 @@ const Outing = (() => {
       }
       if (pressures.every((key, i) => !i || +result[key] < +result[pressures[i - 1]])) break;
     }
+    Object.assign(result, pressureLabels(profile, system));
+    if (swim && profile.depth) result.depth = display(profile.depth, unit('depth', system));
     for (const [key, qty] of Object.entries(profile)) {
       const target = unit(key, system);
       result[key] = (qty[1] === target ? '' : '≈ ') + result[key] + ' ' + target;
@@ -128,13 +150,14 @@ const Outing = (() => {
     return result;
   }
   function rows(profile, system) {
+    const pressures = pressureLabels(profile, system);
     return Object.entries(fields)
       .filter(([k]) => profile[k])
       .map(([k, [label]]) => {
         const u = unit(k, system);
         const q = profile[k];
         const original = q[1] === u ? '' : ' (stored as ' + q.join(' ') + ')';
-        return label + ' · ' + display(q, u) + ' ' + u + original;
+        return label + ' · ' + (pressures?.[k] ?? display(q, u)) + ' ' + u + original;
       });
   }
   const plain = (s, max) =>
@@ -332,6 +355,7 @@ const Outing = (() => {
     unit,
     display,
     guestValues,
+    pressureLabels,
     guestNumber,
     quantity,
     issue,

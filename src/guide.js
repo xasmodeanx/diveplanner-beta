@@ -77,7 +77,7 @@ const DiveGuide = (() => {
       const night = dark(site, e);
       const cover = el('div', '', root, 'plan-cover');
       Object.assign(el('img', '', cover), {
-        src: 'assets/lake.svg?v=Plan4' + (night ? '#moon' : ''),
+        src: 'assets/lake.svg?v=Shore1' + (night ? '#moon' : ''),
         alt: '',
       });
       cover.dataset.step = '0';
@@ -196,7 +196,7 @@ const DiveGuide = (() => {
         grid.hidden = !!conflict || !Object.keys(e.profile).length;
         const timing = e.swim ? el('div', '', values, 'swim-card') : null;
         function redraw() {
-          const labels = Outing.guestValues(e.profile, units);
+          const labels = Outing.guestValues(e.profile, units, e.swim);
           grid.replaceChildren();
           if (timing) {
             timing.replaceChildren();

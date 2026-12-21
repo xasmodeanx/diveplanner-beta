@@ -1,9 +1,34 @@
+// JB-155, JB-163. Try one Free swim step. Direction is a world-space
+// unit vector. Travel, lift and surface are in local feet. Only the eye
+// changes on success. Neither the bed query nor the instrument is edited.
+function advanceSwimmer(eye, direction, travel, lift, grid, surface, wreck, shoreTop) {
+  const next = eye.clone().addScaledVector(direction, travel);
+  next.y += lift;
+  const bottom = grid.surface(next.x, next.z) + 1.4;
+  if (next.x > -235 && next.x < 85 && next.z > -105 && next.z < 155 && bottom < surface - 0.35) {
+    next.y = THREE.MathUtils.clamp(next.y, bottom, surface + 1.4);
+    const r = wreck.worldToLocal(next.clone());
+    const { x, y, z } = next;
+    // A surfaced eye can be 1.4 ft above the water. Require enough
+    // water over the roof for a descent even at the longest frame step
+    // (5 ft/s × .12 s). Never lift the swimmer onto a decorative shelf.
+    const roof = shoreTop ? Math.max(
+      shoreTop(x, z), shoreTop(x - .52, z), shoreTop(x + .52, z),
+      shoreTop(x, z - .52), shoreTop(x, z + .52),
+    ) : -Infinity;
+    const clear = roof + .42 < Math.min(y, surface - .65);
+    if (clear && (Math.abs(r.x) > 5 || Math.abs(r.z) > 10 || r.y > 8.6)) eye.copy(next);
+  }
+}
+if (typeof module !== 'undefined') module.exports = { advanceSwimmer };
+
 // The guided and free cameras borrow one renderer. All coordinates are
 // local feet. This module never writes pool settings, drafts or invitations.
 globalThis.createCoveLens = function ({
   $,
   scene,
   grid,
+  shoreTop,
   marks,
   renderer,
   lake,
@@ -425,14 +450,9 @@ globalThis.createCoveLens = function ({
       Math.sin(pitch),
       -Math.cos(angle) * Math.cos(pitch),
     );
-    const next = lens.position.clone().addScaledVector(direction, dt * 9 * (k('ahead', 'w') - k('s')));
-    next.y += dt * 5 * (k('e') - k('q'));
-    const bottom = grid.surface(next.x, next.z) + 1.4;
-    if (next.x > -235 && next.x < 85 && next.z > -105 && next.z < 155 && bottom < surface - 0.35) {
-      next.y = clamp(next.y, bottom, surface + 1.4);
-      const r = wreck.worldToLocal(next.clone());
-      if (Math.abs(r.x) > 5 || Math.abs(r.z) > 10 || r.y > 8.6) lens.position.copy(next);
-    }
+    const travel = dt * 9 * (k('ahead', 'w') - k('s'));
+    const lift = dt * 5 * (k('e') - k('q'));
+    advanceSwimmer(lens.position, direction, travel, lift, grid, surface, wreck, shoreTop);
     aim.copy(lens.position).addScaledVector(direction, 6);
   }
   if (free) input();

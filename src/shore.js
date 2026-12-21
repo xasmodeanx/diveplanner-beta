@@ -32,16 +32,20 @@ function asphaltTexture() {
       pixels.fill(Math.min(255, gray), k, k + 3);
       pixels[k + 3] = 255;
     }
-  for (let i = 0; i < 19; i++) {
+  // Fine cracks and four longer, darker repairs between the stripes.
+  // Wrap the walk on both axes so the edges of the tile line up.
+  for (let i = 0; i < 23; i++) {
+    const long = i >= 19;
     let x = noise() * size,
       z = noise() * size;
-    const angle = noise() * Math.PI * 2;
-    const length = 20 + noise() * 86;
+    const angle = noise() * Math.PI * (long ? 1 : 2);
+    const length = long ? 230 : 20 + noise() * 86;
+    const jitter = () => (long ? 1.3 : 1) * (noise() - 0.5);
     for (let j = 0; j < length; j++) {
-      const k = 4 * ((Math.floor(x) % size) + size * (Math.floor(z) % size));
-      pixels.fill(pixels[k] * 0.67, k, k + 3);
-      x = (x + size + Math.cos(angle) + noise() - 0.5) % size;
-      z = (z + size + Math.sin(angle) + noise() - 0.5) % size;
+      const k = 4 * (Math.floor(x) + size * Math.floor(z));
+      pixels.fill(pixels[k] * (long ? 0.42 : 0.67), k, k + 3);
+      x = (x + size + Math.cos(angle) + jitter()) % size;
+      z = (z + size + Math.sin(angle) + jitter()) % size;
     }
   }
   const map = new THREE.DataTexture(pixels, size, size, THREE.RGBAFormat);
@@ -55,8 +59,10 @@ function asphaltTexture() {
 globalThis.createShore = function createShore(scene, grid, geography, basin) {
   const { road, bays, paths } = geography;
   const aggregate = asphaltTexture();
-  const pavement = new THREE.MeshLambertMaterial({ map: aggregate, vertexColors: true, fog: false });
-  const paint = new THREE.MeshLambertMaterial({ color: 0xf3e6c6, map: aggregate, fog: false });
+  const pavement = new THREE.MeshLambertMaterial({
+    map: aggregate, aoMap: aggregate, aoMapIntensity: 1.25, vertexColors: true, fog: false,
+  });
+  const paint = new THREE.MeshLambertMaterial({ color: 0xf4c456, map: aggregate, fog: false });
   const dirt = new THREE.MeshLambertMaterial({ color: 0xf5ca92, map: aggregate });
   const verge = new THREE.MeshLambertMaterial({ color: 0xd8ad7f, map: aggregate, fog: false });
   const group = new THREE.Group();
@@ -75,6 +81,10 @@ globalThis.createShore = function createShore(scene, grid, geography, basin) {
     const points = mesh.attributes.position;
     const colors =
       material === pavement ? new THREE.BufferAttribute(new Float32Array(points.count * 3), 3) : null;
+    // JB-L7. Retain the original registration along the roads. Resolve
+    // smaller cracks in the bays, where a guest can stand beside the paint.
+    const repeat = name === 'Parking bays' ? 36 : 128;
+    if (colors) mesh.setAttribute('uv2', mesh.attributes.uv.clone());
     const tint = new THREE.Color(),
       dust = new THREE.Color(0xd2af85);
     for (let i = 0; i <= steps; i++)
@@ -84,14 +94,17 @@ globalThis.createShore = function createShore(scene, grid, geography, basin) {
           z = point.z,
           k = i * (cols + 1) + j;
         points.setXYZ(k, x, basin.surface(x, z) + lift, z);
-        if (material.map) mesh.attributes.uv.setXY(k, x / 128, z / 128);
+        if (material.map) mesh.attributes.uv.setXY(k, x / repeat, z / repeat);
         if (colors) {
+          mesh.attributes.uv2.setXY(k, x / 87, z / 87);
           const across = Math.abs(j / cols - 0.5) * 24;
           const track = Math.min(Math.abs(across - 3), Math.abs(across - 9));
           const wear = name === 'Parking bays' ? 0 : 0.13 * Math.max(0, 1 - track / 1.8);
-          const shoulder = Math.max(0, (across - 9.5 + 0.34 * Math.sin(0.37 * x + 0.14 * z)) / 3);
+          const inside = name === 'Parking bays' && j > cols / 2 ||
+            name === 'North Picnic Road' && j < cols / 2 && x > -462 && x < -355 && z < -345;
+          const shoulder = inside ? 0 : Math.max(0, (across - 9.5 + 0.34 * Math.sin(0.37 * x + 0.14 * z)) / 3);
           tint
-            .setHex(0x968f85)
+            .setHex(0x817d77)
             .multiplyScalar(1 - wear)
             .lerp(dust, shoulder);
           colors.setXYZ(k, tint.r, tint.g, tint.b);
@@ -140,6 +153,64 @@ globalThis.createShore = function createShore(scene, grid, geography, basin) {
       0.29,
     ),
   );
+  // JB-030. The shore end of each illustrated stall has a faded stop.
+  // Lay the chamfered concrete across the bay, following its local grade.
+  const stop = new THREE.BoxGeometry(6, .56, .76, 1, 2, 1);
+  const corners = stop.attributes.position;
+  for (let i = 0; i < corners.count; i++) {
+    if (corners.getY(i) > 0) corners.setZ(i, corners.getZ(i) * .62);
+  }
+  stop.computeVertexNormals();
+  const stops = new THREE.InstancedMesh(stop, new THREE.MeshLambertMaterial(), bays.length - 1);
+  stops.name = 'Wheel stops';
+  const timber = [], post = new THREE.Object3D();
+  const ground = (x, z, lift = 0) => new THREE.Vector3(x, basin.surface(x, z) + lift, z);
+  const span = (a, b) => {
+    post.position.lerpVectors(a, b, .5);
+    const along = b.clone().sub(a);
+    post.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), along.normalize());
+    post.updateMatrix();
+    return post.matrix;
+  };
+  for (let i = 0; i < stops.count; i++) {
+    const p = (offset) => {
+      const { x, z } = bayPoint((i + .5 + offset) / stops.count, .96);
+      return ground(x, z, .46);
+    };
+    stops.setMatrixAt(i, span(p(-.31), p(.31)));
+    stops.setColorAt(i, new THREE.Color([0xd3a141, 0xe7af3b, 0xb89551][i % 3]));
+  }
+  group.add(stops);
+  // Two rails follow the bend and finish at the ends of the apron.
+  // Neither of the two visible paths out of the lot is fenced off.
+  function fence(points) {
+    let last;
+    for (const [x, z] of points) {
+      const foot = ground(x, z);
+      const atHeight = (p, h) => p.clone().setY(p.y + h);
+      timber.push([atHeight(foot, -.48), atHeight(foot, 3.13), .46, 0x755339]);
+      if (last) {
+        for (const h of [1.28, 2.63]) timber.push([atHeight(last, h), atHeight(foot, h), .32, 0x916e4a]);
+      }
+      last = foot;
+    }
+  }
+  fence([[-471,-344],[-469,-353],[-467,-362],[-465,-368],[-475,-371],[-486,-375],[-497,-379],[-508,-383]]);
+  fence([[-346,-345],[-348,-355],[-350,-365],[-341,-371],[-333,-377],[-325,-384],[-318,-392]]);
+  const shoulder = curve(road.slice(6, 15));
+  const posts = Math.ceil(shoulder.getLength() / 10);
+  fence(Array.from({ length: posts + 1 }, (_, i) => {
+    const { x, z } = at(shoulder, i / posts, -16);
+    return [x, z];
+  }));
+  const rails = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial(), timber.length);
+  rails.name = 'Timber rails';
+  timber.forEach(([a, b, width, tint], i) => {
+    post.scale.set(a.distanceTo(b) + .1, width, width);
+    rails.setMatrixAt(i, span(a, b));
+    rails.setColorAt(i, new THREE.Color(tint));
+  });
+  group.add(rails);
   // Build in feet. Each vehicle shares one draw across its body, glass,
   // trim and running gear. Positive Z points into the bay.
   // Approximate vault building. The roof marks the photographed footprint.

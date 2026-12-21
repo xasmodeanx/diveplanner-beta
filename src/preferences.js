@@ -63,7 +63,9 @@ const CoveSettings = (() => {
       ['USGS lake level', 'https://waterdata.usgs.gov/monitoring-location/USGS-07099350/'],
       ' on November 11, 2026. The contours are ', metric() ? '3.05 m' : '10 feet', ' apart vertically.');
     el('h3', 'Lake Pueblo', host);
-    paragraph('Changing the lake level moves the shoreline across that terrain. The water depth at a point is the difference between the surface and the lakebed.');
+    paragraph('The parking stops, forked tree and rock shelves follow photos and video taken from land and water on December 20, 2026. The dark split reflects a diver’s view from the surface. Its alignment with the pickup is approximate. The submerged rock pattern is an illustration.');
+    paragraph('Choose Dec 20 in View options to try the provisional USGS level from that afternoon. Reset level restores the November example. Changing the level moves the waterline and leaves your plan alone.');
+    paragraph('Turn off Illustrated shelves in Map layers to see the slope and its contours underneath. Measure hides the shelves while you pick points. Water depth is the difference between the surface and the lakebed. The map shows the modeled divers’ depth and the seasonal water temperature at that depth.');
     el('h3', 'Dive physics', host);
     paragraph('The calculator combines local air pressure with the weight of freshwater above the diver. It follows the depth and time of each leg, then uses breathing rate and cylinder capacity to estimate how much gas remains.');
     paragraph('Bühlmann ZH-L16C tracks nitrogen in 16 tissue compartments. To estimate the no-decompression limit (NDL), the calculator tests how much longer a diver could stay at depth and still ascend directly.');

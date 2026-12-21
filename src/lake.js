@@ -67,6 +67,9 @@ vec3 illuminate(vec3 color,vec3 point){
     water: { value: level - 4800 },
     cutaway: { value: 0 },
     vista: { value: 0 },
+    reflection: { value: null },
+    shoreView: { value: 0 },
+    reflectedClip: { value: new T.Matrix4() },
     natural: { value: 0 },
     contours: { value: 0 },
     fade: { value: 0 },
@@ -117,6 +120,36 @@ float iso(float h,float stepSize){
     commonSource +
     `
 uniform float side; uniform float showTruck; uniform vec2 wreckCenter;
+#ifdef ROCK_FACE
+uniform sampler2D rockShade;
+#endif
+// JB-025, JB-032. World-space pores, worn edges and lateral bedding.
+// Pale shelves at the point and the cooler, broken rock on its flanks
+// share a mineral pattern above and below the selected water. The
+// submerged finish is illustrative. Only the wet margin moves.
+vec3 limestone(vec3 p,vec3 n,float facingLight){
+  // Project across the dominant face to avoid dragging vertical pores
+  // into long streaks across the horizontal undersides of a shelf.
+  vec3 axis=abs(n);
+  vec2 plane=axis.y>max(axis.x,axis.z) ? p.xz : vec2(axis.z>axis.x ? p.x : p.z,p.y);
+  vec2 uv=plane/256.;
+  float stain=noise2(uv*vec2(.55,1.47));
+  float pits=noise2(uv*vec2(4.8,6.9));
+  float grit=noise2(uv*36.3);
+  float chip=noise2(uv*12.7);
+  float fleck=smoothstep(.64,.92,chip)*(.6+.4*grit);
+  float accent=smoothstep(.66,.85,pits+.18*(chip-.5));
+  // Pale ochre on the broad lower step and cooler, broken stone above.
+  float pale=1.-smoothstep(64.5,68.,p.y+1.8*(stain-.5));
+  vec3 stone=mix(vec3(.72,.70,.67),vec3(.914,.859,.737),.57*stain+.12*pits+.31*pale);
+  stone*=.94+.19*chip+.23*(grit-.5)-.18*accent+.10*fleck;
+  float flecks=smoothstep(.76,.95,grit+.16*(chip-.5));
+  stone+=vec3(.16,.14,.11)*flecks;
+  // A small ochre patch below the long projecting plate.
+  float spot=length((p-vec3(-50.,67.65,3.7))*vec3(.57,1.,.28));
+  stone=mix(stone,vec3(.84,.435,.14),1.-smoothstep(.34,.95,spot+.62*(pits-.5)));
+  return stone*(.63+.53*facingLight+.09*n.y);
+}
 void main(){
   vec3 normal=normalize(nrm);
   vec3 V=normalize(cameraPosition-pos);
@@ -130,7 +163,7 @@ void main(){
   float band=pos.y+.8*a+.38*b+.17*c+pos.x*.02;
   float shale=noise2(vec2((pos.x+pos.z)*.0025,band*.004));
   float ledge=1.-smoothstep(.39,.95,normal.y);
-  float sun=clamp(dot(normal,normalize(vec3(-.65,.83,.44))),0.,1.);
+  float sun=clamp(dot(normal,normalize(vec3(-30.,60.,26.))),0.,1.);
   float occl=clamp(.49+.61*light+.27*(sun-.5),.36,1.27);
   vec3 earth=mix(vec3(.48,.294,.18),vec3(.97,.818,.58),.16+f*.95);
   float scrub=noise2(uv*.094)*.6+noise2(uv*.31)*.3+a*.19;
@@ -155,6 +188,28 @@ void main(){
   earth*=.77+.46*f+.15*(d-.5)+ledge*.15*(shale-.5);
   earth*=occl;
   float depth=water-pos.y;
+  float detail=1.-smoothstep(65.,176.,dist);
+  float stony=smoothstep(.09,.34,1.-normal.y);
+#ifdef ROCK_FACE
+  vec2 shadeUv=(pos.xz+pos.y*vec2(.5,-26./60.)+vec2(224.,166.))/vec2(300.,192.);
+  float blocker=texture2D(rockShade,shadeUv).r*51.+25.;
+  float shade=smoothstep(.36,1.02,blocker-pos.y)*(1.-night);
+  float grainShadow=smoothstep(.21,1.03,light);
+  earth=limestone(pos,normal,sun)*(.29+.83*grainShadow);
+  earth-=.68*max(vec3(0.),earth-.89);
+  earth*=mix(vec3(1.03,1.,.96),vec3(.54,.56,.6),shade);
+  stony=1.;
+#else
+  // The gravel fan at the head of the inlet breaks up the exposed beds.
+  float fan=1.-smoothstep(12.,37.,length((pos.xz-vec2(-205.,-94.))*vec2(1.,.7)));
+  if(detail>0. && side<.5){
+    vec3 stone=limestone(pos,normal,sun);
+    float tint=clamp(.97+.4*(d-.5)-.46*weather,.41,1.12);
+    earth=mix(earth,stone*tint*occl,detail*stony*.73);
+    float chert=noise2(pos.xz*.064)+.59*(noise2(pos.xz*.17)-.5);
+    earth=mix(earth,vec3(.82,.76,.67)*(.49+.84*chert)*occl,fan*max(detail,.64)*.85);
+  }
+#endif
   vec3 deep=mix(vec3(.022,.163,.246),vec3(.015,.107,.192),natural);
   vec3 shelf=mix(vec3(.036,.565,.616),vec3(.069,.39,.372),natural);
   vec3 pool=mix(vec3(.42,.903,.794),vec3(.38,.715,.53),natural);
@@ -164,11 +219,35 @@ void main(){
   sea*=grainLight*(.28+.86*occl);
   sea+=vec3(.02,.032,.017)*ledge;
   sea*=1.-.16*weather*relief;
+  // Broad beds with staggered joints instead of repeating horizontal stripes.
+  // Filter cracks at distance so the 10 ft contour remains the only solid line.
+  float rock=detail*stony;
+  float row=pos.y+.019*pos.x+.38*(b-.5)+.22*(d-.5);
+  float stepY=row*.55+.119*sin(.75*row+2.*a);
+  float stepX=(pos.x+.68*pos.z)*.119+floor(stepY)*.381+.11*(c-.5);
+  float joint=(1.-smoothstep(.004,.029,abs(fract(stepX)-.5)))*smoothstep(.29,.77,shale);
+  float groove=(1.-smoothstep(.007,.084,abs(fract(stepY)-.5)))*smoothstep(.33,.79,b);
+  float cut=(.31*groove+.31*joint)*closeUp;
+  vec3 wetRock=earth*vec3(.61,.76,.61)*(.6+.29*exp(-.026*max(0.,depth)));
+  wetRock+=vec3(.016,.112,.135);
+#ifdef ROCK_FACE
+  cut=0.;
+  // Sediment catches on upward-facing plates. Dark seams, cooler faces
+  // and irregular mineral staining survive under the same moving water.
+  float patina=smoothstep(.41,.78,a*.32+b*.47+c*.21)*(.3+.7*max(0.,normal.y));
+  wetRock=mix(wetRock,wetRock*vec3(.73,.79,.54),patina);
+  wetRock*=.82+.41*grainShadow;
+#endif
+  sea=mix(sea,wetRock,rock*(.42+.36*fade))*(1.-rock*cut);
   float shore=clamp(fwidth(depth),.045,1.2);
   vec3 color=mix(earth,sea,smoothstep(-shore*.65,shore*.35,depth));
   // A darker wet margin moves with the water.
   color*=1.-.28*smoothstep(-1.6,-.25,depth)*(1.-smoothstep(.0,.3,depth));
-  color=mix(color,vec3(.911,.967,.805),1.-smoothstep(.08,shore*1.36+.17,abs(depth)));
+  // Retain the bright shoreline on the map. From the water the darker
+  // wet band runs right to the base of the bank.
+  float lowEye=(1.-smoothstep(75.,175.,dist))*(1.-smoothstep(.1,.45,abs(V.y)));
+  vec3 rim=mix(vec3(.911,.967,.805),vec3(.285,.268,.176),lowEye);
+  color=mix(color,rim,1.-smoothstep(.08,shore*1.36+.17,abs(depth)));
   if(side>.5){
     float bottom=smoothstep(-109.,-57.,pos.y);
     color=mix(vec3(.042,.081,.109),vec3(.312,.201,.14),bottom)*(.60+.64*shale);
@@ -201,7 +280,7 @@ void main(){
     float line=pos.y+.12*pos.x+.064*sin(pos.z*4.)+.016*sin(pos.x*21.);
     vec3 slate=mix(vec3(.105,.135,.102),vec3(.43,.395,.28),
        (.2+.47*shale+.28*silt)*(.71+.29*smoothstep(.1,.24,fract(line*2.6))));
-    color=mix(color,slate,face*.84);
+    color=mix(color,slate,face*.34);
     color*=.75+.33*silt+.19*grit;
     color+=vec3(.082,.068,.042)*smoothstep(.85,.99,grit);
   }
@@ -225,6 +304,9 @@ void main(){
     commonSource +
     `
 uniform float edge;
+uniform float shoreView;
+uniform mat4 reflectedClip;
+uniform sampler2D reflection;
 void main(){
  vec3 V=normalize(cameraPosition-pos);
  float fresnel=pow(1.-abs(V.y),3.);
@@ -236,6 +318,34 @@ void main(){
  vec3 sea=mix(vec3(.1,.66,.76),vec3(.08,.44,.42),natural);
  sea=mix(sea,vec3(.75,.93,1.),clamp(spec*1.5+.34*fresnel,0.,1.));
  float alpha=.045+natural*.24+fresnel*.20+glint*spec*.58+.07*swell;
+ // JB-205. At a grazing angle, the real bank and sky take over from the
+ // transparent overview. Wind shears the reflection in world coordinates.
+ // Keep the clear mode translucent when looking straight down.
+ if(shoreView>.0 && edge<.5){
+   vec4 clip=reflectedClip*vec4(pos,1.);
+   vec2 uv=.5+.5*clip.xy/clip.w;
+   vec2 q=mat2(.81,.59,-.59,.81)*pos.xz;
+   vec2 wide=texture2D(grain,(q*vec2(.54,.97)+elapsed*vec2(.25,-.52))/256.).gb-.5;
+   vec2 current=q+.26*wide;
+   vec2 shortWave=texture2D(grain,(current*vec2(3.1,8.3)+elapsed*vec2(.74,-2.))/256.).rg-.5;
+   vec4 phase=vec4(dot(current,vec2(1.3,3.8)),dot(current,vec2(-1.9,7.4)),
+                   dot(current,vec2(4.,11.2)),dot(current,vec2(-6.8,14.6)));
+   vec4 wave=cos(phase-elapsed*vec4(2.8,4.1,5.6,6.3))*(1.-smoothstep(vec4(.7),vec4(3.),fwidth(phase)));
+   vec2 tilt=wide*.37+shortWave*.45+vec2(dot(wave,vec4(.05,-.05,.04,-.03)),
+                                         dot(wave,vec4(.13,.095,.082,.065)));
+   float ripple=tilt.y-.43*tilt.x;
+   uv+=vec2(tilt.x*.064,ripple*.24)*smoothstep(.0,.17,V.y);
+   vec3 reflected=texture2D(reflection,clamp(uv,.002,.998)).rgb;
+   float grazing=pow(1.-clamp(V.y+.29*ripple,.0,1.),3.6);
+   vec3 body=mix(vec3(.054,.212,.186),vec3(.061,.175,.131),natural)*(.97+.53*ripple);
+   vec3 mirror=mix(body,reflected*vec3(.77,.84,.88),.09+.81*grazing);
+   mirror+=vec3(.39,.65,.92)*smoothstep(.18,.58,ripple)*(.27+.61*grazing);
+   float glimmer=pow(max(0.,dot(reflect(-V,normalize(vec3(.28*tilt.x,1.,.28*tilt.y))),
+                                normalize(vec3(-30.,60.,26.)))),115.);
+   mirror+=vec3(1.,.94,.74)*glimmer;
+   sea=mix(sea,mirror,shoreView);
+   alpha=mix(alpha,mix(.36+.52*natural,.98,1.-smoothstep(.37,.98,V.y)),shoreView);
+ }
  // For surface shots, hide the end of the finite lakebed under deep
  // water. At grazing angles the sky reflection continues to the horizon.
  if(vista>.5){
@@ -406,6 +516,12 @@ void main(){
 
   const geo = surfaceGeometry();
   addMesh(geo, terrainMat(0)).name = 'Reservoir bed';
+  const rockMaterial = terrainMat(0);
+  rockMaterial.defines.ROCK_FACE = 1;
+  // JB-021, JB-025. Only the underlying bed supplies surveyed contours.
+  // A lip and the slope it covers can differ in height by several feet.
+  rockMaterial.uniforms.contours = { value: 0 };
+  rockMaterial.uniforms.rockShade = { value: null };
   addMesh(sides(false), terrainMat(1));
   const sheet = addMesh(new T.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), terrainMat(2));
   sheet.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
@@ -505,6 +621,55 @@ void main() {
   const curtains = addMesh(sides(true), terrainMat(3));
   curtains.renderOrder = 1;
   curtains.frustumCulled = false;
+  // One cached, reduced-size reflection for the daytime views from water.
+  // The reflected eye looks up through the level plane. Replace the near
+  // clip plane so submerged objects cannot appear above the reflected bank.
+  // Inputs use local world feet. Restore the target and layers before the
+  // ordinary pass. Never allocate a second WebGL context or write a file.
+  let target;
+  const reflected = new T.PerspectiveCamera();
+  function reflectShore(renderer, eye, enabled, changed) {
+    const water = uniforms.water.value, height = eye.position.y - water;
+    const active = enabled && !uniforms.night.value && sheet.visible && height > 0 && height < 8;
+    const previous = uniforms.shoreView.value;
+    uniforms.shoreView.value = active ? 1 - T.MathUtils.smoothstep(height, 3, 8) : 0;
+    if (!active || (!changed && previous)) return;
+    if (!target) {
+      target = new T.WebGLRenderTarget(384, 320);
+      uniforms.reflection.value = target.texture;
+    }
+    reflected.copy(eye, false);
+    reflected.position.y = water - height;
+    const aim = eye.getWorldDirection(new T.Vector3());
+    aim.y *= -1;
+    reflected.lookAt(aim.add(reflected.position));
+    reflected.zoom *= .78;
+    reflected.updateProjectionMatrix();
+    reflected.updateMatrixWorld();
+    const plane = new T.Plane(new T.Vector3(0, 1, 0), -water).applyMatrix4(reflected.matrixWorldInverse);
+    const clip = new T.Vector4(...plane.normal.toArray(), plane.constant);
+    const q = new T.Vector4(Math.sign(clip.x), Math.sign(clip.y), 1, 1);
+    q.applyMatrix4(reflected.projectionMatrixInverse);
+    clip.multiplyScalar(2 / clip.dot(q));
+    const matrix = reflected.projectionMatrix.elements;
+    matrix[2] = clip.x;
+    matrix[6] = clip.y;
+    matrix[10] = clip.z + 1;
+    matrix[14] = clip.w;
+    reflected.projectionMatrixInverse.copy(reflected.projectionMatrix).invert();
+    uniforms.reflectedClip.value.multiplyMatrices(reflected.projectionMatrix, reflected.matrixWorldInverse);
+    const saved = renderer.getRenderTarget();
+    const sides = curtains.visible;
+    sheet.visible = curtains.visible = false;
+    try {
+      renderer.setRenderTarget(target);
+      renderer.render(scene, reflected);
+    } finally {
+      renderer.setRenderTarget(saved);
+      sheet.visible = true;
+      curtains.visible = sides;
+    }
+  }
   function pool(value) {
     const y = value - site.level.origin;
     sheet.position.y = uniforms.water.value = y;
@@ -636,6 +801,7 @@ void main() {
     uniforms.aperture.value = radius;
   }
   function light(mode, night, first, close, vista = false, dark = night) {
+    uniforms.shoreView.value = 0;
     below.dark.value = Number(dark);
     clearGuides();
     shaft.visible = buddy.visible = false;
@@ -655,6 +821,8 @@ void main() {
   pool(level);
   return {
     uniforms,
+    rockMaterial,
+    reflectShore,
     moonDirection: below.moon.value,
     lamp,
     pool,

@@ -74,6 +74,7 @@ const TeamPrep = ((engine) => {
     }
     return {
       diver,
+      serial: 'Diver ' + id,
       title: 'Diver ' + id + (name.trim() ? ' · ' + name.trim() : ''),
       tankName: model ? kind : label.trim() + ' · ' + +water + ' L',
       spec: describe(kind),

@@ -37,6 +37,10 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
   controls.addEventListener('start', () => {
     flight = null;
   });
+  function angleChanged(moved) {
+    flags.moved = moved;
+    container.dispatchEvent(new Event('angle-change'));
+  }
   scene.background = color(0x509eac);
   scene.fog = new THREE.FogExp2(0x86c5c2, 0.004);
   const ambient = new THREE.HemisphereLight(0xfff9e7, 0x99b8c6, 1.3);
@@ -46,6 +50,9 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
   scene.add(sun, ambient, torch, torch.target);
 
   const lake = createLake(THREE, scene, grid, Site, basin);
+  const ledges = createLedges(THREE, grid, lake.rockMaterial);
+  let measuring = false;
+  scene.add(ledges.mesh);
   const wreck = buildWreck(THREE, lake, grid.surface, Site.wreck);
   scene.add(wreck);
   const geo = JuniperGeography;
@@ -151,6 +158,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
   function layers() {
     if (visitor) return;
     redraw = true;
+    ledges.mesh.visible = flags.ledges && !measuring;
     treesLayerGroup.visible = flags.trees;
     boats.visible = flags.boats || flags.flag;
     for (const item of boats.children) item.visible = item.name === 'Dive flag' ? flags.flag : flags.boats;
@@ -203,6 +211,9 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
   }
   function overview(instant = false, vertical = false) {
     overhead = vertical;
+    camera.zoom = 1;
+    flags.closeup = false;
+    controls.maxPolarAngle = Math.PI * .51;
     focusIndex = -1;
     layers();
     const h = container.clientHeight,
@@ -289,6 +300,22 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
     overhead = false;
     focusIndex = i;
     layers();
+    // JB-205. In the surface views the eye stays over its original point
+    // through rotation and zoom reset. Allow looking up at the rim at Low.
+    const close = flags.closeup && geo.closeView(Site.stops[i][3], marks, grid, pool - Site.level.origin);
+    controls.maxPolarAngle = Math.PI * (close ? .69 : .51);
+    // Keep both banks inside a tall phone without moving the eye. The
+    // split keeps its larger framing even on the narrowest screen.
+    const width = i === 1 ? .9 : i === 0 ? 1.03 : 1.52;
+    const maximum = i === 1 ? .85 : 1;
+    camera.zoom = close && i !== 4 ? Math.max(.43, Math.min(maximum, camera.aspect * width)) : 1;
+    if (close) {
+      camera.clearViewOffset();
+      const [eye, subject] = close.map((p) => v(...p));
+      fly(subject, eye.sub(subject), true);
+      angleChanged(false);
+      return;
+    }
     const { x, y, z } = stopPoint(i);
     const offset = [
       [25, 142, 138],
@@ -385,7 +412,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
       const pin = pins[i];
       const open = document.body.classList.contains('unlocked');
       const onScreen = x >= 0 && x <= w && y >= -15 && y < h - 14 && Math.abs(p.z) <= 1;
-      const visible = onScreen && (focusIndex < 0 || focusIndex === i) && (i !== 4 || flags.wreck);
+      const visible = onScreen && !flags.closeup && (focusIndex < 0 || focusIndex === i) && (i !== 4 || flags.wreck);
       let placed = false;
       // Move the caption into an open row while its leader still ends at the landmark.
       const offsets =
@@ -427,7 +454,10 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
   }
   let redraw = true,
     previous = -100;
-  controls.addEventListener('change', () => (redraw = true));
+  controls.addEventListener('change', () => {
+    redraw = true;
+    if (flags.closeup && !flags.moved) angleChanged(true);
+  });
   // Frame the full moon over the V when the guests surface. Keep one
   // direction in world space as they look around or leave the story.
   const moonDirection = v(marks.inlet.x + 144, 0, marks.inlet.z + 7).normalize();
@@ -495,7 +525,13 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
         vec2 st = ray.xz / (h + .24) * vec2(.017,.043);
         float mist = texture2D(grain,st).r*.60 + texture2D(grain,st*2.4).g*.27
                    + texture2D(grain,st*5.).b*.13;
-        blue = mix(blue,vec3(1.),smoothstep(.70,.92,mist)*smoothstep(.02,.22,h)*.68);
+        vec2 bands=mat2(.88,.47,-.47,.88)*ray.xz/(h+.09);
+        bands.y+=.038*texture2D(grain,bands*.014).r+.17*bands.x;
+        float cirrus=texture2D(grain,bands*vec2(.003,.021)).r*.5
+                    +texture2D(grain,bands*vec2(.007,.052)).b*.33
+                    +texture2D(grain,bands*vec2(.017,.106)).g*.17;
+        blue=blue*vec3(.86,.93,.99);
+        blue=mix(blue,vec3(.98,.98,1.),smoothstep(.48,.84,cirrus*.68+mist*.32)*smoothstep(.02,.2,h)*.75);
         float d = length(ray - sunshine);
         float halo = .17*exp(-d*3.) + .42*exp(-d*13.) + .92*exp(-d*55.);
         vec3 offset = ray - sunshine;
@@ -519,6 +555,15 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
   const world = globalThis.DiveWorld?.mount({
     camera,
     grid,
+    // JB-025, JB-116. Show the unadorned slope before selecting a survey point.
+    showBed(active) {
+      measuring = active;
+      ledges.mesh.visible = flags.ledges && !active;
+      redraw = true;
+    },
+    obscured(ray, distance) {
+      return ledges.mesh.visible && ray.intersectObject(ledges.mesh, false)[0]?.distance < distance;
+    },
     canvas: renderer.domElement,
     north: geo.north,
     flags,
@@ -538,7 +583,8 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
       [wreck, 'wreck'],
       ...drive.vehicles.map((car) => [car, 'road']),
     ];
-    let nearest = distance + 0.1,
+    const shelf = ledges.mesh.visible && ray.intersectObject(ledges.mesh, false)[0];
+    let nearest = Math.min(distance + .1, shelf ? shelf.distance : Infinity),
       topic;
     for (const [root, key] of targets) {
       if (!root.visible) continue;
@@ -548,7 +594,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
       });
       if (hit && hit.distance < nearest) {
         nearest = hit.distance;
-        topic = key;
+        topic = hit.object === scenery.fork ? 'fork' : key;
       }
     }
     if (topic) container.dispatchEvent(new CustomEvent('discovery', { detail: topic, bubbles: true }));
@@ -556,7 +602,11 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
   renderer.domElement.addEventListener('inspect-bed', ({ detail }) => {
     if (visitor) return;
     focusIndex = -1;
+    flags.closeup = false;
+    camera.zoom = 1;
+    controls.maxPolarAngle = Math.PI * .51;
     overhead = false;
+    angleChanged(false);
     camera.clearViewOffset();
     layers();
     fly(detail, v(0, 85, 44));
@@ -604,6 +654,8 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
     lake.clearLamp();
     torch.intensity = night ? 3 : 0;
     lake.conditions(null);
+    // Orbit can take the eye through the water plane in either direction.
+    if (flags.closeup) lake.uniforms.fade.value = Number(camera.position.y < pool - Site.level.origin);
     lake.update(time, camera.position.y);
     drive(time);
     scenery.update(time, pool - Site.level.origin);
@@ -615,6 +667,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
     renderer.domElement.style.filter = '';
     skyLight(camera, camera.position.y >= pool - Site.level.origin, night);
     crew?.lights(camera, lake, pool - Site.level.origin);
+    lake.reflectShore(renderer, camera, flags.closeup && !measuring && focusIndex !== 0, project);
     renderer.render(scene, camera);
     world?.paint();
     crew?.project(camera, renderer.domElement, grid.surface, wreck, night);
@@ -671,6 +724,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
     fit();
     path.visible = ring.visible = pair.visible = false;
     boats.visible = false;
+    ledges.mesh.visible = true;
     treesLayerGroup.visible = true;
     animals.visible = wreck.visible = true;
     lake.reconstruction(true);
@@ -757,6 +811,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
         ? ($, free, motion, plain, level, anchor) => {
             flight = null;
             controls.enabled = false;
+            ledges.mesh.visible = true;
             path.visible = ring.visible = pair.visible = false;
             if (crew) crew.root.visible = false;
             animals.visible = true;
@@ -780,6 +835,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
                 $,
                 scene,
                 grid,
+                shoreTop: ledges.top,
                 marks,
                 renderer,
                 lake,
@@ -829,7 +885,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
       pool = value;
       lake.pool(pool);
       marks = geo.landmarks(grid, Site, pool);
-      if (focusIndex === 1) focus(1, true);
+      if (focusIndex === 1 || flags.closeup) focus(focusIndex, true);
       trace();
       seek(t);
     },

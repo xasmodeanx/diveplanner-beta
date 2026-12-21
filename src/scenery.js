@@ -186,7 +186,7 @@ globalThis.createScenery = function createScenery(scene, grid, geography, basin)
       });
     }
     for (const [x, z, c] of [
-      [-50, -24, 0xff5b32],
+      [-50, -29, 0xff5b32],
       [-45, -26, 0x12bace],
       [-41, -27, 0xf6cc4f],
     ])
@@ -411,6 +411,61 @@ globalThis.createScenery = function createScenery(scene, grid, geography, basin)
     }
   }
   plantBanks();
+  // JB-025, JB-119. A single leafless fork and a broken stump are visible
+  // above the gravel in the December views. All joints are in world feet.
+  // Branches use the same visibility and instancing as the other trees.
+  function inletTree(x, z) {
+    let seed = 2039;
+    const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    const base = v(x, grid.surface(x, z), z);
+    const limbs = [];
+    const bark = [0x6e5641, 0x8e7866, 0x9b8267, 0x68523c, 0xb29472];
+    const limb = (a, b, radius) => {
+      limbs.push([a, b, radius, bark[Math.floor(random() * bark.length)]]);
+      return b;
+    };
+    function branch(a, direction, radius, depth) {
+      const b = limb(a, a.clone().add(direction), radius);
+      if (!depth) return;
+      const angle = random() * 6.28;
+      for (let j = 0; j < (depth === 2 ? 3 : 2); j++) {
+        const turn = angle + j * 2.69;
+        const reach = direction.length() * (.28 + .32 * random());
+        const fork = v(Math.cos(turn), .83 * random() - .31, Math.sin(turn)).multiplyScalar(reach);
+        const next = direction.clone().multiplyScalar(.6 + random() * .19).add(fork);
+        branch(b, next, radius * .68, depth - 1);
+      }
+    }
+    const crotch = limb(base.clone().add(v(0, -.64, 0)), base.clone().add(v(-.32, 3.8, .12)), 1.28);
+    limb(crotch, base.clone().add(v(-.84, 3.21, 1.32)), .57);
+    for (const [dx, dy, dz] of [[-2.6, 5.7, .4], [1.5, 6.5, -1.3], [.6, 4.4, 1.87]]) {
+      const stem = limb(crotch, crotch.clone().add(v(dx, dy, dz)), .66);
+      branch(stem, v(dx, dy * .86, dz * .63), .41, 5);
+      branch(stem, v(1.32 * dx, 2.3, -1.7 * dz), .27, 4);
+      branch(stem, v(-.54 * dx, 4.1, 1.62 * dz), .23, 5);
+    }
+    const stump = v(x + 6, grid.surface(x + 6, z - 2) - .27, z - 2);
+    const breakAt = limb(stump, stump.clone().add(v(.18, 1.6, .11)), .86);
+    limb(breakAt, breakAt.clone().add(v(-.3, .81, .1)), .39);
+    limb(breakAt, breakAt.clone().add(v(.62, .68, 0)), .49);
+    const tree = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(.62, 1, 1, 5),
+      new THREE.MeshLambertMaterial(), limbs.length,
+    );
+    tree.name = 'Fork above the V';
+    const part = new THREE.Object3D();
+    limbs.forEach(([start, finish, width, shade], i) => {
+      part.position.lerpVectors(start, finish, .5);
+      part.scale.set(width, start.distanceTo(finish) + width * .44, width);
+      part.quaternion.setFromUnitVectors(v(0, 1, 0), finish.clone().sub(start).normalize());
+      part.updateMatrix();
+      tree.setMatrixAt(i, part.matrix);
+      tree.setColorAt(i, color(shade));
+    });
+    treesLayerGroup.add(tree);
+    return tree;
+  }
+  const fork = inletTree(-189, -110);
   buildBoatsAndBoulders();
   function solid(parent, geo, tint, x, y, z) {
     const obj = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: tint }));
@@ -507,5 +562,5 @@ globalThis.createScenery = function createScenery(scene, grid, geography, basin)
       fins.forEach((fin, j) => (fin.rotation.x = 0.28 * Math.sin(time * 4 + j)));
     });
   }
-  return { treesLayerGroup, boats, animals, update, cliff, rocks: siteGroup };
+  return { treesLayerGroup, fork, boats, animals, update, cliff, rocks: siteGroup };
 };

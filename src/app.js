@@ -12,7 +12,44 @@
   )
     return;
   const $ = (id) => document.getElementById(id);
+  // JB-053, JB-054. Pages can serve an older document alongside a
+  // newly fetched controller. Recover before consuming the fragment,
+  // opening a session or touching the visitor's settings.
+  if (
+    !$('photo-level') ||
+    !$('near-view') ||
+    !$('angle-note') ||
+    typeof Outing.pressureLabels !== 'function'
+  ) {
+    if ($('welcome').open && !location.search && /^https?:$/.test(location.protocol) && navigator.onLine) {
+      const next = new URL(location.href);
+      next.search = '?v=Shore1';
+      location.replace(next.href);
+      return;
+    }
+    // A repeated mismatch, an existing query or an open static guide
+    // stays put. Never put the invitation in a request or a saved draft.
+    $('edition-label').textContent = 'Update needed';
+    const message = 'Some files are out of date. No invitation has opened. When connected, reopen the original link.';
+    $('hello').hidden = true;
+    $('pending').setAttribute('role', 'status');
+    $('pending').textContent = message;
+    $('static-guide').querySelector('p').textContent = message;
+    $('loading').hidden = true;
+    $('load-label').textContent = 'Open the guide';
+    $('enter').disabled = false;
+    if (location.search === '?v=Shore1') {
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'outline wide';
+      retry.textContent = 'Reload this page';
+      retry.onclick = () => location.reload();
+      $('pending').append(retry);
+    }
+    return;
+  }
   const pool = $('pool');
+  const decemberLevel = 4861.07; // Feet NGVD 29. Provisional comparison in docs/TERRAIN.md.
   const all = (sel) => Array.from(document.querySelectorAll(sel));
   const click = (id, fn) => $(id).addEventListener('click', fn);
   const show = (id, visible) => ($(id).hidden = !visible);
@@ -70,6 +107,16 @@
   let system = standard.system,
     profile = structuredClone(standard.profile),
     selected = -1;
+  // Retain the shared alert even if a diver is removed while it is active.
+  const editorError = $('editor-error');
+  function clearEditorError() {
+    const field = document.querySelector('#divers [aria-describedby="editor-error"]');
+    field?.removeAttribute('aria-describedby');
+    field?.removeAttribute('aria-invalid');
+    editorError.hidden = true;
+    if (editorError.parentElement !== $('compose-state').parentElement)
+      $('compose-state').after(editorError);
+  }
   function changed() {
     dirty = true;
     reviewed = null;
@@ -85,7 +132,7 @@
   document.addEventListener('input', (e) => {
     if (!e.target.closest('#plan') || e.target.closest('#dossier')) return;
     changed();
-    show('editor-error', false);
+    clearEditorError();
     if (e.target.closest('.limits-card,#gas-panel') && e.target.id !== 'units') origin('Edited plan');
     if (step === 2 && e.target.closest('#divers')) gasSummary();
   });
@@ -146,6 +193,7 @@
   const finds = {
     road: [0, 'Path to the water', 'From the parking bays, the path slopes down to the V. The return walk is uphill.'],
     trees: [0, 'Junipers', 'The junipers grow along the bluff between the road and the shoreline.'],
+    fork: [1, 'The forked tree', 'Look above the loose gravel at the head of the V. The tree was bare in December.'],
     boats: [1, 'Boat traffic', 'Boats cross the mouth of the cove. Their wakes can reach the entry.'],
     flag: [1, 'Dive flag', 'Look for the red flag with a white diagonal stripe above the divers.'],
     cliff: [2, 'The point', 'The shelf above the water is visible from the inlet. Cliff jumping is prohibited here.'],
@@ -163,6 +211,14 @@
       el('h3', title, host);
       el('p', text, host);
     }
+    // JB-205. Keep the field observation in the text guide. It stays
+    // available before entering the view, after orbiting and without 3D.
+    if (Site.stops[index][3] === 'wreck') {
+      el('h3', 'Looking ashore', host);
+      const note = el('p', 'From the surface above the pickup, a diver saw a vertical split in the pale slabs to the north. Its position in the model is approximate. High water can hide it.', host);
+      note.id = 'split-note';
+      $('near-view').setAttribute('aria-describedby', note.id);
+    } else $('near-view').removeAttribute('aria-describedby');
   }
   $('stage').addEventListener('discovery', ({ detail }) => {
     if (!Object.hasOwn(finds, detail)) return;
@@ -175,7 +231,11 @@
     disposeReplay = null;
   }
   $('modal').addEventListener('close', () => {
-    if (!$('modal').open) stopReplay();
+    if (!$('modal').open) {
+      stopReplay();
+      resetManual();
+      $('copy-state').textContent = '';
+    }
   });
   function modal(title) {
     stopReplay();
@@ -365,8 +425,21 @@
     input.addEventListener('input', () => {
       if (['duration', 'depth', 'oxygen'].includes(key)) detach();
       const raw = input.value;
-      if (raw) profile[key] = Outing.quantity(key, raw, system, sources[key]);
-      else delete profile[key];
+      const pressure = Outing.fields[key][1] === 'pressure';
+      const shown = pressure && (Outing.pressureLabels(profile, system)?.[key] ??
+        Outing.display(profile[key], Outing.unit(key, system)));
+      if (!raw) delete profile[key];
+      else if (shown !== raw)
+        profile[key] = Outing.quantity(key, raw, system, pressure ? undefined : sources[key]);
+      if (pressure) {
+        // A new adjacent limit can require more places on a converted peer.
+        const labels = Outing.pressureLabels(profile, system);
+        for (const peer of ['start', 'turn', 'reserve']) {
+          const target = Outing.unit(peer, system);
+          if (peer !== key && profile[peer] && profile[peer][1] !== target)
+            inputs[peer].input.value = labels?.[peer] ?? Outing.display(profile[peer], target);
+        }
+      }
       validate();
     });
     caption.id = key + '-label';
@@ -588,6 +661,7 @@
     show('percent-help', $('blend').value === 'custom');
     inputs.oxygen.input.parentElement.hidden = $('blend').value !== 'custom';
     sources = { ...profile };
+    const pressures = Outing.pressureLabels(profile, system);
     for (const [key, { caption, input, name }] of Object.entries(inputs)) {
       const unit = Outing.unit(key, system);
       caption.textContent =
@@ -595,7 +669,7 @@
         ' (' +
         unit +
         ')';
-      input.value = Outing.display(profile[key], unit);
+      input.value = pressures?.[key] ?? Outing.display(profile[key], unit);
     }
     validate();
   }
@@ -635,6 +709,7 @@
       )
     )
       return;
+    clearEditorError();
     changed();
     planner?.reset();
     attached = undefined;
@@ -668,8 +743,7 @@
     restoreGuest();
     show('dossier', !!preview);
     show('step-guest', !!preview);
-    show('editor-error', false);
-    $('compose-state').after($('editor-error'));
+    clearEditorError();
     $('step-title').textContent = steps[step];
     const index = step + 1;
     $('step-count').textContent = 'Step ' + index + ' of 4';
@@ -702,8 +776,11 @@
     const target = typeof field === 'string' ? $(field) : field;
     const focus = target?.getClientRects().length ? target : $('editor-error');
     const label = focus.closest('label');
-    if (label?.closest('#divers')) $('divers').after($('editor-error'));
-    else if (label && label.closest('#plan')) label.after($('editor-error'));
+    if (label?.closest('#divers')) {
+      label.after(editorError);
+      focus.setAttribute('aria-invalid', 'true');
+      focus.setAttribute('aria-describedby', editorError.id);
+    } else if (label && label.closest('#plan')) label.after(editorError);
     else $('compose-state').after($('editor-error'));
     focus.focus({preventScroll:true});
     focus.scrollIntoView({block:'center'});
@@ -719,9 +796,10 @@
       const result = PlanLimits.check(candidate, swim, []);
       if (result.key !== 'add-diver') return result;
       return {key: all('#divers fieldset')[bad].querySelector('[data-gear="' + field + '"]'),
-        message: 'Diver ' + (bad + 1) + ' · ' + message};
+        message};
     }
-    return PlanLimits.check(candidate, swim, team);
+    const result = PlanLimits.check(candidate, swim, team);
+    return { ...result, team };
   }
   function gasSummary() {
     const result = limits();
@@ -734,11 +812,25 @@
       return;
     }
     const unit = system === 'SI' ? 'bar' : 'psi';
-    const pressure = bar => Math.floor(bar / (unit === 'psi' ? DiveProfile.psiBar : 1) * 10) / 10 + ' ' + unit;
+    // Keep the conservative tenth unless it would contradict a passing check.
+    function pressure(bar, key) {
+      const value = bar / (unit === 'psi' ? DiveProfile.psiBar : 1);
+      const limit = inputs[key].input.value;
+      for (let places = 1; places <= 8; places++) {
+        const scale = 10 ** places;
+        const lower = Math.floor(value * scale) / scale;
+        if (lower >= +limit) return lower + ' ' + unit;
+      }
+      // Conversion can place the displayed boundary just above the raw value.
+      return '≥ ' + profile[key].join(' ');
+    }
     box.replaceChildren();
     el('strong', 'Within the depth, NDL and gas limits', box);
-    for (const [i, end] of result.ends.entries())
-      el('div', 'Diver ' + (i + 1) + ' · Turn ' + pressure(result.turns[i]) + ' · Surface ' + pressure(end), box);
+    for (const [i, end] of result.ends.entries()) {
+      const label = result.team[i].serial;
+      el('div', label + ' · Turn ' + pressure(result.turns[i], 'turn') +
+        ' · Surface ' + pressure(end, 'reserve'), box);
+    }
   }
   function snapshot(last) {
     required();
@@ -747,6 +839,8 @@
         return fail(3, 'buddy-photo', 'Check the buddy photo or enter the details by hand.');
       for (const part of parts[pos]) {
         for (const field of $(part).querySelectorAll('[required]')) {
+          // TeamPrep supplies the row identity and focuses the first bad field.
+          if (field.closest('#divers')) continue;
           if (!field.value.trim() || !field.validity.valid) {
             const label = field.closest('label').firstChild.textContent.trim() || field.id;
             return fail(pos, field, 'Check the required field · ' + label);
@@ -897,21 +991,20 @@
   function copyNotice(message = earlierNotice) {
     const pending = session.pending;
     $('copyLink').disabled = !!pending;
-    const visible = pending ? 'Copy in progress. Wait before copying another link.' : message;
-    for (const [id, pro] of [
-      ['copy-state', !!$('copyLink').onclick],
-      ['compose-state', true],
-    ]) {
-      $(id).textContent = pro ? visible : '';
-      show(id, pro && !!visible);
+    // Selection and confirmation belong to the current dialog alone.
+    for (const id of ['copy-state', 'compose-state']) {
+      const text = pending ? 'Copy in progress. Wait before copying another link.'
+        : id === 'compose-state' ? earlierNotice : message;
+      $(id).textContent = id === 'copy-state' && !$('copyLink').onclick ? '' : text;
+      show(id, !!$(id).textContent);
     }
   }
-  // JB-056. Take a non-queuing lock across same-origin tabs when supported.
-  // Only a real clipboard failure in the originating preview may select a URL.
+  // JB-056. Without cross-tab exclusion, offer selection in this preview.
+  // Never start an automatic write that could finish after another tab’s copy.
   async function writeLink(link, current) {
     if (!navigator.clipboard?.writeText) throw Error('Clipboard unavailable');
     const write = () => navigator.clipboard.writeText(link);
-    if (!navigator.locks) return write();
+    if (!navigator.locks?.request) throw Error('Clipboard coordination unavailable');
     return navigator.locks.request('juniper-copy', { ifAvailable: true }, (lock) => {
       if (!lock) return 'busy';
       if (!current()) throw Error('Preview closed');
@@ -1066,9 +1159,9 @@
         return;
       }
       if (result === 'copied') {
-        copyNotice('Link copied. Paste it into your email or message.');
+        copyNotice('Link copied. Check the outing after pasting.');
       } else {
-        copyNotice('Automatic copy failed. Copy the selected link manually.');
+        copyNotice('Copy the selected link, then check the outing after pasting.');
         show('manual', true);
         $('url').value = link;
         $('url').focus();
@@ -1419,7 +1512,8 @@
     $('pool-note').textContent = (CoveSettings.metric() ? 'Metres' : 'Feet') + ' · NGVD 29';
     $('pool-value').textContent = label;
     pool.setAttribute('aria-valuetext', label + ' NGVD 29');
-    $('pool-badge').textContent = 'Preview · ' + label;
+    const source = elevation === decemberLevel ? 'Dec 20, 2026' : 'Lake';
+    $('pool-badge').textContent = source + ' preview · ' + label;
     show('pool-badge', elevation !== Site.level.reference);
   }
   // This selection affects the local scene only. No proposal or invitation
@@ -1483,6 +1577,9 @@
   });
   pool.oninput = () => changePool(pool.valueAsNumber);
   click('pool-reset', () => changePool(Site.level.reference));
+  // JB-025. Provisional gauge median during the December visit. This
+  // comparison follows the existing level control, outside the planner.
+  click('photo-level', () => changePool(decemberLevel));
   changePool(Site.level.reference);
   let journal, journey;
   let finished = false;
@@ -1530,6 +1627,7 @@
   click('book', () => {
     if (document.body.classList.contains('reading')) return $('fold').click();
     scene?.resetMeasure?.();
+    if (!$('story').hidden && selected >= 0) describeStop();
     drawer(true);
     guideFocus($('guide-heading'));
   });
@@ -1592,6 +1690,8 @@
   function focusStop(index, instant = false) {
     scene?.resetMeasure?.();
     selected = index;
+    flags.closeup = false;
+    show('angle-note', false);
     flags.reading = !$('journal').hidden;
     if (document.body.dataset.mode !== 'explore') mode('explore');
     pins.forEach((p, i) => p.classList.toggle('active', i === index));
@@ -1630,14 +1730,68 @@
     3: ['animals', 'Turn wildlife on and look between the boulders.', 'Show wildlife'],
     4: ['wreck', 'Here’s the bare slope. Want to see where the pickup sits?', 'Show wreck'],
   };
+  // JB-032, JB-059, JB-205. A different angle is local to Explore. It
+  // never becomes a swim, a route, a position fix or part of a link.
+  const views = {
+    parking: {
+      action: 'Look across the lot', back: 'Back to the bend', subject: 'Picnic Road pullout',
+      line: 'The yellow wheel stops line the lake side of the pullout.',
+    },
+    inlet: {
+      action: 'Face the V from the water', back: 'Back above the V', subject: 'The V from the lake',
+      line: 'The banks close in around a slope of loose gravel.',
+    },
+    bluff: {
+      action: 'See the point from the water', back: 'Back above the point', subject: 'Cliff from the lake',
+      line: 'Look at the flat slab sticking out over the layers below.',
+    },
+    wreck: {
+      action: 'Look ashore from the surface', back: 'Back to the wreck', subject: 'Above the pickup',
+      line: 'A dark crack separates a broad, pale ledge from a jumble of smaller slabs.',
+    },
+    wall: {
+      action: 'Look along the wall', back: 'Back to the East wall', subject: 'Underwater wall',
+      line: 'See the layers under the point? The shelves get smaller as you look down the slope.',
+    },
+  };
+  function viewButton() {
+    const stop = Site.stops[selected];
+    const view = views[stop?.[3]];
+    show('near-view', !!scene && !!view);
+    show('angle-note', !!scene && !!view && !!flags.closeup);
+    if (view && flags.closeup) {
+      const note = stop[3] !== 'parking' && !flags.ledges ? 'Shelves hidden' : 'Model';
+      $('angle-note').textContent = (flags.moved ? stop[0] : view.subject) + ' · ' + note;
+    }
+    if (view) $('near-view').textContent = flags.closeup ? view.back : view.action;
+  }
+  $('map').addEventListener('angle-change', () => {
+    // A bed zoom leaves the preset while Measure hides the title. Refresh
+    // on exit too, before Done can expose the previous viewpoint again.
+    if (selected >= 0) describeStop();
+    else viewButton();
+  });
+  click('near-view', () => {
+    if (!scene || !views[Site.stops[selected]?.[3]]) return;
+    flags.closeup = !flags.closeup;
+    scene.focus(selected, true);
+    describeStop();
+    if (flags.closeup) $('fold').click();
+  });
   function describeStop() {
     const stop = Site.stops[selected];
     const subject = subjects[selected];
-    const hidden = !!(scene && subject && !flags[subject[0]]);
+    const view = flags.closeup && views[stop[3]];
+    viewButton();
+    const bare = view && stop[3] !== 'parking' && !flags.ledges;
+    const hidden = !!(scene && !view && subject && !flags[subject[0]]);
     show('reveal-layer', hidden);
     if (hidden) $('reveal-layer').textContent = subject[2];
-    $('storytext').textContent = hidden ? subject[1] : stop[2];
-    tell(selected === 3 ? 'Wink' : 'Bubbles', hidden ? subject[1] : stop[5]);
+    const message = bare ? 'The rock shelves are hidden. Turn on Illustrated shelves in Map layers to see them.'
+      : view && flags.moved ? 'You’ve moved the view. Use the button above to go back to the first angle.'
+      : view ? view.line : hidden ? subject[1] : '';
+    $('storytext').textContent = message || stop[2];
+    tell(selected === 3 ? 'Wink' : 'Bubbles', message || stop[5]);
     markTerms($('storytext'));
     markTerms($('bubble-line'));
   }
@@ -1646,6 +1800,11 @@
     guideFocus($('guide-heading'));
   });
   function returnToGuide() {
+    if (flags.closeup) {
+      flags.closeup = false;
+      show('angle-note', false);
+      scene?.focus(selected, true);
+    }
     show('journal', false);
     show('story', false);
     show('places', true);
@@ -1808,6 +1967,7 @@
   });
   for (const [k, name] of Object.entries({
     wreck: 'Truck & trailer',
+    ledges: 'Illustrated shelves',
     labels: 'Landmarks',
     route: 'Swim path',
     buddies: 'Divers',
@@ -1829,7 +1989,7 @@
         bedPick = null;
         scene?.clearMeasure?.();
       }
-      if (!$('story').hidden && subjects[selected]?.[0] === k) describeStop();
+      if (!$('story').hidden && (subjects[selected]?.[0] === k || k === 'ledges')) describeStop();
       scene?.layers();
     };
   }
@@ -1869,9 +2029,11 @@
     expand(false);
     document.body.classList.remove('ready');
     scene = null;
+    flags.closeup = false;
+    if (!$('story').hidden) describeStop();
     loaded(100);
     show('dive', false);
-    $('scene-status').textContent = '3D is unavailable. Explore the stops below or continue with your plan.';
+    $('scene-status').textContent = '3D is unavailable. Use the Cove guide or open Plan.';
     $('map').replaceChildren();
   }
   function script(path) {
@@ -1885,7 +2047,7 @@
   }
   // Do not make the tour or invitation wait for optional reading.
   async function fieldGuide() {
-    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=Plan4');
+    if (typeof createFieldGuide === 'undefined') await script('src/field.js?v=Shore1');
     journal = createFieldGuide(
       $,
       (index, title) => {
@@ -1906,7 +2068,7 @@
   // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
   const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=Plan4');
+    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=Shore1');
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(
@@ -1976,7 +2138,10 @@
       $('map').addEventListener('painted', () => loaded(100), { once: true });
       updateStoryteller();
       {
-        if (selected >= 0) scene.focus(selected);
+        if (selected >= 0) {
+          scene.focus(selected);
+          if (!$('story').hidden) describeStop();
+        }
       }
     } catch (e) {
       unavailable();

@@ -1211,7 +1211,7 @@ body:not(.interactive) aside {
   height: 86px;
   flex: none;
   margin-left: -0.55rem;
-  background: url('assets/bubbles.webp?v=Plan4') no-repeat calc(200% / 3) 0 / 400% 100%;
+  background: url('assets/bubbles.webp?v=Shore1') no-repeat calc(200% / 3) 0 / 400% 100%;
   image-rendering: pixelated;
 }
 .guide-tools {
@@ -2985,6 +2985,27 @@ body.ready.reading.unlocked[data-mode='explore'] #ocean {
 #story #actions {
   margin: 0;
 }
+#near-view {
+  width: 100%;
+  margin: .25rem 0 .55rem;
+  min-height: 44px;
+}
+#photo-level {
+  margin: .45rem .2rem .2rem 0;
+}
+#angle-note {
+  max-width: calc(100vw - 8.25rem);
+  border-radius: .7rem;
+  background: #071e30ed;
+  padding: .34rem .65rem;
+  color: #f0ffff;
+  font-size: .8rem;
+  line-height: 1.25;
+  pointer-events: none;
+}
+.reading #angle-note, .measuring #angle-note {
+  display: none;
+}
 #guide-heading {
   text-wrap: balance;
 }
@@ -2993,6 +3014,15 @@ body.ready.reading.unlocked[data-mode='explore'] #ocean {
 }
 #viewer #gauge {
   line-height: 1.3;
+  text-wrap: balance;
+}
+@media (max-width: 420px) {
+  #viewer #gauge {
+    white-space: pre-line;
+  }
+  body.unlocked #viewer .orientation {
+    bottom: 130px;
+  }
 }
 #viewer #tape circle {
   fill: #0a1b31;
@@ -3014,6 +3044,7 @@ body.ready.reading.unlocked[data-mode='explore'] #ocean {
   width: max-content;
 }
 #viewer:has(.measuring) #gauge {
+  max-width: calc(100vw - 7.5rem);
   color: white;
   font-weight: 700;
   line-height: 1.35;
@@ -4270,6 +4301,7 @@ header .tools { gap: .15rem; }
 #step-nav { margin-top: 1rem; gap: .75rem; }
 #step-nav button, #cards .row:last-child button { flex: 1; min-height: 46px; }
 #step-nav button:disabled { opacity: .55; }
+.tank-row #editor-error { grid-column: 1 / -1; }
 #editor-error { padding: .75rem; color: var(--ink); border-left: .28rem solid #c32739; margin-bottom: .6rem; }
 #gas-check { margin-block: 1rem; font-variant-numeric: tabular-nums; }
 #cards #cue-lines strong { display: block; }

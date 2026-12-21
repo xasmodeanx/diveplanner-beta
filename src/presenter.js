@@ -10,7 +10,7 @@ function createPresenter($, el) {
   const critical = text => ['hype', 'Critical · A score of 0 or 1 fails the evaluation', text];
   function sequence(e, post) {
     const example = e === Juniper.standard;
-    const v = Outing.guestValues(e.profile, e.system);
+    const v = Outing.guestValues(e.profile, e.system, e.swim);
     for (const key of ['depth','start','turn','reserve'])
       if (v[key].startsWith('≈')) v[key] = e.profile[key].join(' ') + ' (' + v[key] + ')';
     const turn = (e.swim ? Itinerary.describe(e.swim).stages[3].min : +e.profile.duration[0] / 2) + ' min';

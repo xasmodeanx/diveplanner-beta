@@ -234,5 +234,33 @@ globalThis.JuniperGeography = (() => {
       back: [eye, place(0, 2)],
     };
   }
-  return { fromPhoto, restroom, road, loop, approachRoad, bays, trees, paths, north, landmarks, approach };
+  // JB-032, JB-144, JB-205. Alternate Explore shots, in world feet. The
+  // waterline follows the simulated pool. The ground and truck stay put.
+  // No aspect scaling of the eye or changes to the swim or map cursor.
+  function closeView(place, marks, grid, water) {
+    const p = marks.parking;
+    const eye = water + 1.4;
+    if (place === 'parking') {
+      // The last open bay frames the low rails, wheel stop, path and lake.
+      const h = grid.surface(p.x + 43, p.z - 20);
+      return [[p.x + 43, h + 5.65, p.z - 20], [p.x + 57.5, h - 1.5, p.z + 11]];
+    }
+    if (place === 'inlet') {
+      // The head shifts east around the spur near Low. Follow the moving
+      // water, allowing a little space for the fork on the upper bank.
+      const { x, z } = marks.inlet;
+      const across = x + .21 * (-189 - x);
+      const near = Math.min(1, Math.max(0, (water - 45) / 16));
+      const east = -175 - 16 * near, south = 6 - 37 * near;
+      return [[east, eye, south], [across, eye + .088 * Math.hypot(across - east, z - south), z]];
+    }
+    if (place === 'bluff') return [[-88, eye, 46], [-53, 65.5, 1]];
+    if (place === 'wall') return [[-32, 37, 22], [-53, 38.75, 11.8]];
+    if (place === 'wreck') {
+      const { x, z } = marks.wreck;
+      return [[x, eye, z], [x + 58 * Math.sin(north), 65.1, z - 58 * Math.cos(north)]];
+    }
+    return null;
+  }
+  return { fromPhoto, restroom, road, loop, approachRoad, bays, trees, paths, north, landmarks, approach, closeView };
 })();
